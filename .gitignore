@@ -1,0 +1,10 @@
+@"
+*.zip
+.env
+.env.local
+backend/.gradle/
+backend/build/
+admin-web/node_modules/
+admin-web/.next/
+.vscode/
+"@ | Set-Content -Encoding UTF8 .gitignore
