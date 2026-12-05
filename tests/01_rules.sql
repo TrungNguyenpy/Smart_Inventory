@@ -81,8 +81,8 @@ SELECT t_post(:before_count,3);
 INSERT INTO documents(doc_type,location_id,occurred_at,created_by,reason) VALUES ('STOCKTAKE',1,now(),2,'tuần') RETURNING id AS s \gset
 INSERT INTO stocktake_lines(document_id,sku_id,lot_id,counted_qty,counted_by) VALUES (:s,1,1,8500,3);
 SELECT t_post(t_doc('ISSUE',3,1),3);
-SELECT t_err(format('SELECT t_post(%s,2)',:s),'SI002','không tự duyệt kiểm kê mình tạo');
-SELECT t_post(:s,4);
+SELECT t_err(format('SELECT t_post(%s,3)',:s),'SI002','người đếm không được tự duyệt');
+SELECT t_post(:s,2);
 SELECT t_ok(t_bal()=7500, 'kiểm kê cộng chênh lệch, không ghi đè phiếu sau lúc đếm');
 SELECT t_err('SELECT t_post(t_doc(''ISSUE'',2,1,''10 minutes''),2)','SI003','chặn occurred_at trước mốc kiểm kê');
 INSERT INTO documents(doc_type,location_id,occurred_at,created_by,reason,reverses_document_id)
