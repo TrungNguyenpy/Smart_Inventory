@@ -1,6 +1,6 @@
 # Smart Inventory — 01. Business Analysis
 
-Trạng thái: ĐÃ DUYỆT (05/12/2026).
+Trạng thái: ĐÃ DUYỆT (05/12/2026). Quy tắc duyệt ở mục 2 được chủ dự án đính chính 05/12/2026 và chốt 06/12/2026.
 Bài toán: kho nguyên liệu F&B, chạy độc lập, sau này nối được dữ liệu bán hàng từ QR_Order.
 
 ## 1. Ranh giới V1
@@ -40,9 +40,9 @@ Một doanh nghiệp, không multi-tenant. Giao diện một kho; schema có `lo
 | Ghi lùi ngày (≤ 48 giờ) | ✓ | ✓ | |
 | Ghi đè FEFO (có lý do) | ✓ | ✓ | |
 | Đếm kiểm kê | ✓ | ✓ | ✓ |
-| Duyệt kiểm kê (không phải phiếu mình) | ✓ | ✓ | |
+| Duyệt kiểm kê (chưa từng đếm trong đợt) | ✓ | ✓ | |
 | Lập yêu cầu đảo phiếu | ✓ | ✓ | |
-| Duyệt đảo phiếu (không phải phiếu mình) | ✓ | ✓ | |
+| Duyệt đảo phiếu (không phải người yêu cầu) | ✓ | ✓ | |
 | Ghi nhận đặt hàng | ✓ | ✓ | |
 | Xem tồn, cảnh báo | ✓ | ✓ | ✓ |
 | Xem giá nhập, nhật ký | ✓ | ✓ | |
@@ -51,8 +51,8 @@ Không ai được sửa hoặc xóa dòng sổ cái.
 
 ### Quy tắc duyệt (kiểm kê và đảo phiếu)
 - Người duyệt là MANAGER trở lên, bắt buộc có lý do.
-- Kiểm kê: người duyệt không phải người tạo đợt, cũng không phải người đã đếm dòng nào.
-- Đảo phiếu: người duyệt không phải người lập yêu cầu, cũng không phải người tạo hoặc ghi sổ phiếu gốc.
+- Kiểm kê: ai đã từng trực tiếp đếm trong đợt đều không được duyệt đợt đó, kể cả khi kết quả đã bị ghi đè. Người tạo đợt được duyệt nếu có quyền và chưa từng trực tiếp đếm trong đợt.
+- Đảo phiếu: người duyệt không được là người yêu cầu đảo. Không cấm thêm người tạo hoặc ghi sổ phiếu gốc.
 - Hệ quả: cần ít nhất 2 tài khoản MANAGER/OWNER.
 
 ## 3. Luồng nghiệp vụ
