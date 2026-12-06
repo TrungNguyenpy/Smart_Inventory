@@ -14,13 +14,17 @@ Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
 Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).
 
 ## Migration đã khóa
-| File | git blob | Ghi chú |
-|---|---|---|
-| `backend/src/main/resources/db/migration/V1__init.sql` | `a86ffa03609b45e5a71440424e30c97ee38fc534` | commit `fb8f905` |
-| `backend/src/main/resources/db/migration/V2__fix_approval_rules.sql` | `10150924f917100f107022daafa7743c64ca266e` | khóa 06/12/2026; sha256 `997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf` |
 
-- Không sửa, không đổi tên hai file này. Mọi thay đổi schema dùng migration mới, bắt đầu từ `V3__...`.
-- Kiểm tra: `git hash-object <file>` phải ra đúng giá trị trên. V2 chỉ khóa theo hash nội dung; hash này tính từ bản ZIP cuối, chủ dự án cần so với file trong repo trước khi commit (chưa có commit id của V2).
+| File | Git blob | Commit nghiệm thu |
+|---|---|---|
+| `backend/src/main/resources/db/migration/V1__init.sql` | `a86ffa03609b45e5a71440424e30c97ee38fc534` | `fb8f905` |
+| `backend/src/main/resources/db/migration/V2__fix_approval_rules.sql` | `10150924f917100f107022daafa7743c64ca266e` | `9ee0c79` |
+
+- Ngày khóa V2: 06/12/2026.
+- SHA256 V2: `997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf`.
+- Không sửa, không đổi tên hai migration đã khóa.
+- Mọi thay đổi schema tiếp theo sử dụng migration mới, bắt đầu từ `V3__...`.
+- Kiểm tra bằng `git hash-object <file>`, kết quả phải trùng với git blob trong bảng.
 - Số phiên bản migration không liên quan đến phạm vi sản phẩm V1/V2.
 
 ## Lý do mở lại giai đoạn 02 (05/12/2026)
