@@ -1,0 +1,50 @@
+# Không chứa bí mật. Mọi giá trị nhạy cảm đến từ biến môi trường (xem .env.local.example ở thư mục gốc repo).
+# Thiếu biến thì ứng dụng không khởi động (không có giá trị mặc định cho mật khẩu hay URL).
+spring:
+  application:
+    name: smart-inventory-backend
+  datasource:
+    # Ứng dụng chạy bằng smartinv_app (quyền tối thiểu, không sở hữu schema)
+    url: ${SI_DB_URL}
+    username: ${SI_DB_APP_USER}
+    password: ${SI_DB_APP_PASSWORD}
+  flyway:
+    # Flyway chạy bằng smartinv_owner (sở hữu schema), tách khỏi DataSource của ứng dụng
+    url: ${SI_DB_URL}
+    user: ${SI_DB_FLYWAY_USER}
+    password: ${SI_DB_FLYWAY_PASSWORD}
+    locations: classpath:db/migration
+    fail-on-missing-locations: true
+    validate-on-migrate: true
+    baseline-on-migrate: false
+    clean-disabled: true
+    out-of-order: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Hibernate chỉ kiểm tra, không tự sinh schema
+  web:
+    resources:
+      add-mappings: false
+
+logging:
+  pattern:
+    # requestId do RequestIdFilter đặt vào MDC; ngoài request thì để trống
+    level: "%5p [%X{requestId:-}]"
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+    include-exception: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never

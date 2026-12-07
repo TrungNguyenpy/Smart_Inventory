@@ -1,0 +1,146 @@
+# Smart Inventory — 04. Quyết định kỹ thuật Backend (Giai đoạn 03)
+
+Ngày chốt: 06/12/2026. Người duyệt: chủ dự án.
+Phạm vi tài liệu: các quyết định kỹ thuật và yêu cầu bổ sung đã được duyệt. Tài liệu này không thay đổi nghiệp vụ, phạm vi V1/V2 hay migration đã khóa.
+
+## Trạng thái duyệt
+
+| Nội dung | Trạng thái |
+|---|---|
+| 10 quyết định kỹ thuật và roadmap (mục 1-11) | ĐÃ DUYỆT 06/12/2026 |
+| Kế hoạch đợt 3.1 (kiến trúc, công nghệ, 2 tài khoản DB, RFC 9457, Testcontainers, script PowerShell, Gradle wrapper, tiêu chí nghiệm thu) | ĐÃ DUYỆT 06/12/2026 |
+| Nội dung SQL `V3` (kiến trúc phân quyền và bảng GRANT) | ĐÃ DUYỆT 06/12/2026 kèm điều kiện hoàn thiện nhỏ (đã thực hiện). File: `backend/src/main/resources/db/migration/V3__app_role_and_grants.sql` |
+| Source code đợt 3.1 | ĐÃ BÀN GIAO, CHƯA biên dịch/chạy test. Chờ chủ dự án chạy build và nghiệm thu; chưa COMPLETED |
+
+Không sửa `V1__init.sql`, `V2__fix_approval_rules.sql`. Mọi thay đổi schema mới dùng `V4__...` trở đi và cần chủ dự án duyệt (V3 đã dùng cho role và GRANT).
+
+## 1. Xác thực
+- JWT HS256, hạn 8 giờ, không refresh token. Mật khẩu băm bằng BCrypt.
+- Mỗi request đọc `is_active` và `role` từ DB; không tin role trong token. Token chỉ chứa user id, `iss`, `iat`, `exp`.
+- Secret ngẫu nhiên tối thiểu 256 bit, lấy từ biến môi trường; ứng dụng không khởi động nếu thiếu hoặc quá ngắn. **Bắt buộc chỉ từ đợt 3.2**; đợt 3.1 chưa có JWT nên không yêu cầu biến này và không sinh secret mặc định.
+- Kiểm tra chữ ký, thuật toán (chỉ HS256), issuer và thời hạn.
+- Giới hạn số lần đăng nhập thất bại (thông số và cách lưu chốt ở kế hoạch 3.2; không thêm bảng nếu chưa được duyệt migration).
+- HTTP 401: chưa xác thực hoặc token không hợp lệ/hết hạn. HTTP 403: đã xác thực nhưng không đủ quyền.
+- Không ghi mật khẩu, JWT, secret vào log.
+- **Giới hạn đã biết:**
+  - Không thu hồi được một token riêng lẻ trước khi hết hạn. Khóa tài khoản và đổi vai trò có hiệu lực ngay vì đọc từ DB mỗi request.
+  - Đổi hoặc đặt lại mật khẩu không vô hiệu các token đã cấp; token cũ còn dùng được tối đa 8 giờ nếu tài khoản còn hoạt động. Khi nghi ngờ lộ token: khóa tài khoản.
+  - Không có đăng xuất phía server; client xóa token.
+
+## 2. Truy cập dữ liệu
+- JPA chỉ cho `app_users`, `suppliers`, `skus`, `sku_units`. Mọi phần còn lại dùng JdbcClient.
+- `ddl-auto=validate`, `open-in-view=false`.
+- Một nghiệp vụ dùng cả JPA và JdbcClient phải chạy trong cùng một transaction (cùng DataSource, cùng transaction manager). Có test chứng minh: lỗi sau khi ghi bằng JPA thì ghi bằng JdbcClient cũng rollback.
+
+## 3. Công nghệ
+- JDK 21 LTS, Kotlin, Gradle Kotlin DSL, Spring Boot 4.x GA.
+- Không chọn phiên bản chỉ vì mới nhất. Phiên bản cụ thể được khóa sau khi kiểm tra tương thích Spring Boot, Kotlin, Gradle, Flyway, PostgreSQL JDBC và Testcontainers từ nguồn chính thức và kiểm chứng bằng build thật (đợt 3.1).
+- Đã xác minh (tài liệu Spring Boot 4.2): 4.2.0 là bản ổn định; yêu cầu Java 17 trở lên, hỗ trợ đến Java 27; Gradle 8.14 trở lên và 9.x; Spring Framework 7.1.0 trở lên. JDK 21 nằm trong phạm vi hỗ trợ.
+- Bộ phiên bản ứng viên (chủ dự án kiểm nguồn chính thức ngày 06/12/2026; chưa khóa cho tới khi build thật xanh):
+
+| Thành phần | Phiên bản | Ghi chú |
+|---|---|---|
+| JDK | Eclipse Temurin 21.0.12 LTS | Đã xác nhận trên máy; Gradle toolchain Java 21 |
+| Spring Boot | 4.2.0 GA | `gradle.properties`; không SNAPSHOT/milestone/RC |
+| Gradle | 9.7.0 (`gradle-9.7.0-bin.zip`) | SHA-256 bản phân phối `84fbba45c7f4c64abc77460e1c00f541e9f960e3c7ed2538f1ede19eacd873ae` (nguồn: services.gradle.org/versions/9, đối chiếu danh sách release gradle-distributions trên GitHub). SHA-256 `gradle-wrapper.jar`: CHƯA XÁC MINH; `New-GradleWrapper.ps1` in giá trị sinh ra, chủ dự án đối chiếu với gradle.org/release-checksums rồi truyền `-ExpectedWrapperJarSha256`. Gradle 9.9.3 trước đây nằm NGOÀI dải KGP đã công bố nên bị thay |
+| Kotlin plugin | 2.4.21 (ứng viên) | Bảng tương thích KGP (kotlinlang.org): 2.4.20-2.4.21 hỗ trợ Gradle 7.6.3-9.7.0 nên Gradle 9.7.0 nằm trong dải. Spring Boot 4.2.0 hỗ trợ Java 17-27, Gradle 8.14+/9.x, nền tảng Kotlin 2.2 (blog Spring dự kiến dùng Kotlin 2.4). Tổ hợp Boot 4.2.0 + Kotlin 2.4.21 CHỜ build thật xác nhận. Gradle 9.9.x có bản vá bảo mật nhưng nằm ngoài mọi dải KGP đã công bố; Kotlin 2.5.0 (Gradle tới 9.8.1) chưa xác nhận với Boot 4.2 |
+| Flyway, PostgreSQL JDBC, Hibernate, Testcontainers 2.x, Security, Jackson | Theo BOM Spring Boot 4.2.0 | Khóa số cụ thể bằng `.\gradlew.bat dependencies` sau build đầu tiên |
+| PostgreSQL | 16 (`postgres:16`) | V3 yêu cầu từ 16 |
+
+## 4. Role Database
+- Flyway chạy bằng role sở hữu schema; ứng dụng chạy bằng `smartinv_app` (không sở hữu schema, không quyền quản trị).
+- Provisioning development (script PowerShell): admin tạo sẵn `smartinv_owner` (KHÔNG CREATEROLE) và `smartinv_app` NOLOGIN, database thuộc `smartinv_owner`; không duy trì CREATEROLE thường trực. `V3` chỉ kiểm tra và cấp quyền.
+- Nhánh dự phòng của `V3`: nếu `smartinv_app` chưa tồn tại và role migration có CREATEROLE/superuser thì tự tạo NOLOGIN; nếu thiếu quyền thì báo lỗi rõ. Nhánh này dành cho Testcontainers (container dùng một lần), không dùng cho development.
+- `V3` kiểm tra nghiêm ngặt (PostgreSQL 16, `pg_auth_members`): `smartinv_app` không là thành viên trực tiếp/gián tiếp của bất kỳ role nào (kể cả INHERIT FALSE hoặc chỉ SET, kể cả role đặc quyền `pg_*`); không role nào khác là thành viên (ngoại lệ: role migration do CREATEROLE tự cấp ADMIN OPTION); không sở hữu database/schema/đối tượng; chưa có quyền cấp sẵn (trừ USAGE schema public, CONNECT database); không có default privileges hoặc `ALTER ROLE ... SET` liên quan.
+- Cuối `V3` có khối kiểm chứng: PUBLIC không còn quyền trên bảng/function của schema public, không CREATE trên schema, không CONNECT/TEMPORARY trên database; `smartinv_app` có CONNECT, không CREATE/TEMP, không DELETE/TRUNCATE, không UPDATE các bảng bất biến. Thiếu một điều kiện thì rollback toàn bộ.
+- Membership ngoại lệ từ role migration tới `smartinv_app` chỉ được chấp nhận khi `INHERIT FALSE` và `SET FALSE` (ADMIN OPTION tùy ý; CREATEROLE mặc định tự cấp admin=true, inherit=false, set=false). Nếu `createrole_self_grant` cấp inherit hoặc set thì V3 từ chối.
+- Ngoại lệ USAGE trên schema `public` và CONNECT trên database không được có WITH GRANT OPTION; bước kiểm chứng cuối của V3 từ chối mọi quyền WITH GRANT OPTION của `smartinv_app` và mọi quyền trên `flyway_schema_history`.
+- Thu CONNECT/TEMPORARY của PUBLIC chỉ trên database Smart Inventory; không thay đổi quyền database khác trong cluster. Chỉ cấp CONNECT cho role cần thiết.
+- Giới hạn đã biết (giữ nguyên): function SECURITY INVOKER nên `smartinv_app` cần quyền DML trên bảng; các cờ bảo vệ (`smartinv.posting`, `smartinv.counting`) chỉ chống nhầm lẫn, không chống SQL cố ý của role có quyền ghi. Không chuyển sang SECURITY DEFINER.
+- Hibernate/JPA: các cột không được cấp UPDATE phải đặt `updatable = false` hoặc dùng `JdbcClient` cho câu UPDATE cụ thể (Hibernate cập nhật mọi cột khi dirty-checking).
+- **`document_lines` (đã chốt):** chỉ SELECT, INSERT. Không UPDATE/DELETE. Phiếu DRAFT đã lưu sai thì hủy và tạo lại. Nghiệp vụ ghi sổ ngay tạo DRAFT, dòng phiếu và ghi sổ trong cùng một transaction. Đếm lại kiểm kê qua `record_stocktake_count()`.
+- **`expected_orders` (đã chốt):** quyền `UPDATE(received_qty, status, expected_date)`. OWNER/MANAGER được đổi `expected_date` của đơn đang `OPEN`; ghi audit ngày cũ, ngày mới và người thực hiện; không đổi `ordered_qty` hay `received_qty` khi chỉ dời ngày; không mở rộng sang Purchase Order của V2. DB chỉ giới hạn theo cột; điều kiện vai trò, trạng thái OPEN và audit do Backend đảm bảo (đợt 3.5) và có test.
+- Provisioning dev: `ops/Initialize-DevDatabase.ps1` xử lý role NOLOGIN/LOGIN (chỉ bật LOGIN và đặt mật khẩu khi role chưa LOGIN và chưa có mật khẩu; không đổi mật khẩu role có sẵn).
+- `LOGIN` và mật khẩu cấu hình ngoài migration. Không lưu mật khẩu trong migration hoặc GitHub.
+- Chỉ cấp quyền tối thiểu; kiểm tra quyền PUBLIC, sequence, identity và EXECUTE function.
+- Tách thông tin kết nối Flyway (`spring.flyway.*`) và ứng dụng (`spring.datasource.*`).
+- Bản nháp V3 và bảng GRANT chờ duyệt (xem trạng thái ở đầu tài liệu).
+
+## 5. Bootstrap OWNER
+- Tạo OWNER từ biến môi trường khi `app_users` trống. Không có mật khẩu mặc định.
+- Không ghi mật khẩu vào log. Ghi `audit_log` khi tạo thành công.
+- An toàn khi nhiều instance khởi động đồng thời: kiểm tra và tạo trong một transaction có khóa tư vấn; ràng buộc UNIQUE `username` là chốt chặn cuối.
+- Hướng dẫn xóa biến môi trường bootstrap sau khi dùng.
+- Không cho khóa hoặc hạ quyền OWNER hoạt động cuối cùng (kiểm tra trong transaction, có khóa dòng).
+
+## 6. Hủy phiếu DRAFT
+- Người tạo phiếu hoặc MANAGER trở lên. Mọi lần hủy ghi `audit_log`.
+- Kiểm tra quyền và trạng thái trong transaction: `UPDATE ... WHERE id = ? AND status = 'DRAFT'`, kiểm tra số dòng bị ảnh hưởng, để không tranh chấp với ghi sổ.
+- Đã cập nhật vào `docs/01_business_analysis.md` (mục 2 và mục 5).
+
+## 7. Tham số H
+- H = `skus.shelf_life_days`: số ngày sử dụng điển hình còn lại tại thời điểm nhận nguyên liệu, dùng cho cảnh báo `Q_max`.
+- Hạn dùng thực tế của lô vẫn lấy từ `lots.expiry_date`.
+- Thiếu H thì bỏ qua `Q_max` và giải thích rõ trên màn hình diễn giải.
+- Không thêm migration chỉ để tạo cột H riêng.
+
+## 8. Kiểm thử tích hợp
+- Testcontainers PostgreSQL 16, chạy Flyway thật trên database trống.
+- Kiểm thử nghiệp vụ bằng role `smartinv_app`; kiểm tra SQLSTATE SI001 qua `smartinv_app`; kiểm tra `smartinv_app` không `SET ROLE` sang role quản trị.
+- Role PostgreSQL tồn tại ở cấp cluster: các test thay đổi role (tạo role, role đã tồn tại, thiếu CREATEROLE) chạy mỗi kịch bản trong một container riêng. Test không phụ thuộc thứ tự chạy; `gradlew clean build` phải chạy toàn bộ integration test.
+- Kiểm thử Flyway trên database trống, khởi động lại (không migrate lại), thứ tự khởi tạo Flyway → DataSource → Hibernate, cấu trúc lỗi RFC 9457 và health endpoint.
+- **Tranh chấp OWNER cuối cùng (đợt 3.2):** test hai request đồng thời cùng khóa/hạ quyền hai OWNER còn lại (mỗi request nhìn thấy OWNER kia còn hoạt động) và đồng thời khóa/hạ quyền một OWNER duy nhất; sau cùng luôn còn ít nhất một OWNER hoạt động.
+- Test tự động độc lập với database development. Development dùng `smartinv_dev` trong container `smart-inv-pg`.
+- Không dùng H2 thay PostgreSQL.
+
+## 9. Lý do duyệt
+- Backend ghi `audit_log` (action `APPROVE`) chứa lý do duyệt, cùng transaction với `post_document`.
+- Lý do không được để trống.
+- Lý do duyệt thuộc `payload_hash` chuẩn hóa.
+- Ghi audit thất bại thì rollback toàn bộ nghiệp vụ.
+- Request gửi lại không tạo thêm audit duyệt (chống trùng theo `request_id` trong `detail`; có test idempotency của audit).
+- Không sửa `post_document` trong V1/V2.
+
+## 10. Cửa sổ tiêu thụ W
+- W = 28 ngày trong `application.yml`, đọc bằng `@ConfigurationProperties`.
+- Không sửa W từ giao diện, không thêm cột database.
+
+## 11. Roadmap và yêu cầu bổ sung
+Đợt: 3.1 Project Setup, Configuration & Flyway; 3.2 Authentication, Authorization & Master Data; 3.3 Inventory Transactions & Idempotency; 3.4 Stocktake & Reversal; 3.5 Alerts, Replenishment, Expected Orders, Audit & CSV Import. Chi tiết mục tiêu, phạm vi, test và nghiệm thu từng đợt nằm trong kế hoạch của đợt đó.
+
+Yêu cầu áp dụng cho toàn giai đoạn:
+- **Định dạng lỗi API thống nhất.** Một cấu trúc lỗi duy nhất cho mọi endpoint; không lộ chi tiết SQL hay stack trace.
+- **Health check an toàn.** Chỉ trạng thái tổng quát, không lộ thông tin nhạy cảm (phiên bản, URL DB, chi tiết thành phần).
+- **Khóa SKU trước khi đọc tồn và phân bổ FEFO.** Trong cùng transaction, khóa theo thứ tự `skus.id` tăng dần (cùng chế độ khóa với `post_document`), rồi mới đọc tồn và phân bổ FEFO.
+- **Retry deadlock.** Chỉ với SQLSTATE `40P01`, số lần thử có giới hạn, retry toàn bộ transaction, không retry từng câu lệnh.
+- **Test idempotency của audit** (xem mục 9).
+- **BigDecimal.** Quy định precision và rounding nằm ở mục dưới.
+
+### Quy định BigDecimal (áp dụng cho đợt 3.3 và 3.5)
+- Số lượng tồn và lượng đặt: `Long` theo đơn vị gốc, không dùng số thực dấu phẩy động.
+- Số lượng nhập theo đơn vị người dùng: `BigDecimal`, tối đa 6 chữ số thập phân; nhiều hơn thì từ chối, không làm tròn. Quy đổi `entered_qty × factor` phải ra số nguyên đơn vị gốc, nếu không thì từ chối.
+- Phép tính gợi ý nhập (`d`, `SS`, `ROP`, `IP`, `Q_thô`, `Q_max`): `MathContext.DECIMAL128`, không làm tròn giữa các bước.
+- Làm tròn chỉ ở các điểm sau: `Q` làm tròn lên (CEILING) theo quy cách đặt rồi áp MOQ; hiển thị `d` và các giá trị diễn giải làm tròn HALF_UP đến 3 chữ số thập phân; ngày còn lại hiển thị 1 chữ số thập phân.
+- Các quy định này được xác nhận bằng test ở đợt 3.5 (ví dụ mục 4.5 của `01_business_analysis.md`).
+
+## 12. Cấu hình và môi trường đợt 3.1 (đã duyệt kế hoạch 06/12/2026)
+- Flyway chạy bằng `smartinv_owner`, DataSource chạy bằng `smartinv_app` (`spring.flyway.user/password` tách khỏi `spring.datasource.*`). Không tắt transaction của Flyway, không `baseline-on-migrate`, không tự repair checksum, `clean-disabled=true` (và `spring.flyway.clean-disabled` không được ghi đè ở profile development).
+- Không sinh mật khẩu Spring Security mặc định (cấu hình SecurityConfig tối thiểu, chỉ `/actuator/health` công khai).
+- Gradle Wrapper: cài Gradle một lần để sinh wrapper; commit `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle-wrapper.properties` (có `distributionSha256Sum` lấy từ gradle.org/release-checksums). `.gitignore` không được loại `gradle-wrapper.jar`.
+- Script PowerShell (Windows PowerShell 5.1) trong `ops/`: chạy lại an toàn, không xóa database development, không đụng `smartinv`, `smartinv_test`, `smartinv_upgrade`, không đặt lại mật khẩu role đã tồn tại, dừng khi lệnh Docker/Git/Gradle lỗi, không đưa mật khẩu vào tham số dòng lệnh hay log. `.env.local.example` không chứa bí mật.
+- `.gitattributes` giữ LF cho `*.sql`. Trước và sau khi áp dụng phải kiểm tra lại hash V1 (`a86ffa03609b45e5a71440424e30c97ee38fc534`) và V2 (`10150924f917100f107022daafa7743c64ca266e`) bằng `git hash-object`.
+- **Idempotency của audit (đợt 3.2 trở đi):** các ghi `audit_log` có khóa nghiệp vụ lặp lại (bootstrap OWNER, hủy phiếu, đổi vai trò...) phải an toàn khi hai request đồng thời cùng khóa: khóa tư vấn hoặc khóa dòng của đối tượng trước khi kiểm tra "đã ghi chưa", cùng transaction với thay đổi nghiệp vụ; có test đồng thời kiểm tra mỗi sự kiện chỉ có đúng một dòng audit.
+
+## Việc kế tiếp
+Chủ dự án review lại bản nháp V3 (lần 2). Chỉ sau khi V3 được duyệt mới đóng gói toàn bộ source code đợt 3.1. Không triển khai 3.2 trở đi. Đợt 3.1 chưa được đánh dấu COMPLETED.
+
+
+## Bổ sung patch 03 (đợt 3.1): sửa V3 khi cluster có nhiều database
+
+Build thật đầu tiên trên Windows (07/12/2026) cho thấy V3 từ chối migrate database thứ hai của cùng cluster, vì `smartinv_app` là role cấp cluster và đã có `CONNECT` trên database thứ nhất (do chính V3 cấp). Phương án A đã được chủ dự án duyệt: mục kiểm tra 1e chấp nhận `CONNECT` không có grant option trên MỌI database; `CREATE`, `TEMPORARY`, grant option trên database khác vẫn bị từ chối. Mọi kiểm tra khác của V3 và kiến trúc role không đổi. V3 chưa được áp dụng trên database nào nên không phát sinh lỗi checksum. Lỗ hổng này không bị phát hiện ở sandbox vì các kịch bản psql chỉ dùng một database.
+
+## Bổ sung patch 01 (đợt 3.1)
+
+- **requestId (RFC 9457)**: `RequestIdFilter` (thứ tự cao nhất, chạy trước Spring Security) nhận `X-Request-Id` nếu khớp `^[A-Za-z0-9._-]{8,64}$`, ngược lại sinh UUID; đặt vào header phản hồi `X-Request-Id`, thuộc tính request và MDC. Thuộc tính `requestId` có trong mọi body lỗi (ProblemDetail từ `ApiExceptionHandler` và JSON 401/403 từ tầng Security), cùng giá trị với header. `logging.pattern.level` in `[requestId]` trên mọi dòng log trong request, gồm log lỗi 500 phía server. Bảng ánh xạ SQLSTATE (`SqlErrorMapper`) không đổi; requestId không chứa SQL, mật khẩu hay dữ liệu nhạy cảm.
+- **`.gitignore`**: thêm `.kotlin/`.
+- **`ops/preflight.ps1`**: kiểm tra chỉ đọc trước khi build.

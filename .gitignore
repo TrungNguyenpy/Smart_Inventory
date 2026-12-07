@@ -1,8 +1,18 @@
 *.zip
 .env
-.env.local
+.env.*
+!.env.local.example
 backend/.gradle/
 backend/build/
+.gradle/
+build/
+backend/bin/
 admin-web/node_modules/
 admin-web/.next/
 .vscode/
+.idea/
+*.iml
+*.log
+# Gradle Wrapper phai duoc commit (khong de *.jar bi loai)
+!backend/gradle/wrapper/gradle-wrapper.jar
+.kotlin/

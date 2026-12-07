@@ -1,0 +1,27 @@
+#requires -Version 5.1
+<#
+ Kiem tra V1/V2 chua bi sua: so hash blob Git (git hash-object) va SHA-256 cua V2 voi gia tri da khoa.
+ Chay truoc va sau khi ap dung .gitattributes / tich hop. Thoat 1 neu khac.
+#>
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\Common.ps1"
+Assert-Command git
+$root = Get-RepoRoot
+$dir = Join-Path $root 'backend\src\main\resources\db\migration'
+$locked = @{
+    'V1__init.sql'               = 'a86ffa03609b45e5a71440424e30c97ee38fc534'
+    'V2__fix_approval_rules.sql' = '10150924f917100f107022daafa7743c64ca266e'
+}
+$v2Sha256 = '997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf'
+$bad = 0
+foreach ($name in $locked.Keys) {
+    $path = Join-Path $dir $name
+    $actual = (& git hash-object -- $path)
+    if ($LASTEXITCODE -ne 0) { throw "git hash-object that bai cho $name" }
+    if ($actual.Trim() -eq $locked[$name]) { Write-Host "OK    $name git blob $actual" }
+    else { Write-Host "SAI   $name git blob $actual (can $($locked[$name]))"; $bad++ }
+}
+$sha = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $dir 'V2__fix_approval_rules.sql')).Hash.ToLowerInvariant()
+if ($sha -eq $v2Sha256) { Write-Host "OK    V2 sha256 $sha" } else { Write-Host "SAI   V2 sha256 $sha (can $v2Sha256)"; $bad++ }
+if ($bad -gt 0) { Write-Host "Co $bad kiem tra that bai. Khong chay Flyway cho den khi V1/V2 khop."; exit 1 }
+Write-Host 'V1/V2 khop hash da khoa.'

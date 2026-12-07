@@ -1,0 +1,13 @@
+# Giu LF cho SQL de hash V1/V2 (git blob va checksum) khong doi tren Windows.
+*.sql   text eol=lf
+*.kt    text eol=lf
+*.kts   text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.md    text eol=lf
+*.sh    text eol=lf
+*.properties text eol=lf
+gradlew text eol=lf
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+*.jar   binary

@@ -1,0 +1,94 @@
+package com.smartinventory.error
+
+import jakarta.servlet.http.HttpServletRequest
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
+import org.springframework.http.MediaType
+import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
+import org.springframework.security.access.AccessDeniedException
+import org.springframework.security.core.AuthenticationException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.RequestAttributes
+import org.springframework.web.context.request.WebRequest
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+
+/**
+ * Định dạng lỗi duy nhất cho mọi endpoint: RFC 9457 (application/problem+json) với thêm thuộc tính `code`.
+ * Không trả stack trace, SQL, tên bảng hay giá trị dữ liệu.
+ */
+@RestControllerAdvice
+class ApiExceptionHandler : ResponseEntityExceptionHandler() {
+    private val log = LoggerFactory.getLogger(ApiExceptionHandler::class.java)
+
+    @ExceptionHandler(AuthenticationException::class)
+    fun handleAuthentication(ex: AuthenticationException, request: HttpServletRequest): ResponseEntity<ProblemDetail> =
+        problem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Chưa xác thực", "Cần đăng nhập để thực hiện thao tác này.", request)
+
+    @ExceptionHandler(AccessDeniedException::class)
+    fun handleAccessDenied(ex: AccessDeniedException, request: HttpServletRequest): ResponseEntity<ProblemDetail> =
+        problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Không đủ quyền", "Bạn không có quyền thực hiện thao tác này.", request)
+
+    @ExceptionHandler(Exception::class)
+    fun handleOther(ex: Exception, request: HttpServletRequest): ResponseEntity<ProblemDetail> {
+        val mapped = SqlErrorMapper.map(ex)
+        if (mapped != null) {
+            return problem(mapped.status, mapped.code, mapped.title, mapped.detail, request)
+        }
+        // Chi tiết chỉ ghi vào log phía server (dòng log mang requestId qua MDC), không trả cho client
+        log.error("Lỗi không xử lý được tại {} {}", request.method, request.requestURI, ex)
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Lỗi hệ thống", "Đã xảy ra lỗi. Vui lòng thử lại sau.", request)
+    }
+
+    /** Các lỗi MVC chuẩn (400, 404, 405, 415...) do lớp cha tạo ProblemDetail; bổ sung `type` và `code` cho thống nhất. */
+    override fun handleExceptionInternal(
+        ex: Exception,
+        body: Any?,
+        headers: HttpHeaders,
+        statusCode: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val response = super.handleExceptionInternal(ex, body, headers, statusCode, request)
+        val pd = response?.body as? ProblemDetail
+        if (pd != null) {
+            val code = codeFor(statusCode.value())
+            pd.type = ProblemSupport.typeUri(code)
+            pd.setProperty("code", code)
+            (request.getAttribute(RequestIdFilter.ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) as? String)
+                ?.let { pd.setProperty("requestId", it) }
+        }
+        return response
+    }
+
+    private fun problem(
+        status: HttpStatus,
+        code: String,
+        title: String,
+        detail: String,
+        request: HttpServletRequest,
+    ): ResponseEntity<ProblemDetail> {
+        val pd = ProblemDetail.forStatusAndDetail(status, detail)
+        pd.title = title
+        pd.type = ProblemSupport.typeUri(code)
+        pd.instance = java.net.URI.create(safePath(request.requestURI))
+        pd.setProperty("code", code)
+        RequestIdFilter.of(request)?.let { pd.setProperty("requestId", it) }
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(pd)
+    }
+
+    private fun safePath(path: String?): String = (path ?: "/").replace(" ", "%20").ifEmpty { "/" }
+
+    companion object {
+        fun codeFor(status: Int): String = when (status) {
+            400 -> "BAD_REQUEST"
+            404 -> "NOT_FOUND"
+            405 -> "METHOD_NOT_ALLOWED"
+            406 -> "NOT_ACCEPTABLE"
+            415 -> "UNSUPPORTED_MEDIA_TYPE"
+            else -> "HTTP_$status"
+        }
+    }
+}
