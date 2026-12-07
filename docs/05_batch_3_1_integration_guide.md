@@ -1,6 +1,6 @@
 # Smart Inventory — 05. Hướng dẫn tích hợp đợt 3.1
 
-Trạng thái: **build và 53 test đã qua trên Windows của chủ dự án (07/12/2026); backend chạy trên `smartinv_dev`.** Đợt 3.1 CHƯA COMPLETED; chờ chủ dự án xác nhận nghiệm thu.
+Trạng thái: **build và 53 test đã qua trên Windows của chủ dự án (07/12/2026); backend chạy trên `smartinv_dev`.** Đợt 3.1 COMPLETED: chủ dự án nghiệm thu 07/12/2026, commit `03b3b2c`.
 
 ## 1. Gói bàn giao
 

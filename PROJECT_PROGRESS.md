@@ -6,7 +6,7 @@ Cập nhật: 06/12/2026 (chốt quyết định kỹ thuật giai đoạn 03)
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 đã qua kiểm thử thực tế trên máy chủ dự án (07/12/2026), CHỜ chủ dự án xác nhận nghiệm thu; chưa COMPLETED. Chưa bắt đầu 3.2 |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026, commit `03b3b2c`). Chưa bắt đầu 3.2 |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -63,7 +63,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 ### Đợt triển khai
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
-| 3.1 | Khung dự án, cấu hình, Flyway, role DB | Build + 53 test qua trên Windows (07/12/2026); backend chạy trên `smartinv_dev`; CHỜ chủ dự án xác nhận nghiệm thu, CHƯA COMPLETED |
+| 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Chưa bắt đầu |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
@@ -87,6 +87,14 @@ Chưa làm: commit/push của chủ dự án (xem lịch sử git), dọn các c
 - Patch 04: ca `SET SESSION AUTHORIZATION` trong `RoleIsolationIT`.
 - Patch 05: `withCluster` trả `Unit` để JUnit chạy đủ test.
 - Patch 06: tài liệu này và `.env.local.example`.
+
+### Việc dọn dẹp tồn đọng đầu đợt 3.2 (không chặn nghiệm thu 3.1)
+- Cú pháp đọc property trong `settings.gradle.kts` (`by settings`) bị Gradle 9.6 đánh dấu deprecated: đổi sang `providers.gradleProperty(...)`.
+- Cờ `-Xannotation-default-target=param-property` thừa với Kotlin 2.4: bỏ khỏi `build.gradle.kts`.
+- `HttpStatus.UNPROCESSABLE_ENTITY` deprecated: thay bằng hằng tương đương, giữ nguyên bảng ánh xạ SQLSTATE.
+- Ghi chú `SERVER_PORT` (cổng 8080 có thể bị chiếm) vào `.env.local.example` / `backend/README.md`.
+- `.gitattributes`: thêm dòng cho `.env.local.example` (cảnh báo LF/CRLF).
+- Thứ tự PATH Java (JDK 25 đứng trước 21 trên máy chủ dự án) không phải lỗi repo; `ops\preflight.ps1` báo đúng.
 
 ## Việc nhỏ tồn đọng
 - Thêm `.gitattributes` (`*.sql text eol=lf`) ở đợt 3.1 để hash migration không đổi theo cấu hình CRLF của Git trên Windows.
