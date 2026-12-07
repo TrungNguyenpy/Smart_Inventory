@@ -1,6 +1,6 @@
 # Smart Inventory — 06. Hướng dẫn tích hợp đợt 3.2.1 (Foundation Cleanup & Authentication)
 
-Trạng thái: **ĐÃ BÀN GIAO, CHƯA biên dịch, CHƯA chạy test.** Chưa COMPLETED; chờ chủ dự án chạy trên Windows và xác nhận.
+Trạng thái: **COMPLETED**: chủ dự án nghiệm thu 07/12/2026 trên Windows (115 test PASSED, API thật PASS). Các mục "CHƯA CHẠY" bên dưới là trạng thái lúc bàn giao, giữ lại làm lịch sử.
 
 ## 1. Đã chạy / chưa chạy
 

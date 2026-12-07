@@ -12,7 +12,7 @@ Phạm vi tài liệu: các quyết định kỹ thuật và yêu cầu bổ sun
 | Nội dung SQL `V3` (kiến trúc phân quyền và bảng GRANT) | ĐÃ DUYỆT 06/12/2026 kèm điều kiện hoàn thiện nhỏ (đã thực hiện). File: `backend/src/main/resources/db/migration/V3__app_role_and_grants.sql` |
 | Source code đợt 3.1 | COMPLETED: chủ dự án nghiệm thu 07/12/2026 trên Windows (BUILD SUCCESSFUL, 53 test, commit `03b3b2c`) |
 | Kế hoạch đợt 3.2 và quyết định D1-D5 (mục 13) | ĐÃ DUYỆT 07/12/2026 |
-| Source code đợt 3.2.1 | ĐÃ BÀN GIAO, CHƯA biên dịch/chạy test (môi trường của Claude không tải được thư viện). Chờ chủ dự án chạy trên Windows; chưa COMPLETED |
+| Source code đợt 3.2.1 | COMPLETED: chủ dự án nghiệm thu 07/12/2026 trên Windows (BUILD SUCCESSFUL, 115 test, API thật PASS) |
 
 Không sửa `V1__init.sql`, `V2__fix_approval_rules.sql`. Mọi thay đổi schema mới dùng `V4__...` trở đi và cần chủ dự án duyệt (V3 đã dùng cho role và GRANT).
 
@@ -134,7 +134,7 @@ Yêu cầu áp dụng cho toàn giai đoạn:
 - **Idempotency của audit (đợt 3.2 trở đi):** các ghi `audit_log` có khóa nghiệp vụ lặp lại (bootstrap OWNER, hủy phiếu, đổi vai trò...) phải an toàn khi hai request đồng thời cùng khóa: khóa tư vấn hoặc khóa dòng của đối tượng trước khi kiểm tra "đã ghi chưa", cùng transaction với thay đổi nghiệp vụ; có test đồng thời kiểm tra mỗi sự kiện chỉ có đúng một dòng audit.
 
 ## Việc kế tiếp
-Đợt 3.2.1 chờ nghiệm thu trên Windows. Chưa triển khai 3.2.2 trở đi cho tới khi 3.2.1 được chủ dự án xác nhận.
+Đợt 3.2.1 đã COMPLETED. Đợt kế tiếp: 3.2.2 User Management & Authorization, bắt đầu sau khi chủ dự án xác nhận commit và đồng bộ GitHub Context. Chưa triển khai 3.2.3 trở đi.
 
 
 ## Bổ sung patch 03 (đợt 3.1): sửa V3 khi cluster có nhiều database

@@ -1,12 +1,12 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 07/12/2026 (bàn giao đợt 3.2.1, chờ nghiệm thu)
+Cập nhật: 07/12/2026 (đợt 3.2.1 COMPLETED)
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 ĐÃ BÀN GIAO, CHƯA biên dịch/chạy test, chờ nghiệm thu |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 chờ bắt đầu sau khi chủ dự án xác nhận commit và đồng bộ GitHub Context |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -19,7 +19,7 @@ Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).
 |---|---|---|
 | `backend/src/main/resources/db/migration/V1__init.sql` | `a86ffa03609b45e5a71440424e30c97ee38fc534` | `fb8f905` |
 | `backend/src/main/resources/db/migration/V2__fix_approval_rules.sql` | `10150924f917100f107022daafa7743c64ca266e` | `9ee0c79` |
-| `backend/src/main/resources/db/migration/V3__app_role_and_grants.sql` | `7b464b3a8e8ee97f0228614b964a44a7bf6d4651` (CHỜ chủ dự án đối chiếu trên Windows rồi mới khóa) | `03b3b2c` (nội dung không đổi ở `e907d61`) |
+| `backend/src/main/resources/db/migration/V3__app_role_and_grants.sql` | `7b464b3a8e8ee97f0228614b964a44a7bf6d4651` (chủ dự án đã đối chiếu trên Windows 07/12/2026: KHÓA) | `03b3b2c` (nội dung không đổi ở `e907d61`) |
 
 - Ngày khóa V2: 06/12/2026.
 - SHA256 V2: `997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf`.
@@ -65,7 +65,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
-| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: ĐÃ BÀN GIAO (`phase03_batch321.zip`), chờ chủ dự án chạy trên Windows. 3.2.2, 3.2.3, 3.2.4: chưa bắt đầu |
+| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2, 3.2.3, 3.2.4: chưa bắt đầu |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
@@ -89,10 +89,13 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Patch 05: `withCluster` trả `Unit` để JUnit chạy đủ test.
 - Patch 06: tài liệu này và `.env.local.example`.
 
-### Đợt 3.2.1 (07/12/2026): ĐÃ BÀN GIAO, CHƯA biên dịch, CHƯA chạy test
+### Đợt 3.2.1 (07/12/2026): COMPLETED
 - Dọn dẹp 3.1: `providers.gradleProperty(...)` thay `by settings`; bỏ cờ `-Xannotation-default-target`; `HttpStatus.UNPROCESSABLE_CONTENT` thay `UNPROCESSABLE_ENTITY` (vẫn 422, bảng SQLSTATE không đổi); `SERVER_PORT` trong `.env.local.example` và `backend/README.md`; `.gitattributes` giữ LF cho `.env.local.example`; V3 trong `Verify-MigrationHashes.ps1`.
 - Mới: JWT HS256 (Nimbus), Spring Security stateless, BCrypt, bootstrap OWNER (khóa tư vấn), `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, giới hạn đăng nhập, `AuditService`, `UserAdminLock` (khóa tư vấn + kiểm tra lại actor), 422 `VALIDATION_FAILED`.
-- Môi trường của Claude không tải được Maven Central/Gradle nên chưa biên dịch và chưa chạy bất kỳ test nào. Chỉ kiểm cú pháp bằng kotlinc 2.2.21 (không có thư viện nên không bắt được lỗi kiểu/API). Xem `docs/06_batch_3_2_1_integration_guide.md` mục "Đã chạy / chưa chạy".
+- Nghiệm thu trên Windows (chủ dự án xác nhận 07/12/2026): `Test-Backend.ps1` BUILD SUCCESSFUL, 115 test PASSED (53 cũ + 62 mới), 0 fail, 0 skipped; hash V1/V2/V3 khớp trước và sau build.
+- API thật PASS: bootstrap OWNER, login/JWT/`/me`, 401, 429 + `Retry-After`, RFC 9457 + `requestId`, đổi mật khẩu 204 (mật khẩu cũ bị từ chối, mới đăng nhập được), BCrypt và `audit_log` đúng; xóa ba biến `SI_BOOTSTRAP_OWNER_*` rồi khởi động lại: health UP, không thêm OWNER, không audit trùng.
+- Sửa trong lúc nghiệm thu: `com.nimbusds:nimbus-jose-jwt` không có phiên bản trong BOM, đã chuyển sang `org.springframework.security:spring-security-oauth2-jose`.
+- Giới hạn đã biết (giữ cho 3.2.2 trở đi): không thu hồi từng token; đổi mật khẩu không vô hiệu token cũ (tối đa 8 giờ, khóa tài khoản chặn ngay); bộ đếm đăng nhập trong bộ nhớ, mỗi instance riêng; đăng nhập sai chưa ghi audit; DB có user nhưng không có OWNER hoạt động thì bootstrap không khôi phục.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.
@@ -101,7 +104,7 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 Chi tiết ở `docs/02_database_design.md`, mục "Giới hạn" và "Chưa kiểm thử". Chính:
 - Deadlock nhiều SKU, tải cao, hai người cùng đếm một lô; nhiều quy tắc phụ chưa có test riêng.
 - Người đếm bị ghi đè trước V2 không khôi phục được.
-- Người có quyền SQL trực tiếp có thể cố ý vượt cờ và trigger; role ứng dụng được tách bằng `V3` (đã duyệt; chờ nghiệm thu chạy thật).
+- Người có quyền SQL trực tiếp có thể cố ý vượt cờ và trigger; role ứng dụng được tách bằng `V3` (đã duyệt và nghiệm thu chạy thật).
 
 ## Bàn giao
 Giai đoạn 03 tiếp tục trong đoạn chat riêng. Đọc theo thứ tự: file này, `docs/04_backend_technical_decisions.md`, `docs/03_backend_handover.md`, `docs/02_database_design.md`, `docs/01_business_analysis.md`, `V1__init.sql`, `V2__fix_approval_rules.sql`. Không đánh dấu COMPLETED khi chưa được chủ dự án xác nhận kết quả kiểm thử.
