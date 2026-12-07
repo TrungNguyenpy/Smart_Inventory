@@ -1,6 +1,6 @@
 #requires -Version 5.1
 <#
- Kiem tra V1/V2 chua bi sua: so hash blob Git (git hash-object) va SHA-256 cua V2 voi gia tri da khoa.
+ Kiem tra V1/V2/V3 chua bi sua: so hash blob Git (git hash-object) va SHA-256 cua V2, V3 voi gia tri da khoa.
  Chay truoc va sau khi ap dung .gitattributes / tich hop. Thoat 1 neu khac.
 #>
 $ErrorActionPreference = 'Stop'
@@ -11,8 +11,10 @@ $dir = Join-Path $root 'backend\src\main\resources\db\migration'
 $locked = @{
     'V1__init.sql'               = 'a86ffa03609b45e5a71440424e30c97ee38fc534'
     'V2__fix_approval_rules.sql' = '10150924f917100f107022daafa7743c64ca266e'
+    'V3__app_role_and_grants.sql' = '7b464b3a8e8ee97f0228614b964a44a7bf6d4651'
 }
 $v2Sha256 = '997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf'
+$v3Sha256 = 'bdc95680fbc71c1d8d8f2047442bffbce9c5411d78af15f13d4a9e7aa30cb1ba'
 $bad = 0
 foreach ($name in $locked.Keys) {
     $path = Join-Path $dir $name
@@ -23,5 +25,7 @@ foreach ($name in $locked.Keys) {
 }
 $sha = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $dir 'V2__fix_approval_rules.sql')).Hash.ToLowerInvariant()
 if ($sha -eq $v2Sha256) { Write-Host "OK    V2 sha256 $sha" } else { Write-Host "SAI   V2 sha256 $sha (can $v2Sha256)"; $bad++ }
-if ($bad -gt 0) { Write-Host "Co $bad kiem tra that bai. Khong chay Flyway cho den khi V1/V2 khop."; exit 1 }
-Write-Host 'V1/V2 khop hash da khoa.'
+$sha3 = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $dir 'V3__app_role_and_grants.sql')).Hash.ToLowerInvariant()
+if ($sha3 -eq $v3Sha256) { Write-Host "OK    V3 sha256 $sha3" } else { Write-Host "SAI   V3 sha256 $sha3 (can $v3Sha256)"; $bad++ }
+if ($bad -gt 0) { Write-Host "Co $bad kiem tra that bai. Khong chay Flyway cho den khi V1/V2/V3 khop."; exit 1 }
+Write-Host 'V1/V2/V3 khop hash da khoa.'

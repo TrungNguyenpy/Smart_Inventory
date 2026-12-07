@@ -10,7 +10,9 @@ Phạm vi tài liệu: các quyết định kỹ thuật và yêu cầu bổ sun
 | 10 quyết định kỹ thuật và roadmap (mục 1-11) | ĐÃ DUYỆT 06/12/2026 |
 | Kế hoạch đợt 3.1 (kiến trúc, công nghệ, 2 tài khoản DB, RFC 9457, Testcontainers, script PowerShell, Gradle wrapper, tiêu chí nghiệm thu) | ĐÃ DUYỆT 06/12/2026 |
 | Nội dung SQL `V3` (kiến trúc phân quyền và bảng GRANT) | ĐÃ DUYỆT 06/12/2026 kèm điều kiện hoàn thiện nhỏ (đã thực hiện). File: `backend/src/main/resources/db/migration/V3__app_role_and_grants.sql` |
-| Source code đợt 3.1 | ĐÃ BÀN GIAO, CHƯA biên dịch/chạy test. Chờ chủ dự án chạy build và nghiệm thu; chưa COMPLETED |
+| Source code đợt 3.1 | COMPLETED: chủ dự án nghiệm thu 07/12/2026 trên Windows (BUILD SUCCESSFUL, 53 test, commit `03b3b2c`) |
+| Kế hoạch đợt 3.2 và quyết định D1-D5 (mục 13) | ĐÃ DUYỆT 07/12/2026 |
+| Source code đợt 3.2.1 | ĐÃ BÀN GIAO, CHƯA biên dịch/chạy test (môi trường của Claude không tải được thư viện). Chờ chủ dự án chạy trên Windows; chưa COMPLETED |
 
 Không sửa `V1__init.sql`, `V2__fix_approval_rules.sql`. Mọi thay đổi schema mới dùng `V4__...` trở đi và cần chủ dự án duyệt (V3 đã dùng cho role và GRANT).
 
@@ -132,7 +134,7 @@ Yêu cầu áp dụng cho toàn giai đoạn:
 - **Idempotency của audit (đợt 3.2 trở đi):** các ghi `audit_log` có khóa nghiệp vụ lặp lại (bootstrap OWNER, hủy phiếu, đổi vai trò...) phải an toàn khi hai request đồng thời cùng khóa: khóa tư vấn hoặc khóa dòng của đối tượng trước khi kiểm tra "đã ghi chưa", cùng transaction với thay đổi nghiệp vụ; có test đồng thời kiểm tra mỗi sự kiện chỉ có đúng một dòng audit.
 
 ## Việc kế tiếp
-Chủ dự án review lại bản nháp V3 (lần 2). Chỉ sau khi V3 được duyệt mới đóng gói toàn bộ source code đợt 3.1. Không triển khai 3.2 trở đi. Đợt 3.1 chưa được đánh dấu COMPLETED.
+Đợt 3.2.1 chờ nghiệm thu trên Windows. Chưa triển khai 3.2.2 trở đi cho tới khi 3.2.1 được chủ dự án xác nhận.
 
 
 ## Bổ sung patch 03 (đợt 3.1): sửa V3 khi cluster có nhiều database
@@ -144,3 +146,18 @@ Build thật đầu tiên trên Windows (07/12/2026) cho thấy V3 từ chối m
 - **requestId (RFC 9457)**: `RequestIdFilter` (thứ tự cao nhất, chạy trước Spring Security) nhận `X-Request-Id` nếu khớp `^[A-Za-z0-9._-]{8,64}$`, ngược lại sinh UUID; đặt vào header phản hồi `X-Request-Id`, thuộc tính request và MDC. Thuộc tính `requestId` có trong mọi body lỗi (ProblemDetail từ `ApiExceptionHandler` và JSON 401/403 từ tầng Security), cùng giá trị với header. `logging.pattern.level` in `[requestId]` trên mọi dòng log trong request, gồm log lỗi 500 phía server. Bảng ánh xạ SQLSTATE (`SqlErrorMapper`) không đổi; requestId không chứa SQL, mật khẩu hay dữ liệu nhạy cảm.
 - **`.gitignore`**: thêm `.kotlin/`.
 - **`ops/preflight.ps1`**: kiểm tra chỉ đọc trước khi build.
+
+## 13. Đợt 3.2: quyết định đã duyệt (07/12/2026)
+
+Kế hoạch 3.2 (API, ma trận phân quyền, package, 4 phần 3.2.1-3.2.4) được duyệt cùng các quyết định sau. Không cần migration V4; V1/V2/V3 không đổi.
+
+- **D1 (đơn vị gốc):** khi tạo SKU, Backend tự tạo trong cùng transaction một dòng `sku_units` với `code` = `base_unit` và `factor` = 1 (mỗi dòng phiếu cần `unit_id`). Hệ quả đã chấp nhận: `guard_sku` (V1) khóa `base_unit` và `track_expiry` ngay sau khi SKU được tạo; nhập sai thì vô hiệu SKU và tạo SKU mã mới. Giao diện (giai đoạn 04) và tài liệu API phải ghi rõ điều này. Đơn vị do người dùng thêm có `factor` >= 2. Triển khai ở 3.2.3.
+- **D2 (bootstrap):** biến môi trường `SI_BOOTSTRAP_OWNER_USERNAME`, `SI_BOOTSTRAP_OWNER_PASSWORD`, `SI_BOOTSTRAP_OWNER_FULL_NAME`. Bảng `app_users` trống mà thiếu hoặc sai cấu hình thì ứng dụng dừng khởi động (thông báo nêu tên biến, không in giá trị). Bảng đã có người dùng (kể cả bị khóa) thì bỏ qua, không đổi mật khẩu nào. Không hồi phục được trường hợp DB có người dùng nhưng không còn OWNER hoạt động: cần quản trị DB xử lý bằng SQL.
+- **D3 (giới hạn đăng nhập):** 5 lần thất bại trong 15 phút theo (username, IP) thì chặn 15 phút (HTTP 429 `LOGIN_THROTTLED`, header `Retry-After`); trần 30 lần trong 15 phút theo IP. Lưu trong bộ nhớ, không migration. Giới hạn: mất khi khởi động lại, mỗi instance đếm riêng, dùng `remoteAddr` (không tin `X-Forwarded-For`), số khóa bị chặn trên 10.000 nên một cuộc tấn công khối lượng lớn có thể làm bộ đếm cũ bị bỏ bớt.
+- **D4 (mật khẩu):** OWNER đặt lại mật khẩu cho người khác (3.2.2). Người dùng tự đổi qua `POST /api/auth/change-password` (triển khai ở 3.2.1), bắt buộc mật khẩu hiện tại, dùng chung bộ đếm thất bại với đăng nhập, ghi audit `USER/CHANGE_PASSWORD` (không có nội dung mật khẩu). Chính sách mật khẩu: 12-72 byte UTF-8 (BCrypt chỉ dùng 72 byte đầu), khác username, khác mật khẩu hiện tại khi đổi. Đổi hoặc đặt lại mật khẩu không vô hiệu token đã cấp (tối đa 8 giờ).
+- **D5 (quyền đọc danh mục):** STAFF được đọc NCC, SKU, đơn vị, địa điểm; không được tạo, sửa, vô hiệu.
+- **Mặc định nhỏ:** tài khoản bị khóa dùng token cũ nhận 401 (không phải 403); username chuẩn hóa (cắt khoảng trắng, chữ thường, `[a-z0-9][a-z0-9._-]{2,49}`); SKU code chuẩn hóa chữ hoa và bất biến; phân trang `PageResponse`; lỗi validation trả 422 `VALIDATION_FAILED` kèm `errors`; NCC không hoạt động không được gán cho SKU.
+- **Khóa tư vấn quản trị người dùng:** mọi thao tác ghi quản trị người dùng và bootstrap lấy cùng một `pg_advisory_xact_lock` (`UserAdminLock`). Thứ tự bắt buộc ở 3.2.2: lấy khóa, đọc lại actor bằng `acquireAndRequireOwner` (actor có thể đã bị khóa hoặc hạ quyền trong lúc chờ: 401 hoặc 403), đọc đối tượng, kiểm tra quy tắc (OWNER cuối cùng), ghi, ghi audit. Audit lặp lại (khóa tài khoản đã khóa) là no-op không tạo dòng audit thứ hai.
+- **JWT (3.2.1):** thư viện Nimbus JOSE, lấy qua `spring-security-oauth2-jose` (BOM Spring Security quản lý; `com.nimbusds:nimbus-jose-jwt` đứng riêng không có phiên bản trong BOM, build lỗi lần đầu), HS256 cố định, chỉ claim `sub`, `iss`, `iat`, `exp`. `SI_JWT_SECRET` là Base64 của >= 32 byte; ttl cấu hình được trong khoảng 1 phút đến 8 giờ (mặc định 8 giờ).
+- **Audit:** `AuditService.record` bắt buộc chạy trong transaction (`MANDATORY`). Hành động hiện có: `USER/BOOTSTRAP`, `USER/CHANGE_PASSWORD`. Đăng nhập thất bại không ghi audit (cột `actor_id` NOT NULL, chưa có actor).
+

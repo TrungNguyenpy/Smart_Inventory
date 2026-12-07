@@ -27,6 +27,25 @@ spring:
     resources:
       add-mappings: false
 
+smartinventory:
+  security:
+    jwt:
+      # Base64 của >= 32 byte ngẫu nhiên. Thiếu hoặc quá ngắn thì ứng dụng không khởi động; không có giá trị mặc định.
+      secret: ${SI_JWT_SECRET:}
+      issuer: smart-inventory
+      ttl: 8h
+    login-throttle:
+      max-failures: 5        # theo (username, IP) trong window
+      ip-max-failures: 30    # theo IP trong window
+      window: 15m
+      lock-duration: 15m
+  bootstrap:
+    owner:
+      # Chỉ dùng khi bảng app_users trống (tạo OWNER đầu tiên). Không có giá trị mặc định. Xóa các biến này sau khi dùng.
+      username: ${SI_BOOTSTRAP_OWNER_USERNAME:}
+      password: ${SI_BOOTSTRAP_OWNER_PASSWORD:}
+      full-name: ${SI_BOOTSTRAP_OWNER_FULL_NAME:}
+
 logging:
   pattern:
     # requestId do RequestIdFilter đặt vào MDC; ngoài request thì để trống

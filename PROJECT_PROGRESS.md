@@ -1,12 +1,12 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 06/12/2026 (chốt quyết định kỹ thuật giai đoạn 03)
+Cập nhật: 07/12/2026 (bàn giao đợt 3.2.1, chờ nghiệm thu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026, commit `03b3b2c`). Chưa bắt đầu 3.2 |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 ĐÃ BÀN GIAO, CHƯA biên dịch/chạy test, chờ nghiệm thu |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -19,10 +19,11 @@ Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).
 |---|---|---|
 | `backend/src/main/resources/db/migration/V1__init.sql` | `a86ffa03609b45e5a71440424e30c97ee38fc534` | `fb8f905` |
 | `backend/src/main/resources/db/migration/V2__fix_approval_rules.sql` | `10150924f917100f107022daafa7743c64ca266e` | `9ee0c79` |
+| `backend/src/main/resources/db/migration/V3__app_role_and_grants.sql` | `7b464b3a8e8ee97f0228614b964a44a7bf6d4651` (CHỜ chủ dự án đối chiếu trên Windows rồi mới khóa) | `03b3b2c` (nội dung không đổi ở `e907d61`) |
 
 - Ngày khóa V2: 06/12/2026.
 - SHA256 V2: `997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf`.
-- Không sửa, không đổi tên hai migration đã khóa.
+- Không sửa, không đổi tên các migration đã khóa (V1, V2; V3 sau khi đối chiếu hash). `ops\Verify-MigrationHashes.ps1` kiểm cả V1, V2, V3 (V3: git blob và SHA-256 `bdc95680fbc71c1d8d8f2047442bffbce9c5411d78af15f13d4a9e7aa30cb1ba`).
 - Mọi thay đổi schema tiếp theo sử dụng migration mới; V3 (role và GRANT) đã dùng, migration kế tiếp bắt đầu từ `V4__...`.
 - Kiểm tra bằng `git hash-object <file>`, kết quả phải trùng với git blob trong bảng.
 - Số phiên bản migration không liên quan đến phạm vi sản phẩm V1/V2.
@@ -64,7 +65,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
-| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Chưa bắt đầu |
+| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: ĐÃ BÀN GIAO (`phase03_batch321.zip`), chờ chủ dự án chạy trên Windows. 3.2.2, 3.2.3, 3.2.4: chưa bắt đầu |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
@@ -78,7 +79,7 @@ Kết quả thực tế do chủ dự án chạy trên Windows 10, JDK Temurin 2
 - Lỗi phát hiện và đã sửa khi chạy thật: (1) `by settings` trong khối `plugins {}` không biên dịch ở Gradle 9.7.0, chuyển sang `pluginManagement` (patch 02); (2) V3 mục 1e từ chối migrate database thứ hai của cùng cluster vì `CONNECT` của app trên database khác, sửa theo phương án A đã duyệt, thêm 2 test (patch 03); (3) một ca `RoleIsolationIT` dùng role `postgres` không tồn tại trong container (lỗi của test, patch 04); (4) hai test `V3ProvisioningIT` bị JUnit bỏ qua vì trả về giá trị (patch 05).
 - `V3` cũng đã chạy thử bằng psql trên PostgreSQL 16.15 Linux sau khi sửa: 44 ca ma trận lỗi và 3 kịch bản x 60 ca smoke qua (`tests/v3-linux-reference/`, chỉ để tham khảo).
 
-Chưa làm: commit/push của chủ dự án (xem lịch sử git), dọn các cảnh báo biên dịch (cú pháp đọc property trong `settings.gradle.kts` bị Gradle 9.6 đánh dấu deprecated, cờ `-Xannotation-default-target` thừa, `HttpStatus.UNPROCESSABLE_ENTITY` deprecated).
+Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property trong `settings.gradle.kts`, cờ `-Xannotation-default-target`, `HttpStatus.UNPROCESSABLE_ENTITY`) được xử lý ở 3.2.1 (xem bên dưới; chờ xác nhận bằng build thật).
 
 ## Patch đợt 3.1 đã giao
 - Patch 01: requestId (filter + MDC + body lỗi + log), `ops/preflight.ps1`, `.kotlin/` trong `.gitignore`, bộ phiên bản mới.
@@ -88,21 +89,16 @@ Chưa làm: commit/push của chủ dự án (xem lịch sử git), dọn các c
 - Patch 05: `withCluster` trả `Unit` để JUnit chạy đủ test.
 - Patch 06: tài liệu này và `.env.local.example`.
 
-### Việc dọn dẹp tồn đọng đầu đợt 3.2 (không chặn nghiệm thu 3.1)
-- Cú pháp đọc property trong `settings.gradle.kts` (`by settings`) bị Gradle 9.6 đánh dấu deprecated: đổi sang `providers.gradleProperty(...)`.
-- Cờ `-Xannotation-default-target=param-property` thừa với Kotlin 2.4: bỏ khỏi `build.gradle.kts`.
-- `HttpStatus.UNPROCESSABLE_ENTITY` deprecated: thay bằng hằng tương đương, giữ nguyên bảng ánh xạ SQLSTATE.
-- Ghi chú `SERVER_PORT` (cổng 8080 có thể bị chiếm) vào `.env.local.example` / `backend/README.md`.
-- `.gitattributes`: thêm dòng cho `.env.local.example` (cảnh báo LF/CRLF).
-- Thứ tự PATH Java (JDK 25 đứng trước 21 trên máy chủ dự án) không phải lỗi repo; `ops\preflight.ps1` báo đúng.
+### Đợt 3.2.1 (07/12/2026): ĐÃ BÀN GIAO, CHƯA biên dịch, CHƯA chạy test
+- Dọn dẹp 3.1: `providers.gradleProperty(...)` thay `by settings`; bỏ cờ `-Xannotation-default-target`; `HttpStatus.UNPROCESSABLE_CONTENT` thay `UNPROCESSABLE_ENTITY` (vẫn 422, bảng SQLSTATE không đổi); `SERVER_PORT` trong `.env.local.example` và `backend/README.md`; `.gitattributes` giữ LF cho `.env.local.example`; V3 trong `Verify-MigrationHashes.ps1`.
+- Mới: JWT HS256 (Nimbus), Spring Security stateless, BCrypt, bootstrap OWNER (khóa tư vấn), `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, giới hạn đăng nhập, `AuditService`, `UserAdminLock` (khóa tư vấn + kiểm tra lại actor), 422 `VALIDATION_FAILED`.
+- Môi trường của Claude không tải được Maven Central/Gradle nên chưa biên dịch và chưa chạy bất kỳ test nào. Chỉ kiểm cú pháp bằng kotlinc 2.2.21 (không có thư viện nên không bắt được lỗi kiểu/API). Xem `docs/06_batch_3_2_1_integration_guide.md` mục "Đã chạy / chưa chạy".
 
 ## Việc nhỏ tồn đọng
-- Thêm `.gitattributes` (`*.sql text eol=lf`) ở đợt 3.1 để hash migration không đổi theo cấu hình CRLF của Git trên Windows.
-- Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ; nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.
+- Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.
 
 ## Chưa kiểm thử và giới hạn (giữ nguyên)
 Chi tiết ở `docs/02_database_design.md`, mục "Giới hạn" và "Chưa kiểm thử". Chính:
-- Flyway chưa chạy (V1, V2 mới áp bằng psql). Chưa có code Kotlin/Spring Boot.
 - Deadlock nhiều SKU, tải cao, hai người cùng đếm một lô; nhiều quy tắc phụ chưa có test riêng.
 - Người đếm bị ghi đè trước V2 không khôi phục được.
 - Người có quyền SQL trực tiếp có thể cố ý vượt cờ và trigger; role ứng dụng được tách bằng `V3` (đã duyệt; chờ nghiệm thu chạy thật).

@@ -3,6 +3,8 @@ package com.smartinventory.web
 import com.smartinventory.support.APP_ROLE
 import com.smartinventory.support.OWNER_ROLE
 import com.smartinventory.support.SharedCluster
+import com.smartinventory.support.TestSecrets
+import com.smartinventory.support.appProperties
 import com.smartinventory.support.query
 import com.smartinventory.support.scalarString
 import jakarta.persistence.EntityManagerFactory
@@ -48,6 +50,8 @@ class ApplicationIT {
             registry.add("spring.flyway.url") { c.url(DB) }
             registry.add("spring.flyway.user") { OWNER_ROLE }
             registry.add("spring.flyway.password") { c.ownerPassword }
+            // Từ 3.2.1: JWT secret bắt buộc và DB trống cần cấu hình bootstrap OWNER
+            appProperties(c, DB, TestSecrets.jwtSecret()).forEach { (k, v) -> registry.add(k) { v } }
         }
     }
 

@@ -40,13 +40,13 @@ object SqlErrorMapper {
             "SI005" -> business(HttpStatus.CONFLICT, "STOCKTAKE_CONFLICT", "Xung đột kiểm kê", sql)
             "SI409" -> business(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Xung đột request_id", sql)
             "SI002" -> business(HttpStatus.FORBIDDEN, "PERMISSION_DENIED", "Không đủ quyền thực hiện", sql)
-            "SI003" -> business(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_TIME", "Thời gian không hợp lệ", sql)
-            "SI004" -> business(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_DATA", "Dữ liệu không hợp lệ", sql)
+            "SI003" -> business(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_TIME", "Thời gian không hợp lệ", sql)
+            "SI004" -> business(HttpStatus.UNPROCESSABLE_CONTENT, "INVALID_DATA", "Dữ liệu không hợp lệ", sql)
             "23514" ->
                 if (mentionsBalanceConstraint(error)) {
                     MappedSqlError(HttpStatus.CONFLICT, "INSUFFICIENT_STOCK", "Không đủ tồn kho", "Số lượng tồn không đủ để thực hiện thao tác.")
                 } else {
-                    MappedSqlError(HttpStatus.UNPROCESSABLE_ENTITY, "CONSTRAINT_VIOLATION", "Dữ liệu vi phạm ràng buộc", "Dữ liệu không thỏa ràng buộc.")
+                    MappedSqlError(HttpStatus.UNPROCESSABLE_CONTENT, "CONSTRAINT_VIOLATION", "Dữ liệu vi phạm ràng buộc", "Dữ liệu không thỏa ràng buộc.")
                 }
             "23505" -> MappedSqlError(HttpStatus.CONFLICT, "DUPLICATE", "Dữ liệu bị trùng", "Bản ghi đã tồn tại.")
             else -> null

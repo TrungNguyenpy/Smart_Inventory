@@ -2,21 +2,27 @@ package com.smartinventory.config
 
 import com.smartinventory.error.ProblemSupport
 import com.smartinventory.error.RequestIdFilter
+import com.smartinventory.security.BearerAuthenticationFilter
+import com.smartinventory.security.CurrentUserReader
+import com.smartinventory.security.JwtService
 import org.slf4j.LoggerFactory
 import jakarta.servlet.DispatcherType
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.provisioning.InMemoryUserDetailsManager
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 
 /**
- * Cấu hình bảo mật tối thiểu của đợt 3.1: chỉ `/actuator/health` công khai, mọi đường khác yêu cầu xác thực.
- * Chưa có cơ chế xác thực nào (JWT thuộc đợt 3.2) nên mọi đường khác hiện trả 401.
+ * Cấu hình bảo mật (đợt 3.2.1): công khai chỉ `/actuator/health` và `POST /api/auth/login`; mọi đường khác yêu cầu xác thực.
+ * Xác thực bằng JWT Bearer (BearerAuthenticationFilter, đọc người dùng và role từ database mỗi request).
  * Không có HTTP Basic, form login, session hay CSRF (API stateless).
+ * Phân quyền theo vai trò (RoleHierarchy, @PreAuthorize) thuộc 3.2.2.
  */
 @Configuration
 @EnableWebSecurity
@@ -24,7 +30,7 @@ class SecurityConfig {
     private val log = LoggerFactory.getLogger(SecurityConfig::class.java)
 
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    fun securityFilterChain(http: HttpSecurity, jwtService: JwtService, currentUsers: CurrentUserReader): SecurityFilterChain {
         http
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
@@ -34,8 +40,10 @@ class SecurityConfig {
             .authorizeHttpRequests {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 it.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                it.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 it.anyRequest().authenticated()
             }
+            .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)
             .exceptionHandling {
                 it.authenticationEntryPoint { request, response, _ ->
                     // requestId nằm trong MDC (RequestIdFilter chạy trước Security) nên dòng log này mang cùng requestId với phản hồi
@@ -58,7 +66,7 @@ class SecurityConfig {
 
     /**
      * Khai báo rõ một UserDetailsService rỗng để Spring Boot không tạo người dùng mặc định "user" với mật khẩu sinh ngẫu nhiên
-     * in ra log. Người dùng thật đến từ bảng app_users ở đợt 3.2.
+     * in ra log. Xác thực thật dùng JWT + bảng app_users qua BearerAuthenticationFilter, không qua UserDetailsService.
      */
     @Bean
     fun userDetailsService(): UserDetailsService = InMemoryUserDetailsManager()

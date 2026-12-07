@@ -21,7 +21,7 @@ class SqlErrorMapperTest {
 
     @Test
     fun `SI003 and SI004 map to 422`() {
-        listOf("SI003", "SI004").forEach { assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, map(it)?.status, it) }
+        listOf("SI003", "SI004").forEach { assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, map(it)?.status, it) }
     }
 
     @Test
@@ -36,7 +36,7 @@ class SqlErrorMapperTest {
     fun `23514 on another constraint maps to 422`() {
         val e = map("23514", "new row for relation \"skus\" violates check constraint \"skus_min_stock_check\"")
         assertNotNull(e)
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, e.status)
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, e.status)
     }
 
     @Test
@@ -67,7 +67,7 @@ class SqlErrorMapperTest {
     fun `finds SQLException in nextException chain`() {
         val first = SQLException("batch", null as String?)
         first.nextException = SQLException("real", "SI004")
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, SqlErrorMapper.map(first)?.status)
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, SqlErrorMapper.map(first)?.status)
     }
 
     @Test

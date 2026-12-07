@@ -10,6 +10,7 @@ import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.AuthenticationException
+import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.RequestAttributes
@@ -31,6 +32,35 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(AccessDeniedException::class)
     fun handleAccessDenied(ex: AccessDeniedException, request: HttpServletRequest): ResponseEntity<ProblemDetail> =
         problem(HttpStatus.FORBIDDEN, "FORBIDDEN", "Không đủ quyền", "Bạn không có quyền thực hiện thao tác này.", request)
+
+    @ExceptionHandler(ApiException::class)
+    fun handleApi(ex: ApiException, request: HttpServletRequest): ResponseEntity<ProblemDetail> {
+        val response = problem(ex.status, ex.code, ex.title, ex.detail, request, ex.violations)
+        if (ex.headers.isEmpty()) return response
+        val headers = HttpHeaders()
+        ex.headers.forEach { (k, v) -> headers.set(k, v) }
+        return ResponseEntity.status(ex.status).headers(headers).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(response.body)
+    }
+
+    /** Validation của body (@Valid): 422 VALIDATION_FAILED kèm danh sách `errors` (field, message); không lặp lại giá trị người dùng nhập. */
+    override fun handleMethodArgumentNotValid(
+        ex: MethodArgumentNotValidException,
+        headers: HttpHeaders,
+        status: HttpStatusCode,
+        request: WebRequest,
+    ): ResponseEntity<Any>? {
+        val violations = ex.bindingResult.fieldErrors
+            .map { FieldViolation(it.field, it.defaultMessage ?: "không hợp lệ") }
+            .sortedBy { it.field }
+        val pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, "Dữ liệu gửi lên không hợp lệ.")
+        pd.title = "Dữ liệu không hợp lệ"
+        pd.type = ProblemSupport.typeUri("VALIDATION_FAILED")
+        pd.setProperty("code", "VALIDATION_FAILED")
+        pd.setProperty("errors", violations.map { mapOf("field" to it.field, "message" to it.message) })
+        (request.getAttribute(RequestIdFilter.ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) as? String)
+            ?.let { pd.setProperty("requestId", it) }
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(pd)
+    }
 
     @ExceptionHandler(Exception::class)
     fun handleOther(ex: Exception, request: HttpServletRequest): ResponseEntity<ProblemDetail> {
@@ -69,12 +99,16 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
         title: String,
         detail: String,
         request: HttpServletRequest,
+        violations: List<FieldViolation> = emptyList(),
     ): ResponseEntity<ProblemDetail> {
         val pd = ProblemDetail.forStatusAndDetail(status, detail)
         pd.title = title
         pd.type = ProblemSupport.typeUri(code)
         pd.instance = java.net.URI.create(safePath(request.requestURI))
         pd.setProperty("code", code)
+        if (violations.isNotEmpty()) {
+            pd.setProperty("errors", violations.map { mapOf("field" to it.field, "message" to it.message) })
+        }
         RequestIdFilter.of(request)?.let { pd.setProperty("requestId", it) }
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(pd)
     }
@@ -87,6 +121,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             404 -> "NOT_FOUND"
             405 -> "METHOD_NOT_ALLOWED"
             406 -> "NOT_ACCEPTABLE"
+            422 -> "VALIDATION_FAILED"
             415 -> "UNSUPPORTED_MEDIA_TYPE"
             else -> "HTTP_$status"
         }
