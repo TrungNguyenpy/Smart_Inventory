@@ -6,7 +6,7 @@ Cập nhật: 06/12/2026 (chốt quyết định kỹ thuật giai đoạn 03)
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG LẬP KẾ HOẠCH: 10 quyết định kỹ thuật đã được chủ dự án duyệt 06/12/2026 (`docs/04_backend_technical_decisions.md`). Kế hoạch 3.1 và V3 đã duyệt. Source đợt 3.1 đã bàn giao (docs/05), CHƯA biên dịch/chạy test; chờ chủ dự án nghiệm thu |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 đã qua kiểm thử thực tế trên máy chủ dự án (07/12/2026), CHỜ chủ dự án xác nhận nghiệm thu; chưa COMPLETED. Chưa bắt đầu 3.2 |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -63,20 +63,30 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 ### Đợt triển khai
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
-| 3.1 | Khung dự án, cấu hình, Flyway, role DB | Kế hoạch và V3 ĐÃ DUYỆT; source đã bàn giao nhưng CHƯA biên dịch/chạy test trên máy chủ dự án; CHƯA COMPLETED |
+| 3.1 | Khung dự án, cấu hình, Flyway, role DB | Build + 53 test qua trên Windows (07/12/2026); backend chạy trên `smartinv_dev`; CHỜ chủ dự án xác nhận nghiệm thu, CHƯA COMPLETED |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Chưa bắt đầu |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
 ### Đã kiểm thử và chưa kiểm thử (giai đoạn 03)
-- `V3` (đã duyệt 06/12/2026, nằm trong `backend/.../db/migration/`): đã chạy thử bằng psql trên PostgreSQL 16.15 Linux (chưa qua Flyway, chưa qua Docker/Windows của chủ dự án): 3 kịch bản provisioning x 60 ca smoke và 44 ca ma trận lỗi, tất cả qua (`tests/v3-linux-reference/`, chỉ để tham khảo). Source Kotlin, test Testcontainers và script PowerShell của đợt 3.1: viết xong, CHƯA biên dịch, CHƯA chạy. Chờ chủ dự án chạy `ops\Test-Backend.ps1`.
-- Bộ phiên bản ứng viên (chủ dự án kiểm nguồn chính thức 06/12/2026): Spring Boot 4.2.0 GA, Gradle 9.7.0 (SHA-256 bản phân phối đã đối chiếu; SHA-256 wrapper jar CHƯA xác minh), JDK 21.0.12, Kotlin plugin 2.4.21 (trong dải KGP đã công bố; tổ hợp với Boot 4.2.0 CHƯA xác minh bằng build thật). Patch 01 thay bộ 9.9.3/2.3.0 do ngoài dải tương thích, phần còn lại theo BOM. Chưa khóa cho tới khi build xanh trên máy chủ dự án (xem `docs/04` mục 3).
-- Flyway và Kotlin/Spring Boot vẫn chưa được kiểm thử.
+Kết quả thực tế do chủ dự án chạy trên Windows 10, JDK Temurin 21.0.12, Docker 29.9.2, PostgreSQL 16 (07/12/2026):
+- `gradlew clean build` (qua `ops\Test-Backend.ps1`): BUILD SUCCESSFUL, 53 test, 0 fail (chủ dự án báo 53 test, build thành công; sau patch 05 không còn test bị JUnit bỏ qua).
+- Backend chạy trên `smartinv_dev` (cổng 8081 vì 8080 bị tiến trình khác chiếm): Flyway V1, V2, V3 đều `success`; khởi động lại lần hai "validated 3 migrations", không lỗi checksum; `/actuator/health` UP; `/api/anything` trả 401 `application/problem+json` có `requestId` trùng header `X-Request-Id`.
+- Hash V1/V2 khớp trước và sau mọi bước (`ops\Verify-MigrationHashes.ps1`).
+- Bộ phiên bản đã dùng thành công: Spring Boot 4.2.0, Kotlin plugin 2.4.21, Gradle 9.7.0, JDK 21. SHA-256 bản phân phối và `gradle-wrapper.jar` (`7a9ce74c...2c5d`) khớp trang gradle.org/release-checksums mục 9.7.0 (chủ dự án đối chiếu 07/12/2026).
+- Lỗi phát hiện và đã sửa khi chạy thật: (1) `by settings` trong khối `plugins {}` không biên dịch ở Gradle 9.7.0, chuyển sang `pluginManagement` (patch 02); (2) V3 mục 1e từ chối migrate database thứ hai của cùng cluster vì `CONNECT` của app trên database khác, sửa theo phương án A đã duyệt, thêm 2 test (patch 03); (3) một ca `RoleIsolationIT` dùng role `postgres` không tồn tại trong container (lỗi của test, patch 04); (4) hai test `V3ProvisioningIT` bị JUnit bỏ qua vì trả về giá trị (patch 05).
+- `V3` cũng đã chạy thử bằng psql trên PostgreSQL 16.15 Linux sau khi sửa: 44 ca ma trận lỗi và 3 kịch bản x 60 ca smoke qua (`tests/v3-linux-reference/`, chỉ để tham khảo).
 
-- Patch 01 (đợt 3.1): thêm requestId (filter + MDC + body lỗi + log), `ops/preflight.ps1`, `.kotlin/` trong `.gitignore`, đổi bộ phiên bản. Chưa biên dịch/chạy. Đợt 3.1 vẫn CHƯA COMPLETED.
+Chưa làm: commit/push của chủ dự án (xem lịch sử git), dọn các cảnh báo biên dịch (cú pháp đọc property trong `settings.gradle.kts` bị Gradle 9.6 đánh dấu deprecated, cờ `-Xannotation-default-target` thừa, `HttpStatus.UNPROCESSABLE_ENTITY` deprecated).
 
-- Patch 02/03 (đợt 3.1): sửa cú pháp phiên bản plugin (chuyển sang `pluginManagement`), sửa V3 mục 1e cho cluster nhiều database (phương án A đã duyệt). Build thật đã biên dịch được với Boot 4.2.0 + Kotlin 2.4.21 + Gradle 9.7.0; test của chủ dự án trước patch 03: 30 pass, 12 fail do lỗi V3 nói trên. Chờ chạy lại.
+## Patch đợt 3.1 đã giao
+- Patch 01: requestId (filter + MDC + body lỗi + log), `ops/preflight.ps1`, `.kotlin/` trong `.gitignore`, bộ phiên bản mới.
+- Patch 02: `pluginManagement` trong `settings.gradle.kts`.
+- Patch 03: V3 mục 1e cho cluster nhiều database.
+- Patch 04: ca `SET SESSION AUTHORIZATION` trong `RoleIsolationIT`.
+- Patch 05: `withCluster` trả `Unit` để JUnit chạy đủ test.
+- Patch 06: tài liệu này và `.env.local.example`.
 
 ## Việc nhỏ tồn đọng
 - Thêm `.gitattributes` (`*.sql text eol=lf`) ở đợt 3.1 để hash migration không đổi theo cấu hình CRLF của Git trên Windows.

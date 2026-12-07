@@ -1,6 +1,6 @@
 # Smart Inventory — 05. Hướng dẫn tích hợp đợt 3.1
 
-Trạng thái: **source đã bàn giao, CHƯA biên dịch, CHƯA chạy test.** Đợt 3.1 chưa COMPLETED; chờ chủ dự án chạy build/test trên Windows và xác nhận.
+Trạng thái: **build và 53 test đã qua trên Windows của chủ dự án (07/12/2026); backend chạy trên `smartinv_dev`.** Đợt 3.1 CHƯA COMPLETED; chờ chủ dự án xác nhận nghiệm thu.
 
 ## 1. Gói bàn giao
 
@@ -83,15 +83,15 @@ Mong đợi: 3 dòng (1, 2, 3), `installed_by = smartinv_owner`, `success = t`. 
 | Hạng mục | Trạng thái |
 |---|---|
 | `V3` và bộ SQL tham khảo (3 kịch bản × 60 ca smoke, 44 ca ma trận lỗi) | ĐÃ CHẠY bằng psql trên PostgreSQL 16.15 Linux, đều qua |
-| V3 qua parser của Flyway | CHƯA CHẠY |
-| Biên dịch Kotlin, `gradlew build` | CHƯA CHẠY (môi trường của Claude không tải được Maven Central/Gradle) |
-| Unit test, integration test Testcontainers | CHƯA CHẠY (viết nhưng chưa biên dịch) |
-| Script PowerShell | CHƯA CHẠY (chưa có PowerShell 5.1) |
-| Kotlin plugin 2.4.21 trong dải Gradle 9.7.0 (theo bảng kotlinlang.org) | Đã xác minh từ tài liệu; tổ hợp với Boot 4.2.0 CHƯA XÁC MINH bằng build thật |
-| SHA-256 `gradle-wrapper.jar` Gradle 9.7.0 | CHƯA XÁC MINH |
-| `requestId`, `RequestIdFilter`, `preflight.ps1` | Viết xong, CHƯA biên dịch, CHƯA chạy |
+| V3 qua parser của Flyway | ĐÃ CHẠY (Testcontainers và `smartinv_dev`) |
+| Biên dịch Kotlin, `gradlew clean build` | ĐÃ CHẠY, BUILD SUCCESSFUL |
+| Unit test, integration test Testcontainers | ĐÃ CHẠY, 53 test, 0 fail |
+| Script PowerShell (`preflight`, `New-GradleWrapper`, `Initialize-DevDatabase`, `Test-Backend`, `Start-Backend`) | ĐÃ CHẠY trên Windows PowerShell 5.1 |
+| Boot 4.2.0 + Kotlin 2.4.21 + Gradle 9.7.0 | ĐÃ CHẠY thành công |
+| SHA-256 `gradle-wrapper.jar` Gradle 9.7.0 | ĐÃ XÁC MINH khớp gradle.org/release-checksums |
+| Khởi động lại backend, không lỗi checksum | ĐÃ CHẠY |
 
-Rủi ro biên dịch lần đầu (nơi dễ sai vì dựa vào tài liệu, chưa kiểm bằng compiler): tên artifact `spring-boot-starter-webmvc`, `spring-boot-starter-flyway`; gói `org.testcontainers.postgresql.PostgreSQLContainer` và `org.springframework.boot.test.web.server.LocalServerPort` (Boot 4/Testcontainers 2); chữ ký `handleExceptionInternal` trong `ApiExceptionHandler`; `@Immutable` entity qua `ddl-auto=validate` (kiểu `text` so với String). Nếu lỗi, gửi nguyên văn thông báo lỗi và tôi sửa theo từng điểm, không đổi kiến trúc.
+Ghi chú lịch sử: rủi ro biên dịch lần đầu (nơi dễ sai vì dựa vào tài liệu, chưa kiểm bằng compiler): tên artifact `spring-boot-starter-webmvc`, `spring-boot-starter-flyway`; gói `org.testcontainers.postgresql.PostgreSQLContainer` và `org.springframework.boot.test.web.server.LocalServerPort` (Boot 4/Testcontainers 2); chữ ký `handleExceptionInternal` trong `ApiExceptionHandler`; `@Immutable` entity qua `ddl-auto=validate` (kiểu `text` so với String). Nếu lỗi, gửi nguyên văn thông báo lỗi và tôi sửa theo từng điểm, không đổi kiến trúc.
 
 ## 9. Các điểm cố ý (đã chốt)
 

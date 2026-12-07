@@ -17,7 +17,10 @@ import kotlin.test.assertTrue
  * Bộ test SQL đầy đủ hơn (44 ca ma trận) nằm ở reference-tests/ (chạy trên Linux, chỉ để tham khảo).
  */
 class V3ProvisioningIT {
-    private fun <T> withCluster(block: (TestCluster) -> T): T = TestCluster().use(block)
+    // Trả Unit: JUnit bỏ qua (không chạy) @Test có kiểu trả về khác Unit/void
+    private fun withCluster(block: (TestCluster) -> Unit) {
+        TestCluster().use(block)
+    }
 
     private fun TestCluster.ownerRole(createRole: Boolean) {
         adminExec("CREATE ROLE $OWNER_ROLE LOGIN ${if (createRole) "CREATEROLE" else "NOCREATEROLE"} PASSWORD '$ownerPassword'")
