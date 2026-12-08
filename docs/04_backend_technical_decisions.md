@@ -213,7 +213,7 @@ Như mục 14, bảng REST chi tiết của kế hoạch 3.2 đã duyệt không
 - Mặc định đã chọn khi dựng lại bảng (chủ dự án đã duyệt 08/12/2026): `PUT` thay toàn bộ trường sửa được thay vì `PATCH` từng phần; tên NCC so khớp chính xác sau khi cắt khoảng trắng; thêm đơn vị cho SKU đang bị khóa được phép; không có API ghi `locations`; audit cho dữ liệu danh mục; không có V4.
 
 
-## 16. Đợt 3.2.4: tự động hóa kiểm thử (08/12/2026, đã bàn giao, chờ nghiệm thu)
+## 16. Đợt 3.2.4: tự động hóa kiểm thử (08/12/2026, COMPLETED)
 - Đã duyệt: container PostgreSQL 16 dùng một lần mỗi lần chạy; báo cáo JSON + JUnit XML; CI chạy Gradle và E2E trong một job trên ubuntu-latest; phạm vi gồm tự động hóa và nghiệm thu tổng thể 3.2.
 - Thiết kế: runId riêng, cleanup chỉ động vào container/tiến trình của chính lần chạy; Backend E2E cổng ngẫu nhiên, ngưỡng IP-throttle nâng lên 10000 chỉ cho Backend này (test 429 dùng tài khoản riêng, 5 lần sai); mật khẩu/secret chỉ qua biến môi trường hoặc env-file tạm; `-SkipBuild` kiểm bằng dấu build theo hash nội dung (nguồn, jar, JUnit); 150 test là mức tối thiểu (`-MinUnitTests`).
 - Không đổi nghiệp vụ, không V4.

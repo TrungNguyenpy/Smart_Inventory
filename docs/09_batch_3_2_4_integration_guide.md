@@ -1,6 +1,6 @@
 # Dot 3.2.4: Test Automation & Integration Acceptance
 
-Trang thai: DA BAN GIAO, CHO NGHIEM THU (chua COMPLETED). Chua chay end-to-end that tren Windows.
+Trang thai: COMPLETED (chu du an nghiem thu 08/12/2026). Test-All.ps1: 250 test PASS tren Windows; GitHub Actions run #1 (commit 01f7333) xanh.
 
 ## 1. Mot lenh nghiem thu
 
@@ -69,17 +69,17 @@ Moi: `ops/Test-All.ps1`, `ops/Test-Api.ps1`, `ops/New-BuildStamp.ps1`, `ops/test
 Sua: `ops/Initialize-DevDatabase.ps1` (them `-FromProcessEnv`), `ops/Verify-MigrationHashes.ps1` (duong dan portable), `.gitignore` (`ops/reports/`), `PROJECT_PROGRESS.md`, `docs/04` (muc 16).
 Khong co V4; V1/V2/V3 khong doi.
 
-## 7. Da chay va chua chay
+## 7. Ket qua nghiem thu
 
-| Hang muc | Trang thai |
+| Hang muc | Ket qua |
 |---|---|
-| Kiem cu phap toan bo script (PowerShell 7 parser) | DA CHAY, 0 loi |
-| TestKit + 6 suite API voi server HTTP gia (Python): 83 test, bao cao JSON/JUnit khong ro ri secret | DA CHAY. 65 PASS; 1 FAIL do server gia (GET /api/auth/login tra 404 thay vi 405); 17 SKIP do khong co DB |
-| Windows PowerShell 5.1 (chi chay duoc PS 7 tren Linux) | CHUA CHAY |
-| Docker container, Gradle build, Backend that, kiem tra DB (Audit, LastOwner DB) | CHUA CHAY |
-| Test-All.ps1 end-to-end, cleanup, timeout, -SkipBuild | CHUA CHAY |
-| GitHub Actions | CHUA CHAY (chi biet ket qua sau push dau tien) |
+| Test-All.ps1 tren Windows 10 / PS 5.1 | 250 PASS, 0 FAIL, 0 SKIP, ma thoat 0 |
+| Chay lap, -Suite sai (ma 1), timeout, -SkipBuild du lieu cu, Ctrl+C, -CleanupStale | Dat |
+| Chay song song voi Backend dev 8081 | Dat |
+| GitHub Actions (ubuntu-latest, mot job) | Xanh, 3m28s |
 
-## 8. Gioi han / rui ro luc chay dau
+Luu y: -CleanupStale chi chay khi nhom test can Backend; dong cua so/kill tien trinh thi khong tu don, dung -CleanupStale.
 
-Cac gia dinh chua xac nhan voi Backend that co the gay FAIL o lan dau: ma 404/405 cho duong khong co, hanh vi X-Request-Id, noi dung loi "permission denied" cua psql, `Start-Process` tren PS 5.1. Gui ket qua (hoac `junit.xml`) de sua tiep; khong sua san pham de cho test qua.
+## 8. Gioi han
+
+Khong co gioi han da biet them. Cac gia dinh ve Backend that (404/405, X-Request-Id, loi permission denied) da duoc xac nhan khi nghiem thu.
