@@ -4,10 +4,10 @@
  Chay truoc va sau khi ap dung .gitattributes / tich hop. Thoat 1 neu khac.
 #>
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\Common.ps1"
+. (Join-Path $PSScriptRoot 'Common.ps1')
 Assert-Command git
 $root = Get-RepoRoot
-$dir = Join-Path $root 'backend\src\main\resources\db\migration'
+$dir = Join-Path $root 'backend/src/main/resources/db/migration'
 $locked = @{
     'V1__init.sql'               = 'a86ffa03609b45e5a71440424e30c97ee38fc534'
     'V2__fix_approval_rules.sql' = '10150924f917100f107022daafa7743c64ca266e'

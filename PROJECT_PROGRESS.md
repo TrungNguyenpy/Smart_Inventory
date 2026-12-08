@@ -1,12 +1,12 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 08/12/2026 (đợt 3.2.3 COMPLETED; 3.2.4 chưa bắt đầu)
+Cập nhật: 08/12/2026 (đợt 3.2.3 COMPLETED; 3.2.4 đã bàn giao, chờ nghiệm thu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.3 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.4 chưa bắt đầu |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.3 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.4 Test Automation: ĐÃ BÀN GIAO, CHỜ NGHIỆM THU (chưa COMPLETED) |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -65,7 +65,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
-| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4: chưa bắt đầu |
+| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: ĐÃ BÀN GIAO, CHỜ NGHIỆM THU (chưa chạy thật trên Windows) |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
@@ -113,6 +113,13 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - API thật đã thử tay: địa điểm, NCC, SKU (tạo, sửa, khóa, mở), đơn vị (`factor = 1` trả 422), 409/422, STAFF đọc được và ghi bị 403, MANAGER ghi được, không token 401, audit đúng. Chỉ có test tự động chứng minh (chưa thử tay): NCC đã khóa không gán mới (422), tạo song song cùng mã SKU, `PUT` không đổi mã/đơn vị gốc/cờ hạn.
 - Quyết định đã duyệt: `PUT` thay toàn bộ trường sửa được (trường tùy chọn thiếu hoặc null là xóa); địa điểm chỉ đọc; tên NCC so khớp chính xác sau khi cắt khoảng trắng; thêm đơn vị cho SKU đang khóa được phép; audit cho NCC và SKU; mã SKU chữ hoa, mã đơn vị chữ thường.
 - Chữ "Kho chÃnh" khi gọi bằng `Invoke-RestMethod` là do PowerShell 5.1 đọc JSON không kèm charset theo ISO-8859-1. Đã xác minh DB lưu đúng UTF-8 (`4b686f206368c3ad6e68`) và Backend trả đúng ("Kho chính"). Không đổi code.
+- Không có V4; V1/V2/V3 không đổi.
+
+### Đợt 3.2.4 (08/12/2026): ĐÃ BÀN GIAO, CHỜ NGHIỆM THU
+- Mới: `ops\Test-All.ps1` (một lệnh nghiệm thu), `ops\Test-Api.ps1`, `ops\New-BuildStamp.ps1`, `ops\tests\*` (TestKit, BuildStamp, E2eEnv, 8 suite), `.github/workflows/ci.yml`. Sửa nhỏ: `Initialize-DevDatabase.ps1` (thêm `-FromProcessEnv`), `Verify-MigrationHashes.ps1` (đường dẫn portable).
+- Mỗi lần chạy có runId, container PostgreSQL 16 dùng một lần, Backend cổng ngẫu nhiên (không 8081), báo cáo JSON + JUnit trong `ops\reports\<runId>\`, hash V1-V3 kiểm trước và sau.
+- Đã chạy: chỉ kiểm cú pháp PowerShell và chạy thử TestKit + các suite API với server giả (không có Docker/Gradle/Backend thật trong môi trường của mình). CHƯA chạy end-to-end thật; CI chưa được kiểm chứng đến khi push lần đầu.
+- Hướng dẫn, danh sách test, tiêu chí nghiệm thu: `docs/09_batch_3_2_4_integration_guide.md`.
 - Không có V4; V1/V2/V3 không đổi.
 
 ## Việc nhỏ tồn đọng

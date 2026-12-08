@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # Mot job duy nhat: jar va ket qua JUnit o lai tren cung may, khong can artifact giua cac job.
+      - name: Verify migration hashes (V1-V3)
+        shell: pwsh
+        run: ./ops/Verify-MigrationHashes.ps1
+
+      - name: Gradle build + unit/integration tests
+        working-directory: backend
+        run: |
+          chmod +x gradlew
+          ./gradlew clean build --no-daemon
+
+      - name: Write build stamp
+        shell: pwsh
+        run: ./ops/New-BuildStamp.ps1
+
+      # Container PostgreSQL dung mot lan + Backend cong ngau nhien; khong dung secret that.
+      - name: End-to-end API tests
+        shell: pwsh
+        run: ./ops/Test-All.ps1 -SkipBuild
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          if-no-files-found: ignore
+          path: |
+            ops/reports/**
+            backend/build/reports/tests/**
+            backend/build/test-results/test/*.xml

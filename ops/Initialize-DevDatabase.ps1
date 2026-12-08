@@ -9,10 +9,11 @@
  Mat khau doc tu .env.local va chuyen qua stdin cua psql (khong nam trong tham so dong lenh/danh sach tien trinh, khong in ra man hinh).
  Luu y: mat khau nam trong cau lenh SQL; neu may chu bat log_statement=all thi log cua may chu se chua no (chi la may development).
 #>
+param([switch]$FromProcessEnv)   # Dung boi ops\Test-All.ps1: lay cau hinh tu bien moi truong cua tien trinh, KHONG doc .env.local
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\Common.ps1"
+. (Join-Path $PSScriptRoot 'Common.ps1')
 Assert-Command docker
-Import-EnvLocal
+if (-not $FromProcessEnv) { Import-EnvLocal }
 
 $container = Get-RequiredEnv 'SI_PG_CONTAINER'
 $admin = Get-RequiredEnv 'SI_PG_ADMIN_USER'

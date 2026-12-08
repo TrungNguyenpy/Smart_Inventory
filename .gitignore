@@ -16,3 +16,6 @@ admin-web/.next/
 # Gradle Wrapper phai duoc commit (khong de *.jar bi loai)
 !backend/gradle/wrapper/gradle-wrapper.jar
 .kotlin/
+
+# Bao cao kiem thu tu dong (ops\Test-All.ps1)
+ops/reports/
