@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional
 /** Tên đối tượng và hành động trong audit_log (action là động từ ngắn, entity_type xác định đối tượng). */
 object AuditEntity {
     const val USER = "USER"
+    const val SUPPLIER = "SUPPLIER"
+    const val SKU = "SKU"
 }
 
 object AuditAction {
@@ -19,6 +21,7 @@ object AuditAction {
     const val DEACTIVATE = "DEACTIVATE"
     const val ACTIVATE = "ACTIVATE"
     const val RESET_PASSWORD = "RESET_PASSWORD"
+    const val ADD_UNIT = "ADD_UNIT"
 }
 
 /**

@@ -14,6 +14,7 @@ Phạm vi tài liệu: các quyết định kỹ thuật và yêu cầu bổ sun
 | Kế hoạch đợt 3.2 và quyết định D1-D5 (mục 13) | ĐÃ DUYỆT 07/12/2026 |
 | Source code đợt 3.2.1 | COMPLETED: chủ dự án nghiệm thu 07/12/2026 trên Windows (BUILD SUCCESSFUL, 115 test, API thật PASS) |
 | Source code đợt 3.2.2 | COMPLETED: chủ dự án nghiệm thu 08/12/2026 trên Windows (BUILD SUCCESSFUL, 131 test, API thật PASS) |
+| Source code đợt 3.2.3 | COMPLETED: chủ dự án nghiệm thu 08/12/2026 trên Windows (BUILD SUCCESSFUL, 150 test, API thật PASS) |
 
 Không sửa `V1__init.sql`, `V2__fix_approval_rules.sql`. Mọi thay đổi schema mới dùng `V4__...` trở đi và cần chủ dự án duyệt (V3 đã dùng cho role và GRANT).
 
@@ -135,7 +136,7 @@ Yêu cầu áp dụng cho toàn giai đoạn:
 - **Idempotency của audit (đợt 3.2 trở đi):** các ghi `audit_log` có khóa nghiệp vụ lặp lại (bootstrap OWNER, hủy phiếu, đổi vai trò...) phải an toàn khi hai request đồng thời cùng khóa: khóa tư vấn hoặc khóa dòng của đối tượng trước khi kiểm tra "đã ghi chưa", cùng transaction với thay đổi nghiệp vụ; có test đồng thời kiểm tra mỗi sự kiện chỉ có đúng một dòng audit.
 
 ## Việc kế tiếp
-Đợt 3.2.1 đã COMPLETED. Đợt 3.2.2 đã COMPLETED. Đợt kế tiếp: 3.2.3 Master Data, bắt đầu sau khi chủ dự án xác nhận commit, push và đồng bộ GitHub Context. Chưa triển khai 3.2.4.
+Đợt 3.2.1 đã COMPLETED. Đợt 3.2.2 đã COMPLETED. Đợt 3.2.3 đã COMPLETED. Chưa triển khai 3.2.4 (Integration Testing & Acceptance) cho tới khi chủ dự án xác nhận đã commit, push và đồng bộ GitHub Context của 3.2.3.
 
 
 ## Bổ sung patch 03 (đợt 3.1): sửa V3 khi cluster có nhiều database
@@ -183,3 +184,31 @@ Bảng REST chi tiết của kế hoạch 3.2 đã duyệt không nằm trong re
 - **Audit (`entity_type = USER`):** `CREATE` (username, role), `UPDATE` (fullName từ/đến), `CHANGE_ROLE` (từ/đến), `DEACTIVATE`, `ACTIVATE`, `RESET_PASSWORD`. Không có mật khẩu hay hash trong audit, log hay response.
 - Không có xóa người dùng (không có `DELETE` cho `smartinv_app`); khóa tài khoản là cách vô hiệu. Không có V4.
 - Bốn quyết định đã duyệt: chỉ đổi họ tên qua `PATCH` (username bất biến, vai trò đổi qua endpoint riêng để audit rõ); đặt lại mật khẩu cho chính mình bị từ chối vì phải dùng `change-password`; đặt lại mật khẩu của tài khoản đang bị khóa được phép.
+
+## 15. Đợt 3.2.3: dữ liệu danh mục (08/12/2026)
+
+Như mục 14, bảng REST chi tiết của kế hoạch 3.2 đã duyệt không nằm trong repo; bảng dưới đây dựng lại từ `docs/01` mục 2 (tạo/sửa SKU, đơn vị, NCC: OWNER, MANAGER), D1, D5, các mặc định nhỏ ở mục 13, quyền của V3 (`locations` chỉ SELECT; `sku_units` chỉ SELECT, INSERT) và trigger của V1 (`guard_sku`, `trg_unit_immutable`). Chủ dự án đã duyệt bảng này và các mặc định ở cuối mục (08/12/2026).
+
+| Phương thức, đường dẫn | Quyền | Kết quả |
+|---|---|---|
+| `GET /api/locations`, `GET /api/locations/{id}` | mọi vai trò | 200 hoặc 404. Địa điểm CHỈ ĐỌC (không có API ghi) |
+| `GET /api/suppliers?q&active&page&size`, `GET /api/suppliers/{id}` | mọi vai trò | 200 `PageResponse` hoặc 404 |
+| `POST /api/suppliers` `{name, leadTimeDays?}` | OWNER, MANAGER | 201; 409 `SUPPLIER_NAME_TAKEN`; 422 |
+| `PUT /api/suppliers/{id}` `{name, leadTimeDays}` | OWNER, MANAGER | 200; thay toàn bộ trường sửa được (`leadTimeDays` null là xóa); cùng giá trị là no-op |
+| `POST /api/suppliers/{id}/deactivate`, `/activate` | OWNER, MANAGER | 200; lặp lại là no-op |
+| `GET /api/skus?q&category&active&supplierId&page&size` | mọi vai trò | 200 `PageResponse` (trường tóm tắt) |
+| `GET /api/skus/{id}`, `GET /api/skus/{id}/units` | mọi vai trò | 200 (chi tiết kèm đơn vị) hoặc 404 |
+| `POST /api/skus` | OWNER, MANAGER | 201; 409 `SKU_CODE_TAKEN`; 422 |
+| `PUT /api/skus/{id}` | OWNER, MANAGER | 200; không đổi `code`, `baseUnit`, `trackExpiry` (bị bỏ qua nếu gửi) |
+| `POST /api/skus/{id}/deactivate`, `/activate` | OWNER, MANAGER | 200; lặp lại là no-op |
+| `POST /api/skus/{id}/units` `{code, factor}` | OWNER, MANAGER | 201 (trả chi tiết SKU); 409 `UNIT_CODE_TAKEN`; 422 |
+
+- **D1 (đã duyệt, triển khai ở đây):** tạo SKU sinh cùng transaction một dòng `sku_units` (`code` = `baseUnit`, `factor` = 1). `guard_sku` khóa `baseUnit` và `trackExpiry` ngay sau đó; nhập sai thì vô hiệu SKU và tạo mã mới.
+- **D5 (đã duyệt):** STAFF đọc được NCC, SKU, đơn vị, địa điểm; không tạo, sửa, vô hiệu.
+- **Đơn vị:** `factor` >= 2, mã không trùng trong SKU (kể cả đơn vị gốc), chuẩn hóa chữ thường, 1-20 ký tự chữ (có dấu được), số, `.`, `_`, `-`, khoảng trắng. Đơn vị bất biến: không sửa, không xóa.
+- **SKU:** mã chuẩn hóa chữ hoa, `[A-Z0-9][A-Z0-9._-]{1,39}`, bất biến. `baseUnit` thuộc `g`, `ml`, `piece`. Mặc định khi tạo: `minStock` 0, `reviewDays` 7, `safetyDays` 2, `expiryWarnDays` 7. Ràng buộc theo CHECK của V1 (`reviewDays` >= 1, `shelfLifeDays` > 0, `orderPackQty` > 0, `moqQty` > 0, các trường còn lại >= 0), kiểm ở Backend để trả 422 theo từng trường. `manualDailyUsage`: tối đa 3 chữ số thập phân.
+- **NCC không hoạt động** không được gán mới cho SKU (422); SKU đang giữ NCC đã khóa vẫn giữ được.
+- **Audit:** `SUPPLIER` và `SKU` có `CREATE`, `UPDATE` (chi tiết `changes` từ/đến), `DEACTIVATE`, `ACTIVATE`; `SKU` có thêm `ADD_UNIT`. Thao tác không đổi gì thì không ghi audit.
+- **Đua tạo cùng mã:** kiểm tra trước và ràng buộc UNIQUE của database; yêu cầu thua nhận 409. Không dùng khóa tư vấn (không có luật liên đối tượng như OWNER cuối cùng).
+- Mặc định đã chọn khi dựng lại bảng (chủ dự án đã duyệt 08/12/2026): `PUT` thay toàn bộ trường sửa được thay vì `PATCH` từng phần; tên NCC so khớp chính xác sau khi cắt khoảng trắng; thêm đơn vị cho SKU đang bị khóa được phép; không có API ghi `locations`; audit cho dữ liệu danh mục; không có V4.
+

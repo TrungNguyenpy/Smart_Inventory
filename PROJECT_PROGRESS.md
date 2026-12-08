@@ -1,12 +1,12 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 08/12/2026 (đợt 3.2.2 COMPLETED)
+Cập nhật: 08/12/2026 (đợt 3.2.3 COMPLETED; 3.2.4 chưa bắt đầu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.3 chờ bắt đầu sau khi chủ dự án xác nhận commit, push và đồng bộ GitHub Context |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.3 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.4 chưa bắt đầu |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -65,7 +65,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
-| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3, 3.2.4: chưa bắt đầu |
+| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4: chưa bắt đầu |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
@@ -104,6 +104,15 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - API thật PASS: tạo, danh sách, xem, đổi tên, đổi vai trò, khóa, mở lại, đặt lại mật khẩu; OWNER cuối cùng trả 409; STAFF/MANAGER 403; không token 401; khóa tài khoản làm token cũ 401 ngay, mở lại được; đổi vai trò có hiệu lực ngay trên token cũ; audit đúng, không trùng, không chứa mật khẩu hay hash.
 - Bốn quyết định API ở `docs/04` mục 14 đã được chủ dự án duyệt: `PATCH` chỉ đổi họ tên; `PUT /role` đổi vai trò; tự đặt lại mật khẩu bị từ chối (422); cho phép đặt lại mật khẩu tài khoản đang bị khóa.
 - Hướng dẫn và checklist: `docs/07_batch_3_2_2_integration_guide.md`.
+- Không có V4; V1/V2/V3 không đổi.
+
+### Đợt 3.2.3 (08/12/2026): COMPLETED (chủ dự án nghiệm thu 08/12/2026)
+- Mới: địa điểm chỉ đọc (`/api/locations`); NCC (`/api/suppliers`: danh sách, xem, tạo, `PUT`, khóa, mở); SKU (`/api/skus`: danh sách, xem, tạo, `PUT`, khóa, mở) và đơn vị (`GET/POST /api/skus/{id}/units`). Đọc: mọi vai trò (D5). Ghi: OWNER, MANAGER. D1: tạo SKU sinh luôn đơn vị gốc `factor = 1`. Bảng API và các mặc định ở `docs/04` mục 15 đã được chủ dự án duyệt 08/12/2026 (bảng được dựng lại vì bảng của kế hoạch không nằm trong repo).
+- JPA cho `suppliers`, `skus`, `sku_units` (đúng quyết định ở `docs/04` mục 2); đọc bằng JdbcClient; audit `SUPPLIER`/`SKU`.
+- Test mới (19): `SupplierApiIT` (6), `SkuApiIT` (10), `SkuPolicyTest` (3). Kết quả trên Windows (chủ dự án báo): 150/150 PASSED, 0 fail, 0 skipped; hash V1/V2/V3 khớp.
+- API thật đã thử tay: địa điểm, NCC, SKU (tạo, sửa, khóa, mở), đơn vị (`factor = 1` trả 422), 409/422, STAFF đọc được và ghi bị 403, MANAGER ghi được, không token 401, audit đúng. Chỉ có test tự động chứng minh (chưa thử tay): NCC đã khóa không gán mới (422), tạo song song cùng mã SKU, `PUT` không đổi mã/đơn vị gốc/cờ hạn.
+- Quyết định đã duyệt: `PUT` thay toàn bộ trường sửa được (trường tùy chọn thiếu hoặc null là xóa); địa điểm chỉ đọc; tên NCC so khớp chính xác sau khi cắt khoảng trắng; thêm đơn vị cho SKU đang khóa được phép; audit cho NCC và SKU; mã SKU chữ hoa, mã đơn vị chữ thường.
+- Chữ "Kho chÃnh" khi gọi bằng `Invoke-RestMethod` là do PowerShell 5.1 đọc JSON không kèm charset theo ISO-8859-1. Đã xác minh DB lưu đúng UTF-8 (`4b686f206368c3ad6e68`) và Backend trả đúng ("Kho chính"). Không đổi code.
 - Không có V4; V1/V2/V3 không đổi.
 
 ## Việc nhỏ tồn đọng

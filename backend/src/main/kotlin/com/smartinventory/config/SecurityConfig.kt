@@ -22,7 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Cấu hình bảo mật (đợt 3.2.1): công khai chỉ `/actuator/health` và `POST /api/auth/login`; mọi đường khác yêu cầu xác thực.
  * Xác thực bằng JWT Bearer (BearerAuthenticationFilter, đọc người dùng và role từ database mỗi request).
  * Không có HTTP Basic, form login, session hay CSRF (API stateless).
- * Phân quyền theo vai trò (3.2.2): các đường dưới `/api/users` chỉ OWNER. Quyền của danh mục (3.2.3) thêm tại đây theo ma trận đã duyệt.
+ * Phân quyền theo vai trò (3.2.2): các đường dưới `/api/users` chỉ OWNER. Danh mục (3.2.3): đọc cho mọi vai trò, ghi cho OWNER và MANAGER.
  */
 @Configuration
 @EnableWebSecurity
@@ -43,6 +43,10 @@ class SecurityConfig {
                 it.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 // Ma trận quyền (docs/01 mục 2): quản lý người dùng và vai trò chỉ OWNER. Role đọc từ database mỗi request.
                 it.requestMatchers("/api/users", "/api/users/**").hasRole("OWNER")
+                // Danh mục (docs/01 mục 2, D5): mọi vai trò đã đăng nhập được ĐỌC; chỉ OWNER và MANAGER được tạo, sửa, vô hiệu NCC, SKU, đơn vị.
+                // Địa điểm chỉ đọc (smartinv_app không có quyền ghi `locations`).
+                it.requestMatchers(HttpMethod.GET, "/api/locations", "/api/locations/**", "/api/suppliers", "/api/suppliers/**", "/api/skus", "/api/skus/**").authenticated()
+                it.requestMatchers("/api/suppliers", "/api/suppliers/**", "/api/skus", "/api/skus/**").hasAnyRole("OWNER", "MANAGER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)
