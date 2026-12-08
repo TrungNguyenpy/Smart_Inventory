@@ -13,6 +13,12 @@ object AuditEntity {
 object AuditAction {
     const val BOOTSTRAP = "BOOTSTRAP"
     const val CHANGE_PASSWORD = "CHANGE_PASSWORD"
+    const val CREATE = "CREATE"
+    const val UPDATE = "UPDATE"
+    const val CHANGE_ROLE = "CHANGE_ROLE"
+    const val DEACTIVATE = "DEACTIVATE"
+    const val ACTIVATE = "ACTIVATE"
+    const val RESET_PASSWORD = "RESET_PASSWORD"
 }
 
 /**

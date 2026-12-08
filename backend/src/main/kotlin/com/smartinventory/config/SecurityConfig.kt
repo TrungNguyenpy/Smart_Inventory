@@ -22,7 +22,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Cấu hình bảo mật (đợt 3.2.1): công khai chỉ `/actuator/health` và `POST /api/auth/login`; mọi đường khác yêu cầu xác thực.
  * Xác thực bằng JWT Bearer (BearerAuthenticationFilter, đọc người dùng và role từ database mỗi request).
  * Không có HTTP Basic, form login, session hay CSRF (API stateless).
- * Phân quyền theo vai trò (RoleHierarchy, @PreAuthorize) thuộc 3.2.2.
+ * Phân quyền theo vai trò (3.2.2): các đường dưới `/api/users` chỉ OWNER. Quyền của danh mục (3.2.3) thêm tại đây theo ma trận đã duyệt.
  */
 @Configuration
 @EnableWebSecurity
@@ -41,6 +41,8 @@ class SecurityConfig {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 it.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 it.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                // Ma trận quyền (docs/01 mục 2): quản lý người dùng và vai trò chỉ OWNER. Role đọc từ database mỗi request.
+                it.requestMatchers("/api/users", "/api/users/**").hasRole("OWNER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)

@@ -1,12 +1,12 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 07/12/2026 (đợt 3.2.1 COMPLETED)
+Cập nhật: 08/12/2026 (đợt 3.2.2 COMPLETED)
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
-| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 chờ bắt đầu sau khi chủ dự án xác nhận commit và đồng bộ GitHub Context |
+| 03 Backend | ĐANG THỰC HIỆN: đợt 3.1 COMPLETED (nghiệm thu 07/12/2026, commit `03b3b2c`). Đợt 3.2: kế hoạch được duyệt 07/12/2026; 3.2.1 COMPLETED (chủ dự án nghiệm thu 07/12/2026). 3.2.2 COMPLETED (chủ dự án nghiệm thu 08/12/2026). 3.2.3 chờ bắt đầu sau khi chủ dự án xác nhận commit, push và đồng bộ GitHub Context |
 | 04 Admin Web | CHƯA BẮT ĐẦU |
 | 05 Mobile | CHƯA CHỐT |
 
@@ -65,7 +65,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
-| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2, 3.2.3, 3.2.4: chưa bắt đầu |
+| 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3, 3.2.4: chưa bắt đầu |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
@@ -96,6 +96,15 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - API thật PASS: bootstrap OWNER, login/JWT/`/me`, 401, 429 + `Retry-After`, RFC 9457 + `requestId`, đổi mật khẩu 204 (mật khẩu cũ bị từ chối, mới đăng nhập được), BCrypt và `audit_log` đúng; xóa ba biến `SI_BOOTSTRAP_OWNER_*` rồi khởi động lại: health UP, không thêm OWNER, không audit trùng.
 - Sửa trong lúc nghiệm thu: `com.nimbusds:nimbus-jose-jwt` không có phiên bản trong BOM, đã chuyển sang `org.springframework.security:spring-security-oauth2-jose`.
 - Giới hạn đã biết (giữ cho 3.2.2 trở đi): không thu hồi từng token; đổi mật khẩu không vô hiệu token cũ (tối đa 8 giờ, khóa tài khoản chặn ngay); bộ đếm đăng nhập trong bộ nhớ, mỗi instance riêng; đăng nhập sai chưa ghi audit; DB có user nhưng không có OWNER hoạt động thì bootstrap không khôi phục.
+
+### Đợt 3.2.2 (08/12/2026): COMPLETED
+- Mới: `GET/POST /api/users`, `GET/PATCH /api/users/{id}`, `PUT /api/users/{id}/role`, `POST /api/users/{id}/deactivate|activate|reset-password`; chỉ OWNER; luật OWNER cuối cùng (409 `LAST_OWNER`); audit `CREATE/UPDATE/CHANGE_ROLE/DEACTIVATE/ACTIVATE/RESET_PASSWORD`, thao tác lặp là no-op không audit lần hai. Bảng API ở `docs/04` mục 14 (dựng lại vì bảng của kế hoạch đã duyệt không nằm trong repo; cần chủ dự án đối chiếu).
+- Test mới: `UserManagementIT` (12), `LastOwnerRaceIT` (2), `UserAdminServiceTest` (2).
+- Nghiệm thu trên Windows (chủ dự án xác nhận 08/12/2026): `Test-Backend.ps1` BUILD SUCCESSFUL, 131 test PASSED (115 cũ + 16 mới), 0 fail, 0 skipped; hash V1/V2/V3 khớp. Lần chạy đầu 130/131: một test sai kỳ vọng (Bean Validation chặn trường trống trước service), đã sửa test, code sản phẩm không đổi.
+- API thật PASS: tạo, danh sách, xem, đổi tên, đổi vai trò, khóa, mở lại, đặt lại mật khẩu; OWNER cuối cùng trả 409; STAFF/MANAGER 403; không token 401; khóa tài khoản làm token cũ 401 ngay, mở lại được; đổi vai trò có hiệu lực ngay trên token cũ; audit đúng, không trùng, không chứa mật khẩu hay hash.
+- Bốn quyết định API ở `docs/04` mục 14 đã được chủ dự án duyệt: `PATCH` chỉ đổi họ tên; `PUT /role` đổi vai trò; tự đặt lại mật khẩu bị từ chối (422); cho phép đặt lại mật khẩu tài khoản đang bị khóa.
+- Hướng dẫn và checklist: `docs/07_batch_3_2_2_integration_guide.md`.
+- Không có V4; V1/V2/V3 không đổi.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

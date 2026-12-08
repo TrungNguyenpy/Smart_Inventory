@@ -13,6 +13,7 @@ Phạm vi tài liệu: các quyết định kỹ thuật và yêu cầu bổ sun
 | Source code đợt 3.1 | COMPLETED: chủ dự án nghiệm thu 07/12/2026 trên Windows (BUILD SUCCESSFUL, 53 test, commit `03b3b2c`) |
 | Kế hoạch đợt 3.2 và quyết định D1-D5 (mục 13) | ĐÃ DUYỆT 07/12/2026 |
 | Source code đợt 3.2.1 | COMPLETED: chủ dự án nghiệm thu 07/12/2026 trên Windows (BUILD SUCCESSFUL, 115 test, API thật PASS) |
+| Source code đợt 3.2.2 | COMPLETED: chủ dự án nghiệm thu 08/12/2026 trên Windows (BUILD SUCCESSFUL, 131 test, API thật PASS) |
 
 Không sửa `V1__init.sql`, `V2__fix_approval_rules.sql`. Mọi thay đổi schema mới dùng `V4__...` trở đi và cần chủ dự án duyệt (V3 đã dùng cho role và GRANT).
 
@@ -134,7 +135,7 @@ Yêu cầu áp dụng cho toàn giai đoạn:
 - **Idempotency của audit (đợt 3.2 trở đi):** các ghi `audit_log` có khóa nghiệp vụ lặp lại (bootstrap OWNER, hủy phiếu, đổi vai trò...) phải an toàn khi hai request đồng thời cùng khóa: khóa tư vấn hoặc khóa dòng của đối tượng trước khi kiểm tra "đã ghi chưa", cùng transaction với thay đổi nghiệp vụ; có test đồng thời kiểm tra mỗi sự kiện chỉ có đúng một dòng audit.
 
 ## Việc kế tiếp
-Đợt 3.2.1 đã COMPLETED. Đợt kế tiếp: 3.2.2 User Management & Authorization, bắt đầu sau khi chủ dự án xác nhận commit và đồng bộ GitHub Context. Chưa triển khai 3.2.3 trở đi.
+Đợt 3.2.1 đã COMPLETED. Đợt 3.2.2 đã COMPLETED. Đợt kế tiếp: 3.2.3 Master Data, bắt đầu sau khi chủ dự án xác nhận commit, push và đồng bộ GitHub Context. Chưa triển khai 3.2.4.
 
 
 ## Bổ sung patch 03 (đợt 3.1): sửa V3 khi cluster có nhiều database
@@ -161,3 +162,24 @@ Kế hoạch 3.2 (API, ma trận phân quyền, package, 4 phần 3.2.1-3.2.4) �
 - **JWT (3.2.1):** thư viện Nimbus JOSE, lấy qua `spring-security-oauth2-jose` (BOM Spring Security quản lý; `com.nimbusds:nimbus-jose-jwt` đứng riêng không có phiên bản trong BOM, build lỗi lần đầu), HS256 cố định, chỉ claim `sub`, `iss`, `iat`, `exp`. `SI_JWT_SECRET` là Base64 của >= 32 byte; ttl cấu hình được trong khoảng 1 phút đến 8 giờ (mặc định 8 giờ).
 - **Audit:** `AuditService.record` bắt buộc chạy trong transaction (`MANDATORY`). Hành động hiện có: `USER/BOOTSTRAP`, `USER/CHANGE_PASSWORD`. Đăng nhập thất bại không ghi audit (cột `actor_id` NOT NULL, chưa có actor).
 
+## 14. Đợt 3.2.2: quản lý người dùng và phân quyền (07/12/2026)
+
+Bảng REST chi tiết của kế hoạch 3.2 đã duyệt không nằm trong repo, nên bảng dưới đây được dựng lại từ `docs/01` mục 2 (quản lý người dùng và vai trò: chỉ OWNER), D4, quy tắc khóa tư vấn (mục 13) và test OWNER cuối cùng (mục 12). Chủ dự án đã duyệt bảng này và bốn quyết định ở cuối mục (08/12/2026).
+
+| Phương thức, đường dẫn | Quyền | Kết quả |
+|---|---|---|
+| `GET /api/users?q&role&active&page&size` | OWNER | 200 `PageResponse` (trang từ 0, `size` 1-100, mặc định 20; sắp theo username; `q` tìm chuỗi con trong username và họ tên, không phân biệt hoa thường) |
+| `GET /api/users/{id}` | OWNER | 200 hoặc 404 `NOT_FOUND` |
+| `POST /api/users` `{username, fullName, role, password}` | OWNER | 201; 409 `USERNAME_TAKEN`; 422 `VALIDATION_FAILED` |
+| `PATCH /api/users/{id}` `{fullName}` | OWNER | 200; cùng tên là no-op |
+| `PUT /api/users/{id}/role` `{role}` | OWNER | 200; cùng vai trò là no-op; 409 `LAST_OWNER` |
+| `POST /api/users/{id}/deactivate` | OWNER | 200; đã khóa là no-op; 409 `LAST_OWNER` |
+| `POST /api/users/{id}/activate` | OWNER | 200; đang hoạt động là no-op |
+| `POST /api/users/{id}/reset-password` `{newPassword}` | OWNER | 204; 422 nếu vi phạm chính sách; 422 `SELF_RESET_NOT_ALLOWED` khi đặt lại cho chính mình |
+
+- STAFF và MANAGER nhận 403, không đăng nhập nhận 401 trên mọi đường trên. Chặn ở `SecurityConfig` (role đọc từ database mỗi request) và đọc lại actor sau khi lấy khóa (`acquireAndRequireOwner`).
+- **OWNER cuối cùng:** hạ quyền hoặc khóa một OWNER đang hoạt động mà không còn OWNER hoạt động nào khác bị từ chối (409 `LAST_OWNER`). Tự hạ quyền hoặc tự khóa được phép khi còn OWNER khác.
+- **Idempotency của audit:** thao tác lặp lại (khóa tài khoản đã khóa, mở lại tài khoản đang hoạt động, cùng vai trò, cùng tên) trả trạng thái hiện tại và không ghi dòng audit thứ hai.
+- **Audit (`entity_type = USER`):** `CREATE` (username, role), `UPDATE` (fullName từ/đến), `CHANGE_ROLE` (từ/đến), `DEACTIVATE`, `ACTIVATE`, `RESET_PASSWORD`. Không có mật khẩu hay hash trong audit, log hay response.
+- Không có xóa người dùng (không có `DELETE` cho `smartinv_app`); khóa tài khoản là cách vô hiệu. Không có V4.
+- Bốn quyết định đã duyệt: chỉ đổi họ tên qua `PATCH` (username bất biến, vai trò đổi qua endpoint riêng để audit rõ); đặt lại mật khẩu cho chính mình bị từ chối vì phải dùng `change-password`; đặt lại mật khẩu của tài khoản đang bị khóa được phép.
