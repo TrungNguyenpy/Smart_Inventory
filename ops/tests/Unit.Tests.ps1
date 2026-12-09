@@ -11,7 +11,11 @@ Register-Suite -Name 'Unit' -Kind 'Static' -Order 20 -Description 'Toan bo test 
         'com.smartinventory.error.RequestIdFilterTest', 'com.smartinventory.error.SqlErrorMapperTest', 'com.smartinventory.security.BearerTokenParsingTest',
         'com.smartinventory.security.JwtServiceTest', 'com.smartinventory.security.LoginThrottleTest', 'com.smartinventory.user.CredentialsTest',
         'com.smartinventory.user.LastOwnerRaceIT', 'com.smartinventory.user.OwnerBootstrapIT', 'com.smartinventory.user.UserAdminLockIT',
-        'com.smartinventory.user.UserAdminServiceTest', 'com.smartinventory.user.UserManagementIT', 'com.smartinventory.web.ApplicationIT'
+        'com.smartinventory.user.UserAdminServiceTest', 'com.smartinventory.user.UserManagementIT', 'com.smartinventory.web.ApplicationIT',
+        'com.smartinventory.inventory.QuantityMathTest', 'com.smartinventory.inventory.InboundRequestParserTest', 'com.smartinventory.inventory.PayloadCanonicalizerTest',
+        'com.smartinventory.inventory.LotPolicyTest', 'com.smartinventory.inventory.QuantityRulesTest', 'com.smartinventory.inventory.DeadlockRetryTest',
+        'com.smartinventory.inventory.InboundApiIT', 'com.smartinventory.inventory.InboundIdempotencyIT', 'com.smartinventory.inventory.InboundGuardsIT',
+        'com.smartinventory.inventory.InboundConcurrencyIT'
     )
     Test-Case 'dau build hop le: khop ma nguon, jar va ket qua test (khong dung du lieu cu)' {
         $v = Test-BuildStamp
@@ -30,7 +34,7 @@ Register-Suite -Name 'Unit' -Kind 'Static' -Order 20 -Description 'Toan bo test 
     Test-Case 'khong co test bi bo qua (skipped/@Disabled)' {
         Assert-Equal 0 $unit.Skipped 'so test bi bo qua'
     }
-    Test-Case 'cac lop test bat buoc cua 3.1 - 3.2.3 con ton tai' {
+    Test-Case 'cac lop test bat buoc cua 3.1 - 3.3.1 con ton tai' {
         $missing = @($required | Where-Object { $unit.Classes -notcontains $_ })
         Assert-True ($missing.Count -eq 0) ('thieu lop test: ' + ($missing -join ', '))
     }

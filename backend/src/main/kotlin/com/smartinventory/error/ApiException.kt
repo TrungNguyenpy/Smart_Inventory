@@ -16,4 +16,6 @@ class ApiException(
     val detail: String,
     val violations: List<FieldViolation> = emptyList(),
     val headers: Map<String, String> = emptyMap(),
+    /** Thuộc tính bổ sung của body lỗi (ví dụ danh sách thiếu tồn). Không đưa dữ liệu nhạy cảm (giá nhập, mật khẩu, token). */
+    val extras: Map<String, Any?> = emptyMap(),
 ) : RuntimeException("$code: $title")

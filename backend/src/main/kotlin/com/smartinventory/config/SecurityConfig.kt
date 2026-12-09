@@ -47,6 +47,8 @@ class SecurityConfig {
                 // Địa điểm chỉ đọc (smartinv_app không có quyền ghi `locations`).
                 it.requestMatchers(HttpMethod.GET, "/api/locations", "/api/locations/**", "/api/suppliers", "/api/suppliers/**", "/api/skus", "/api/skus/**").authenticated()
                 it.requestMatchers("/api/suppliers", "/api/suppliers/**", "/api/skus", "/api/skus/**").hasAnyRole("OWNER", "MANAGER")
+                // Kho (3.3.1): tồn đầu kỳ chỉ OWNER và MANAGER (DB V2 cũng kiểm). Nhập kho và xem phiếu: mọi vai trò đã đăng nhập.
+                it.requestMatchers("/api/openings", "/api/openings/**").hasAnyRole("OWNER", "MANAGER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)

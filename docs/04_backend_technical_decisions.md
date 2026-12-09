@@ -217,3 +217,31 @@ Như mục 14, bảng REST chi tiết của kế hoạch 3.2 đã duyệt không
 - Đã duyệt: container PostgreSQL 16 dùng một lần mỗi lần chạy; báo cáo JSON + JUnit XML; CI chạy Gradle và E2E trong một job trên ubuntu-latest; phạm vi gồm tự động hóa và nghiệm thu tổng thể 3.2.
 - Thiết kế: runId riêng, cleanup chỉ động vào container/tiến trình của chính lần chạy; Backend E2E cổng ngẫu nhiên, ngưỡng IP-throttle nâng lên 10000 chỉ cho Backend này (test 429 dùng tài khoản riêng, 5 lần sai); mật khẩu/secret chỉ qua biến môi trường hoặc env-file tạm; `-SkipBuild` kiểm bằng dấu build theo hash nội dung (nguồn, jar, JUnit); 150 test là mức tối thiểu (`-MinUnitTests`).
 - Không đổi nghiệp vụ, không V4.
+
+## 17. Đợt 3.3.1: Inventory Foundation & Inbound (09/12/2026, COMPLETED, Test-All 337/337 PASS)
+Phạm vi: nhập kho (RECEIPT), tồn đầu kỳ (OPENING), preview nhập, xem phiếu. Không V4, V1/V2/V3 không đổi, chưa có xuất/hủy (3.3.2), danh sách/lọc (3.3.3), đảo phiếu/kiểm kê (3.4).
+
+### Quyết định đã duyệt và cách thực hiện
+- D1 một transaction: tạo phiếu DRAFT, lô, dòng và gọi `post_document` trong cùng transaction; không có phiếu DRAFT RECEIPT/OPENING nào được lưu.
+- D2 `requestId` là trường body (UUID bắt buộc), khác header trace `X-Request-Id`. Lần đầu 201 + `Location`; gửi lại hợp lệ 200 + `Idempotent-Replayed: true`.
+- D3 `payload_hash` = `v1:` + SHA-256 của JSON chuẩn hóa: loại phiếu, `occurredAt` (chỉ khi client gửi, quy UTC micro; không gửi là `null`), ghi chú và TOÀN BỘ dòng theo ĐÚNG thứ tự (không sắp xếp, không gộp, không bỏ dòng trùng). Số chuẩn hóa (`1.50` = `1.5`). Không gồm `requestId` và `confirmLargeQuantity`. Actor so riêng: cùng requestId khác actor, loại phiếu, occurredAt hoặc nội dung -> 409 `IDEMPOTENCY_CONFLICT`. Đổi so với đề xuất ban đầu: giữ thứ tự dòng (thay vì sắp xếp) vì mã lô tự sinh và thứ tự response phụ thuộc thứ tự dòng.
+- D4 khóa theo thứ tự: khóa tư vấn `si-inv-req:<requestId>` -> đọc lại actor -> tra idempotency -> khóa SKU `FOR NO KEY UPDATE` theo id tăng dần -> INSERT -> `post_document`.
+- D5 lô (bất biến, không bao giờ tự cập nhật hạn hoặc giá): dòng không có `lotCode` luôn tạo lô mới, mã `R<docId>-<n>` (OPENING: `O<docId>-<n>`). Lô đã có: hạn phải bằng nhau; không gửi `unitCost` thì dùng lại bình thường; gửi `unitCost` thì phải bằng giá lô, lô chưa có giá mà dòng gửi giá thì xung đột (409 `LOT_CONFLICT`). Nhiều dòng cùng (SKU, mã lô) trong một phiếu phải mô tả giống nhau. STAFF gửi `unitCost` trên lô đã có -> 422 `UNIT_COST_NOT_ALLOWED` bất kể giá trị (chặn dò giá).
+- D7 OPENING: chỉ áp luật của DB (MANAGER trở lên, SecurityConfig + DB). BA không nói về số lần OPENING cho một SKU hoặc kho, nên 3.3.1 KHÔNG thêm giới hạn nào (xem mục cần duyệt).
+- D10 dòng tách lô theo đơn vị gốc thuộc 3.3.2 (xuất); 3.3.1 không có dòng tách.
+- Số lượng nhập lớn (chỉ RECEIPT): tổng đơn vị gốc của SKU trong phiếu > 3 lần trung vị các phiếu RECEIPT POSTED trước đó của SKU (>= 3 lần, loại phiếu đã bị đảo và OPENING) -> 409 `CONFIRMATION_REQUIRED` kèm `items`; gửi lại với `confirmLargeQuantity = true`.
+- Cận hạn là cảnh báo tính từ dữ liệu đã lưu (không lưu riêng), nên phát lại cho cùng kết quả. Lô hết hạn -> 422 `LOT_EXPIRED`; SKU bị khóa -> 422 `SKU_INACTIVE`.
+- `unitCost`: chỉ OWNER/MANAGER thấy (null với STAFF) ở response ghi, `GET /api/documents/{id}`, phát lại; preview không nhận và không trả; biến động không có giá; thông báo lỗi không chứa giá/hạn của lô có sẵn. Vai trò dùng để che là vai trò đọc lại sau khi chờ khóa.
+- Deadlock: `DeadlockRetry` chỉ với SQLSTATE 40P01, tối đa 3 lần, mỗi lần chạy lại TOÀN BỘ khối trong transaction MỚI; hết lượt -> 503 `RETRY_LATER` + `Retry-After`. SI409 chỉ còn là đường dự phòng (chạy lại một lần để đọc kết quả đã lưu).
+- Đọc lại quyền sau khi chờ khóa (ghi): actor bị khóa -> 401, bị hạ vai trò -> 403 (OPENING) hoặc ẩn giá nhập, và không ghi gì.
+- `occurredAt` tùy chọn, ISO-8601 có múi giờ; vắng thì dùng `clock_timestamp()` của DB (không lệch đồng hồ JVM/DB). Giới hạn lùi ngày do `post_document` (5 phút / 48 giờ).
+
+### Mã lỗi mới
+`CONFIRMATION_REQUIRED` 409, `IDEMPOTENCY_CONFLICT` 409, `LOT_CONFLICT` 409, `UNIT_COST_NOT_ALLOWED` 422, `LOT_EXPIRED` 422, `SKU_INACTIVE` 422, `VALUE_OUT_OF_RANGE` 422 (SQLSTATE 22003), `RETRY_LATER` 503. `ApiException` có thêm `extras` (thuộc tính bổ sung của body lỗi).
+
+### Ba quyết định đã được chủ dự án duyệt 09/12/2026 (nội dung dưới đây giữ nguyên)
+1. D7: BA không quy định ai được nhập tồn đầu kỳ ngoài DB (MANAGER+) và có cho nhiều bản ghi OPENING cho một SKU/kho hay không. 3.3.1 chỉ áp luật DB.
+2. Từ chối `unitCost` của STAFF trên lô có sẵn (mã `UNIT_COST_NOT_ALLOWED`): quy tắc bảo mật thêm vào D5, cần xác nhận.
+3. 3.3.2 (FEFO xuất lùi ngày): đề xuất loại lô có biến động đầu tiên sau `occurred_at` của phiếu xuất; xét hạn theo ngày `occurred_at` ở Asia/Ho_Chi_Minh; phân bổ từ tồn hiện tại. Chưa triển khai.
+
+Điều kiện trước 3.3.2 (chủ dự án yêu cầu): làm rõ nguy cơ xuất vượt lượng tồn tại thời điểm nghiệp vụ khi phân bổ theo tồn hiện tại, vì lô được dùng lại có thể nhận thêm hàng sau `occurredAt`.

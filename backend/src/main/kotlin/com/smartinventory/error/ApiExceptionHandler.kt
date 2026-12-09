@@ -36,6 +36,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler(ApiException::class)
     fun handleApi(ex: ApiException, request: HttpServletRequest): ResponseEntity<ProblemDetail> {
         val response = problem(ex.status, ex.code, ex.title, ex.detail, request, ex.violations)
+        ex.extras.forEach { (k, v) -> response.body?.setProperty(k, v) }
         if (ex.headers.isEmpty()) return response
         val headers = HttpHeaders()
         ex.headers.forEach { (k, v) -> headers.set(k, v) }

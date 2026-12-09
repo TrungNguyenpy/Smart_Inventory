@@ -22,6 +22,7 @@ data class MappedSqlError(
  * | 23514 ck_balance_non_negative | 409 (không đủ tồn) |
  * | 23514 khác | 422 |
  * | 23505 | 409 |
+ * | 22003 (số vượt phạm vi) | 422 |
  *
  * Mã SI* là thông báo nghiệp vụ do `fail()` trong V1/V2 tạo ra có chủ đích nên được trả về nguyên văn (dòng đầu).
  * Mã 23xxx là lỗi ràng buộc chung: không trả về chi tiết từ database (tên bảng, giá trị).
@@ -49,6 +50,7 @@ object SqlErrorMapper {
                     MappedSqlError(HttpStatus.UNPROCESSABLE_CONTENT, "CONSTRAINT_VIOLATION", "Dữ liệu vi phạm ràng buộc", "Dữ liệu không thỏa ràng buộc.")
                 }
             "23505" -> MappedSqlError(HttpStatus.CONFLICT, "DUPLICATE", "Dữ liệu bị trùng", "Bản ghi đã tồn tại.")
+            "22003" -> MappedSqlError(HttpStatus.UNPROCESSABLE_CONTENT, "VALUE_OUT_OF_RANGE", "Giá trị vượt phạm vi", "Giá trị số vượt quá phạm vi cho phép.")
             else -> null
         }
     }

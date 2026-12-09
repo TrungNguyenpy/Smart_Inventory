@@ -84,4 +84,13 @@ class SqlErrorMapperTest {
         a.initCause(b)
         assertNull(SqlErrorMapper.map(a))
     }
+
+    @Test
+    fun `22003 numeric out of range maps to 422 without database detail`() {
+        val e = map("22003", "bigint out of range Detail: SECRET")
+        assertNotNull(e)
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, e.status)
+        assertEquals("VALUE_OUT_OF_RANGE", e.code)
+        assertFalse(e.detail.contains("SECRET"))
+    }
 }

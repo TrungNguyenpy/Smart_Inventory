@@ -41,6 +41,9 @@ fun appProperties(
         "smartinventory.security.jwt.secret" to jwtSecret,
         "smartinventory.security.bcrypt-strength" to "10",
         "smartinventory.security.login-throttle.ip-max-failures" to "1000",
+        // Mỗi ApplicationContext được cache suốt lần chạy Gradle; pool mặc định (10 kết nối, giữ nguyên) của ~20 context vượt max_connections của PostgreSQL.
+        "spring.datasource.hikari.maximum-pool-size" to "8",
+        "spring.datasource.hikari.minimum-idle" to "1",
     )
     if (ownerUsername != null) m["smartinventory.bootstrap.owner.username"] = ownerUsername
     if (ownerPassword != null) m["smartinventory.bootstrap.owner.password"] = ownerPassword

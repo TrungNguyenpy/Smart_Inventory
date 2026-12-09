@@ -66,7 +66,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
-| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Chưa bắt đầu |
+| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2-3.3.4 chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
@@ -121,6 +121,15 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Nghiệm thu: `.\ops\Test-All.ps1` trên Windows 250 test PASS (156 Unit gồm 150 Gradle, 94 API/DB), mã thoát 0. Đã kiểm: chạy lặp, `-Suite` sai (mã 1), timeout (FAIL, dọn sạch), `-SkipBuild` với nguồn đã đổi (FAIL), Ctrl+C giữa chừng (dọn sạch), `-CleanupStale` xóa container của lần chạy đã chết, chạy song song với Backend dev 8081. GitHub Actions run #1 (commit `01f7333`) xanh, 3m28s.
 - Lưu ý: `-CleanupStale` chỉ chạy khi nhóm test cần Backend (không có tác dụng với `-Suite Migration`/`Unit`); đóng cửa sổ hoặc kill tiến trình thì không tự dọn, dùng `-CleanupStale`.
 - Hướng dẫn, danh sách test, tiêu chí nghiệm thu: `docs/09_batch_3_2_4_integration_guide.md`.
+- Không có V4; V1/V2/V3 không đổi.
+
+### Đợt 3.3.1 (09/12/2026): COMPLETED (chủ dự án nghiệm thu 09/12/2026)
+- Mới: `POST /api/receipts/preview`, `POST /api/receipts`, `POST /api/openings` (OWNER, MANAGER), `GET /api/documents/{id}`; idempotency theo `requestId` (hash giữ thứ tự dòng, kiểm actor/loại phiếu/occurredAt), lô bất biến, xác nhận số lượng lớn, ẩn `unitCost` với STAFF, retry deadlock cả transaction, đọc lại quyền sau khi chờ khóa. Quyết định ở `docs/04` mục 17; hướng dẫn ở `docs/10_batch_3_3_1_integration_guide.md`.
+- Test mới: 74 Gradle (36 unit + 37 IT + 1) và 12 E2E; `MinUnitTests` 150 -> 224. Kết quả chủ dự án báo 09/12/2026 trên Windows: `.\ops\Test-All.ps1` 337/337 PASS (Gradle 224, E2E `Receipts` 12/12), mã thoát 0.
+- Sửa trong lúc chạy thật: (1) `InboundApiIT` preview thiếu `expiryDate` (lỗi test); (2) 21 IT cũ đỏ do hết kết nối PostgreSQL vì mỗi ApplicationContext giữ pool 10, đã giới hạn pool test (`AppTestSupport.kt`: tối đa 8, idle 1); (3) `bootJar` báo không tìm thấy lớp main (chập chờn, chưa rõ nguyên nhân gốc), đã chỉ định `springBoot.mainClass` tường minh trong `build.gradle.kts`; (4) E2E STAFF vào `/api/openings` trả `FORBIDDEN` (SecurityConfig), đã sửa kỳ vọng.
+- Đã chốt (09/12/2026): (1) D7: OPENING dành cho MANAGER trở lên, không thêm giới hạn số lần theo SKU ngoài BA và DB; (2) STAFF gửi `unitCost` trên lô đã tồn tại -> 422 `UNIT_COST_NOT_ALLOWED`; (3) FEFO xuất lùi ngày: loại lô có biến động đầu tiên sau `occurredAt`, xét hạn theo Asia/Ho_Chi_Minh. ĐIỀU KIỆN TRƯỚC 3.3.2: làm rõ nguy cơ xuất vượt lượng tồn tại thời điểm nghiệp vụ khi phân bổ theo tồn hiện tại (lô có thể đã nhận thêm hàng sau `occurredAt` khi dùng lại lô), và chốt cách tính tồn theo thời điểm.
+- Chênh lệch số test: dự kiến 336 (250 + 74 + 12), thực tế 337. Test mới đúng 86 (Gradle 150 -> 224 = +74; Receipts +12); chênh 1 nằm ở nền 250 của 3.2.4 (các dòng không phải Gradle hiện là 95, ghi chú 3.2.4 ghi 94), không phải test thêm của 3.3.1. Chưa đối chiếu với báo cáo 3.2.4 gốc.
+- Nguyên nhân `bootJar` không tìm thấy lớp main: CHƯA XÁC ĐỊNH (chập chờn; `gradlew bootJar` riêng thì qua). Đã né bằng `springBoot.mainClass` tường minh; theo dõi nếu lặp lại.
 - Không có V4; V1/V2/V3 không đổi.
 
 ## Việc nhỏ tồn đọng

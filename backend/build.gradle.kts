@@ -45,6 +45,12 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// Chỉ định lớp main một cách tường minh để bootJar không phụ thuộc vào việc quét thư mục classes
+// (lần chạy `gradlew clean build` đôi khi báo "Main class name has not been configured and it could not be resolved").
+springBoot {
+    mainClass.set("com.smartinventory.SmartInventoryApplicationKt")
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
     // Toàn bộ test (kể cả integration test dùng Testcontainers) chạy trong task `test`,
