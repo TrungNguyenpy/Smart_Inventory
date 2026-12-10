@@ -23,7 +23,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Hibernate chỉ kiểm tra, không tự sinh schema
-    web:
+  web:
     resources:
       add-mappings: false
     error:
