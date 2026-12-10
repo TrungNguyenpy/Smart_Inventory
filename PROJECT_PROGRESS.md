@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 08/12/2026 (đợt 3.2.3 COMPLETED; 3.2.4 COMPLETED; đợt 3.2 hoàn tất)
+Cập nhật: 10/12/2026 (3.3.1 và 3.3.2 COMPLETED; 3.3.3 chờ kế hoạch được duyệt)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -66,7 +66,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
-| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2-3.3.4 chưa bắt đầu |
+| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3-3.3.4 chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
@@ -131,6 +131,13 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Chênh lệch số test: dự kiến 336 (250 + 74 + 12), thực tế 337. Test mới đúng 86 (Gradle 150 -> 224 = +74; Receipts +12); chênh 1 nằm ở nền 250 của 3.2.4 (các dòng không phải Gradle hiện là 95, ghi chú 3.2.4 ghi 94), không phải test thêm của 3.3.1. Chưa đối chiếu với báo cáo 3.2.4 gốc.
 - Nguyên nhân `bootJar` không tìm thấy lớp main: CHƯA XÁC ĐỊNH (chập chờn; `gradlew bootJar` riêng thì qua). Đã né bằng `springBoot.mainClass` tường minh; theo dõi nếu lặp lại.
 - Không có V4; V1/V2/V3 không đổi.
+
+### Đợt 3.3.2 (10/12/2026): COMPLETED
+- Mới: `POST /api/issues/preview`, `POST /api/issues` (mọi vai trò; chỉ định lô = FEFO override, MANAGER trở lên + lý do). Tồn lịch sử theo lô (phương án A), phân bổ FEFO tách dòng nhiều lô, nhiều dòng cùng SKU không lấy trùng, `INSUFFICIENT_STOCK` và `INSUFFICIENT_STOCK_AT_TIME`, audit `FEFO_OVERRIDE` cùng transaction, idempotency như nhập kho. Quyết định ở `docs/04` mục 18; hướng dẫn ở `docs/11_batch_3_3_2_integration_guide.md`.
+- Test mới: 77 Gradle (39 unit thuần + 37 IT + 1 đối chiếu SQL) và 11 E2E (`Issues`, Order 82); `MinUnitTests` 224 -> 301; `Test-All.ps1` 425 (337 + 77 + 11).
+- Nghiệm thu (chủ dự án chạy trên Windows, 10/12/2026): `.\ops\Test-All.ps1` 425/425 PASS, 0 FAIL, 0 SKIP, mã thoát 0. Gradle 301 test; suite Unit 307/307 PASS; `Issues` E2E 11/11 PASS; toàn bộ 337 test cũ vẫn PASS; Migration và Cleanup PASS, hash V1/V2/V3 khớp. Ghi chú: một lần chạy trung gian có 1 FAIL do lỗi script test (`Get-Actor 'OWNER'`, đã sửa thành `Get-OwnerToken`), và một lần Build lỗi do thư mục build hỏng, không do mã nguồn; lần chạy cuối xanh.
+- Giới hạn: kiểm tra tồn tại thời điểm nghiệp vụ chỉ ở Backend; người có quyền SQL trực tiếp vẫn có thể xuất lùi làm tồn âm tại thời điểm nghiệp vụ (DB chỉ chặn tồn hiện tại âm).
+- Không có V4; V1/V2/V3 không đổi; hành vi nhập kho không đổi (chỉ thêm một overload `IdempotencyService.verify` theo `doc_type` dạng chuỗi).
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

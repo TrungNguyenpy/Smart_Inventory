@@ -64,8 +64,11 @@ class IdempotencyService(private val jdbc: JdbcClient) {
             .orElse(null)
 
     /** @return id phiếu đã xử lý trước đó. */
-    fun verify(stored: StoredKey, actorId: Long, type: InboundType, payloadHash: String): Long {
-        if (stored.actorId != actorId || stored.docType != type.dbType || stored.payloadHash != payloadHash) {
+    fun verify(stored: StoredKey, actorId: Long, type: InboundType, payloadHash: String): Long = verify(stored, actorId, type.dbType, payloadHash)
+
+    /** Như trên nhưng theo `doc_type` dạng chuỗi (dùng cho phiếu xuất và các loại phiếu khác ngoài nhập kho). */
+    fun verify(stored: StoredKey, actorId: Long, docType: String, payloadHash: String): Long {
+        if (stored.actorId != actorId || stored.docType != docType || stored.payloadHash != payloadHash) {
             throw ApiException(
                 HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Xung đột request_id",
                 "requestId này đã được dùng cho một yêu cầu khác (người thực hiện, loại phiếu hoặc nội dung khác nhau).",

@@ -23,9 +23,14 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Hibernate chỉ kiểm tra, không tự sinh schema
-  web:
+    web:
     resources:
       add-mappings: false
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+      include-exception: false
 
 smartinventory:
   security:
@@ -51,12 +56,6 @@ logging:
     # requestId do RequestIdFilter đặt vào MDC; ngoài request thì để trống
     level: "%5p [%X{requestId:-}]"
 
-server:
-  error:
-    include-message: never
-    include-stacktrace: never
-    include-binding-errors: never
-    include-exception: false
 
 management:
   endpoints:

@@ -245,3 +245,46 @@ Phạm vi: nhập kho (RECEIPT), tồn đầu kỳ (OPENING), preview nhập, xe
 3. 3.3.2 (FEFO xuất lùi ngày): đề xuất loại lô có biến động đầu tiên sau `occurred_at` của phiếu xuất; xét hạn theo ngày `occurred_at` ở Asia/Ho_Chi_Minh; phân bổ từ tồn hiện tại. Chưa triển khai.
 
 Điều kiện trước 3.3.2 (chủ dự án yêu cầu): làm rõ nguy cơ xuất vượt lượng tồn tại thời điểm nghiệp vụ khi phân bổ theo tồn hiện tại, vì lô được dùng lại có thể nhận thêm hàng sau `occurredAt`.
+
+Đã giải quyết ở mục 18 (đợt 3.3.2): phương án A, tồn lịch sử theo lô.
+
+## 18. Đợt 3.3.2: Outbound & FEFO (10/12/2026, COMPLETED, Test-All 425/425 PASS)
+Phạm vi: xuất kho (ISSUE), phân bổ FEFO, ghi đè FEFO, preview xuất, thành phần giảm tồn dùng chung. Không V4; V1/V2/V3 không đổi; không đổi hành vi nhập kho; chưa có WASTE (3.3.3), danh sách/lọc (3.3.3), đảo phiếu/kiểm kê (3.4).
+
+### API
+- `POST /api/issues/preview` (mọi vai trò, chỉ đọc, không khóa): trả `feasible`, phân bổ đề xuất, lô ứng viên (`availableAtTime`, `currentQty`, `fefoRank`, `daysLeft`), danh sách thiếu. Chỉ để tham khảo: khi ghi sổ hệ thống tính lại sau khi giữ khóa.
+- `POST /api/issues` (mọi vai trò): tạo phiếu và ghi sổ trong MỘT transaction. 201 + `Location`; gửi lại hợp lệ 200 + `Idempotent-Replayed: true`.
+- `GET /api/documents/{id}` không đổi (`fefoOverrideReason` đã có sẵn ở `LineView` từ 3.3.1).
+- Dòng tự động: `skuId`, `unitId`, `enteredQty`. Dòng chỉ định lô: thêm `lotId` và `fefoOverrideReason` (3-200 ký tự); luôn là FEFO override, yêu cầu MANAGER trở lên, STAFF -> 403 `PERMISSION_DENIED`. Phiếu xuất chỉ có ghi chú tùy chọn (`note`, tối đa 500 ký tự; lưu ở `documents.reason`).
+
+### Quyết định đã duyệt (10/12/2026)
+1. Tồn lịch sử, phương án A: lượng được xuất khỏi một lô = `max(0, min(tồn tại t, tồn chạy sau từng biến động có occurred_at > t, tồn hiện tại))`, t = `occurredAt`. Thứ tự biến động là (`occurred_at`, `id`); biến động có `occurred_at <= t` tính là đã xảy ra (phiếu mới luôn nằm sau chúng). Lô chưa tồn tại tại t cho 0.
+2. Kiểm tra nằm ở Backend, trong transaction, SAU khi khóa SKU; không V4.
+3. SKU bị vô hiệu vẫn được xuất phần tồn còn lại.
+4. Chỉ định lô luôn tính là FEFO override (MANAGER trở lên, bắt buộc lý do), kể cả khi lô đó vốn là lô FEFO đầu tiên.
+5. Thứ tự FEFO: `expiry_date ASC NULLS LAST, created_at ASC, id ASC` (trong cùng một SKU); SKU không theo dõi hạn dùng chỉ còn `created_at, id`.
+6. Lô hết hạn theo ngày `occurredAt` (Asia/Ho_Chi_Minh) không được xuất: tự động thì bỏ qua, chỉ định thì 422 `LOT_EXPIRED`.
+
+### Thành phần
+- `HistoricalStock` (thuần): toán tồn lịch sử một lô; KHÔNG biết hạn dùng.
+- `LotAvailability`: một câu SQL window (`CAPS_SQL`) trả `cap` và `cur` theo lô; KHÔNG lọc hạn dùng. Điều kiện hạn nằm ở `OutboundSupport` để WASTE (3.3.3, được xuất lô hết hạn) dùng lại phần tồn lịch sử.
+- `ReductionAllocator` (thuần): giữ `atTime`/`now` còn lại theo LÔ xuyên suốt phiếu (nhiều dòng cùng SKU không lấy trùng); xử lý dòng chỉ định lô TRƯỚC (theo thứ tự dòng) rồi dòng tự động; dòng chỉ định bị chặn bởi giới hạn lịch sử còn lại của đúng lô đó; thiếu ở bất kỳ dòng nào thì từ chối cả phiếu.
+- `SplitLines` (thuần): dòng không tách giữ nguyên số lượng và đơn vị; dòng tách dùng đơn vị đã nhập nếu `baseQty/factor` chính xác trong 6 chữ số thập phân, ngược lại dùng đơn vị gốc; luôn `enteredQty x factor = baseQty`.
+- `OutboundService`: khóa tư vấn `requestId` -> đọc lại actor (quyền ghi đè kiểm tra SAU khi chờ khóa) -> tra idempotency -> khóa SKU tăng dần -> tính lại tồn lịch sử và phân bổ -> INSERT phiếu, dòng -> `post_document` -> audit `FEFO_OVERRIDE` -> đọc lại phiếu. Bao ngoài `DeadlockRetry`.
+
+### Idempotency và audit
+- `payload_hash` (`v1:` + SHA-256): loại phiếu `ISSUE`, `occurredAt` (nếu gửi), ghi chú, toàn bộ dòng theo thứ tự gồm `lotId` và lý do ghi đè. Cùng requestId khác actor, lô, lý do, số lượng, thời gian hoặc ghi chú -> 409 `IDEMPOTENCY_CONFLICT`.
+- Audit `FEFO_OVERRIDE` (entity `document`, một dòng cho mỗi dòng chỉ định lô; detail: `lineIndex`, `skuId`, `lotId`, `baseQty`, `reason`, `fefoFirstLotId` = lô FEFO sẽ chọn đầu tiên lúc đó) được ghi trong CÙNG transaction với `post_document`; lỗi ghi audit làm rollback cả phiếu. Gửi lại trả kết quả cũ ở bước tra idempotency nên không ghi audit lần hai.
+
+### Mã lỗi
+- 409 `INSUFFICIENT_STOCK`: tồn hiện tại không đủ. 409 `INSUFFICIENT_STOCK_AT_TIME`: tồn hiện tại đủ nhưng tồn tại thời điểm nghiệp vụ không đủ. Cả hai kèm `items[]`: `code`, `skuId`, `skuCode`, `lotId`/`lotCode` (dòng chỉ định lô), `requested`, `availableAtTime`, `availableNow`, `baseUnit`. Nếu có mục `INSUFFICIENT_STOCK` thì mã chung là `INSUFFICIENT_STOCK`. Không ghi gì. Không chứa giá nhập.
+- 422 `LOT_EXPIRED` (lô chỉ định đã hết hạn), 422 `VALIDATION_FAILED` (thiếu lý do, lý do không đi cùng lô, lô không thuộc SKU, quy đổi lẻ...), 403 `PERMISSION_DENIED`. Xuất lùi quá 48 giờ hoặc STAFF quá 5 phút: lỗi của `post_document` (SI003, SI002).
+
+### Giới hạn đã biết
+- Kiểm tra tồn tại thời điểm nghiệp vụ chỉ nằm ở Backend (an toàn khi đồng thời vì chạy sau khóa SKU). DB chỉ ràng buộc tồn HIỆN TẠI không âm (`ck_balance_non_negative`). Người có quyền SQL trực tiếp vẫn có thể ghi phiếu xuất lùi làm tồn âm tại thời điểm nghiệp vụ mà DB không chặn.
+- Preview chỉ để tham khảo: kết quả có thể khác lúc ghi sổ.
+- Khi nhiều lô có cùng SKU được dùng lại sau `occurredAt` (nhập thêm vào lô cũ) thì lô đó chỉ xuất lùi được phần tồn đã có tại t; phần nhập sau không dùng cho phiếu lùi ngày.
+- Báo cáo số liệu thiếu hàng theo SKU cộng cả dòng chỉ định lô và dòng tự động của SKU đó; mục thiếu của dòng chỉ định lô mang số liệu của đúng lô.
+
+### Kết quả nghiệm thu (10/12/2026, Windows)
+`Test-All.ps1` 425/425 PASS, 0 FAIL, 0 SKIP, mã thoát 0; Gradle 301 test; Unit 307/307; `Issues` E2E 11/11; 337 test cũ vẫn PASS; Migration/Cleanup PASS. Giới hạn kiểm tra tồn lịch sử chỉ ở Backend (mục "Giới hạn đã biết") được giữ nguyên.

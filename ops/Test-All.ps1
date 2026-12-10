@@ -20,7 +20,7 @@
  Tham so:
    -Suite Auth,Catalog     chi chay cac nhom chi dinh (Migration, Unit, Auth, Users, Catalog, Validation, Audit, LastOwner, ...)
    -SkipBuild              khong build lai; xac thuc ket qua build co san
-   -MinUnitTests 224       muc toi thieu so test Gradle (tang dan theo cac dot; khong phai gioi han co dinh)
+   -MinUnitTests 301       muc toi thieu so test Gradle (tang dan theo cac dot; khong phai gioi han co dinh)
    -ReportRoot <thu muc>   thu muc goc cua bao cao (mac dinh ops\reports)
    -CleanupStale           chu dong xoa container e2e cua lan chay da chet (chi khi co nhan va PID chu khong con chay)
    -AllowSkip              khong coi SKIP la loi
@@ -30,7 +30,7 @@ param(
     [string[]]$Suite,
     [switch]$SkipBuild,
     [string]$ReportRoot,
-    [int]$MinUnitTests = 224,
+    [int]$MinUnitTests = 301,
     [int]$BuildTimeoutMinutes = 25,
     [int]$HealthTimeoutSeconds = 90,
     [int]$TotalTimeoutMinutes = 45,
