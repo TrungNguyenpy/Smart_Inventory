@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 10/12/2026 (3.3.1 và 3.3.2 COMPLETED; 3.3.3 chờ kế hoạch được duyệt)
+Cập nhật: 11/12/2026 (3.3.1, 3.3.2 và 3.3.3a COMPLETED; 3.3.3b chờ kế hoạch được duyệt)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -66,7 +66,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
-| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3-3.3.4 chưa bắt đầu |
+| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu) -> 3.3.3c (`/api/inventory/*`); 3.3.4 chưa bắt đầu |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
@@ -138,6 +138,14 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Nghiệm thu (chủ dự án chạy trên Windows, 10/12/2026): `.\ops\Test-All.ps1` 425/425 PASS, 0 FAIL, 0 SKIP, mã thoát 0. Gradle 301 test; suite Unit 307/307 PASS; `Issues` E2E 11/11 PASS; toàn bộ 337 test cũ vẫn PASS; Migration và Cleanup PASS, hash V1/V2/V3 khớp. Ghi chú: một lần chạy trung gian có 1 FAIL do lỗi script test (`Get-Actor 'OWNER'`, đã sửa thành `Get-OwnerToken`), và một lần Build lỗi do thư mục build hỏng, không do mã nguồn; lần chạy cuối xanh.
 - Giới hạn: kiểm tra tồn tại thời điểm nghiệp vụ chỉ ở Backend; người có quyền SQL trực tiếp vẫn có thể xuất lùi làm tồn âm tại thời điểm nghiệp vụ (DB chỉ chặn tồn hiện tại âm).
 - Không có V4; V1/V2/V3 không đổi; hành vi nhập kho không đổi (chỉ thêm một overload `IdempotencyService.verify` theo `doc_type` dạng chuỗi).
+
+### Đợt 3.3.3a (11/12/2026): COMPLETED
+- Mới: `POST /api/wastes/preview`, `POST /api/wastes` (mọi vai trò). Mọi dòng chỉ định đích danh lô; bắt buộc `reason` 3-200 ký tự (lưu ở `documents.reason`); STAFF được chỉ định lô, không có quyền/lý do FEFO override và không ghi audit `FEFO_OVERRIDE`; lô hết hạn và SKU vô hiệu vẫn hủy được; tồn lịch sử theo lô, nhiều dòng cùng lô dùng chung tồn, `INSUFFICIENT_STOCK` / `INSUFFICIENT_STOCK_AT_TIME`; idempotency như nhập/xuất (loại phiếu `WASTE` nằm trong hash); hủy không tính vào tiêu thụ `d`. Quyết định, bảng API chính thức và quy ước hạn dùng cho 3.3.3c ở `docs/04` mục 19; hướng dẫn ở `docs/12_batch_3_3_3a_integration_guide.md`.
+- Thay đổi phạm vi (chủ dự án duyệt 11/12/2026): endpoint hủy phiếu DRAFT chuyển sang 3.4 vì chưa có nghiệp vụ lưu nháp (mọi phiếu ghi sổ trong một transaction). Nhóm `/api/inventory/*` thuộc 3.3.3c; bảng API chính thức nằm ở `docs/04` mục 19, không có contract thứ hai.
+- Test mới: 53 Gradle (18 unit thuần: `WasteRequestParserTest` 8, `WastePayloadTest` 5, `WasteAllocationTest` 5; 35 IT: `WasteApiIT` 18, `WasteIdempotencyIT` 7, `WasteGuardsIT` 5, `WasteConcurrencyIT` 5) và 11 E2E (`Wastes`, Order 83); `MinUnitTests` 301 -> 354; `Test-All.ps1` 489 (425 + 53 + 11) và suite Unit 360 (307 + 53).
+- Nghiệm thu (chủ dự án chạy trên Windows, 11/12/2026): `.\ops\Test-All.ps1` 489/489 PASS, 0 FAIL, 0 SKIP, mã thoát 0. Gradle 354 test; suite Unit 360/360 PASS; `Wastes` E2E 11/11 PASS; `Issues` 11/11, `Receipts` 12/12 và toàn bộ 425 test cũ vẫn PASS; Migration và Cleanup PASS, hash V1/V2/V3 khớp. Ghi chú: một lần chạy trước dừng ở Preflight vì Docker Desktop chưa bật (không do mã nguồn); lần chạy sau xanh.
+- Không đổi hành vi RECEIPT, OPENING, ISSUE: chỉ thêm tham số `allowExpiredLots` (mặc định `false`) vào `OutboundSupport.plan` và đổi hai hàm của `IssueRequestParser` từ `private` sang `internal`. Không có V4; V1/V2/V3 không đổi.
+- Giới hạn: giữ nguyên ghi chú của 3.3.2 (kiểm tra tồn lịch sử chỉ ở Backend); không có mã lý do hủy có cấu trúc.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

@@ -57,7 +57,7 @@ object IssueRequestParser {
         return IssueCommand(null, occurred, null, lines)
     }
 
-    private fun parseRequestId(raw: String?, v: MutableList<FieldViolation>): UUID? {
+    internal fun parseRequestId(raw: String?, v: MutableList<FieldViolation>): UUID? {
         val s = raw?.trim()
         if (s.isNullOrEmpty()) {
             v.add(FieldViolation("requestId", "bắt buộc (UUID)"))
@@ -70,7 +70,7 @@ object IssueRequestParser {
         return UUID.fromString(s)
     }
 
-    private fun parseOccurredAt(raw: String?, v: MutableList<FieldViolation>): OffsetDateTime? {
+    internal fun parseOccurredAt(raw: String?, v: MutableList<FieldViolation>): OffsetDateTime? {
         if (raw == null) return null
         return try {
             OffsetDateTime.parse(raw.trim()).withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)

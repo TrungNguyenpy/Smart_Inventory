@@ -55,9 +55,12 @@ class OutboundSupport(private val jdbc: JdbcClient, private val availability: Lo
     /**
      * Thứ tự lỗi: 422 VALIDATION_FAILED (SKU/đơn vị/lô không có hoặc không khớp, quy đổi không nguyên) -> 422 LOT_EXPIRED (lô chỉ định đã hết hạn).
      * SKU bị vô hiệu VẪN được xuất phần tồn còn lại (quyết định đã chốt).
+     *
+     * [allowExpiredLots] dành riêng cho hủy hàng (WASTE, 3.3.3a): lô hết hạn vẫn được chỉ định và vẫn nằm trong tồn đưa vào bộ phân bổ
+     * (hàng hết hạn chỉ được hủy). Mặc định false nên xuất kho (ISSUE) giữ nguyên hành vi đã nghiệm thu.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    fun plan(cmd: IssueCommand, occurredAt: OffsetDateTime, lockSkus: Boolean): IssuePlan {
+    fun plan(cmd: IssueCommand, occurredAt: OffsetDateTime, lockSkus: Boolean, allowExpiredLots: Boolean = false): IssuePlan {
         val skuIds = cmd.lines.map { it.skuId }.distinct().sorted()
         val skuSql = "SELECT id, code, base_unit, track_expiry, is_active, expiry_warn_days FROM skus WHERE id IN (:ids) ORDER BY id" +
             if (lockSkus) " FOR NO KEY UPDATE" else ""
@@ -84,7 +87,7 @@ class OutboundSupport(private val jdbc: JdbcClient, private val availability: Lo
                 val lot = explicit[l.lotId]
                 if (lot == null || lot.skuId != sku.id) {
                     bad.add(FieldViolation("$p.lotId", "lô không tồn tại hoặc không thuộc SKU"))
-                } else if (lot.expiryDate != null && ExpiryRules.isExpired(lot.expiryDate, eventDate)) {
+                } else if (!allowExpiredLots && lot.expiryDate != null && ExpiryRules.isExpired(lot.expiryDate, eventDate)) {
                     expired.add(FieldViolation("$p.lotId", "lô đã hết hạn, không xuất được (chỉ được hủy)"))
                 }
             }
@@ -121,7 +124,7 @@ class OutboundSupport(private val jdbc: JdbcClient, private val availability: Lo
             val isExpired = m.expiryDate != null && ExpiryRules.isExpired(m.expiryDate, eventDate)
             if (now > 0L || atTime > 0L) candidates.add(Candidate(m, atTime, now, isExpired))
             // Lô hết hạn tại ngày nghiệp vụ không được xuất (điều kiện hạn nằm ở đây, tách khỏi toán tồn lịch sử).
-            if (!isExpired) stocks.add(StockLot(m.id, m.skuId, m.expiryDate, m.createdAt, atTime, now))
+            if (!isExpired || allowExpiredLots) stocks.add(StockLot(m.id, m.skuId, m.expiryDate, m.createdAt, atTime, now))
         }
         val demands = resolved.map { Demand(it.line.index, it.sku.id, it.baseQty, it.line.lotId) }
         return IssuePlan(out, candidates.sortedWith(compareBy({ it.meta.skuId }, { it.meta.id })), ReductionAllocator.allocate(demands, stocks))

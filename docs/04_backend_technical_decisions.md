@@ -288,3 +288,56 @@ Phạm vi: xuất kho (ISSUE), phân bổ FEFO, ghi đè FEFO, preview xuất, t
 
 ### Kết quả nghiệm thu (10/12/2026, Windows)
 `Test-All.ps1` 425/425 PASS, 0 FAIL, 0 SKIP, mã thoát 0; Gradle 301 test; Unit 307/307; `Issues` E2E 11/11; 337 test cũ vẫn PASS; Migration/Cleanup PASS. Giới hạn kiểm tra tồn lịch sử chỉ ở Backend (mục "Giới hạn đã biết") được giữ nguyên.
+
+## 19. Đợt 3.3.3a: WASTE - hủy hàng (11/12/2026, COMPLETED, Test-All 489/489 PASS)
+Phạm vi: hủy hàng (WASTE) và preview hủy. Không V4; V1/V2/V3 không đổi; không đổi hành vi RECEIPT, OPENING, ISSUE đã nghiệm thu. Chưa có danh sách/lọc phiếu (3.3.3b), nhóm `/api/inventory/*` (3.3.3c), đảo phiếu/kiểm kê/hủy DRAFT (3.4).
+
+### Thay đổi phạm vi (chủ dự án duyệt 11/12/2026)
+- Endpoint hủy phiếu DRAFT chuyển từ 3.3.3 sang 3.4. Lý do: 3.3.x chưa có nghiệp vụ lưu nháp. Mọi phiếu RECEIPT/OPENING/ISSUE/WASTE được tạo và ghi sổ trong MỘT transaction nên không có phiếu DRAFT nào được lưu. Chỉ khi có nháp thật (đợt kiểm kê, yêu cầu đảo ở 3.4) mới cần hủy DRAFT / trạng thái `CANCELLED`. Vòng đời quan sát được ở 3.3.3b vì vậy chỉ gồm `POSTED` (và `REVERSED` từ 3.4).
+- Nhóm đọc `/api/inventory/*` được duyệt thêm (3.3.3c); bảng API chính thức bên dưới là MỘT contract duy nhất cho cả nhóm kho, các đợt sau chỉ đổi cột trạng thái, không định nghĩa lại.
+
+### Quyết định đã duyệt (11/12/2026)
+1. Lý do hủy là văn bản tự do 3-200 ký tự, bắt buộc, lưu ở `documents.reason` (DB có CHECK không rỗng). Không có mã lý do (schema không có cột, không V4), không có `note` riêng.
+2. Hủy lô chưa hết hạn được phép. Mọi dòng PHẢI chỉ định đích danh lô (BA 3.3); không có phân bổ FEFO tự động.
+3. STAFF được chỉ định lô: không áp dụng quyền hay lý do FEFO override của ISSUE. Dòng hủy có `fefoOverrideReason` bị từ chối 422 (`lines[i].fefoOverrideReason`). Không ghi audit `FEFO_OVERRIDE`; audit chỉ có dòng `POST` do `post_document` ghi.
+4. Lô hết hạn hủy được (`post_document` chỉ chặn hạn với loại khác WASTE). SKU bị vô hiệu vẫn hủy được phần tồn còn lại.
+5. Hủy KHÔNG tính vào tiêu thụ `d`: view `v_daily_consumption` chỉ lấy `doc_type = 'ISSUE'`; test khóa điều này.
+6. Quyền: mọi vai trò (OWNER, MANAGER, STAFF) hủy và xem preview được; ghi lùi theo luật chung của `post_document` (STAFF tối đa 5 phút, MANAGER/OWNER tối đa 48 giờ).
+
+### API
+- `POST /api/wastes/preview` (mọi vai trò, chỉ đọc, không khóa): `occurredAt?`, `lines[]`. Trả `feasible`, `lines` (như phiếu sẽ ghi), `shortages`, `lots` (CHỈ các lô được nêu: `currentQty`, `availableAtTime`, `expired`, `daysLeft`; không giá nhập), `note`. Chỉ để tham khảo: ghi sổ tính lại sau khi giữ khóa.
+- `POST /api/wastes` (mọi vai trò): `requestId` (UUID), `occurredAt?`, `reason`, `lines[]` với `skuId`, `unitId`, `enteredQty`, `lotId`. Tạo phiếu và ghi sổ trong MỘT transaction. 201 + `Location`; gửi lại hợp lệ 200 + `Idempotent-Replayed: true`. Response là `DocumentView` (cùng `GET /api/documents/{id}`; STAFF không thấy `unitCost`).
+- Lỗi: 422 `VALIDATION_FAILED` (thiếu/ngắn/dài `reason`, thiếu `lotId`, lô không tồn tại hoặc không thuộc SKU, quy đổi lẻ, `fefoOverrideReason`), 409 `INSUFFICIENT_STOCK` (tồn hiện tại của lô không đủ) và 409 `INSUFFICIENT_STOCK_AT_TIME` (hiện tại đủ, tại thời điểm nghiệp vụ không đủ), cả hai kèm `items[]` có `lotId`, `lotCode`, `requested`, `availableAtTime`, `availableNow`; 403 ghi lùi quá quyền (SI002); 409 `IDEMPOTENCY_CONFLICT`.
+
+### Thực hiện (tái dùng, không sao chép nghiệp vụ)
+- `WasteService` theo đúng khuôn `OutboundService`: khóa tư vấn `si-inv-req:<requestId>` -> đọc lại actor (đã chờ khóa) -> tra idempotency (actor + `doc_type` `WASTE` + hash) -> khóa SKU tăng dần -> TÍNH LẠI tồn lịch sử sau khi giữ khóa -> INSERT phiếu và dòng -> `post_document` -> đọc lại phiếu. Bao ngoài `DeadlockRetry`.
+- Tồn lịch sử: `OutboundSupport.plan` -> `LotAvailability.CAPS_SQL` -> `ReductionAllocator` (mọi dòng là dòng chỉ định lô). Trạng thái còn lại theo LÔ xuyên suốt phiếu nên nhiều dòng cùng lô dùng chung tồn; thiếu ở bất kỳ dòng nào thì từ chối cả phiếu. Hủy lô hết hạn cũng bị chặn bởi tồn lịch sử của lô đó.
+- Thay đổi duy nhất ở mã đã nghiệm thu, đều không đổi hành vi: `OutboundSupport.plan` thêm tham số `allowExpiredLots` (mặc định `false`, nên ISSUE giữ nguyên: lô hết hạn vẫn bị bỏ qua khi tự động và 422 `LOT_EXPIRED` khi chỉ định; WASTE truyền `true`); `IssueRequestParser.parseRequestId/parseOccurredAt` đổi từ `private` sang `internal` để dùng chung.
+- `payload_hash` (`v1:` + SHA-256): loại `WASTE`, `occurredAt` (nếu gửi), `reason`, toàn bộ dòng theo thứ tự gồm `lotId`. Cùng `requestId` khác actor, lý do, lô, số lượng, thời gian, thứ tự dòng hoặc loại phiếu (ISSUE/WASTE) -> 409 `IDEMPOTENCY_CONFLICT`.
+
+### Bảng API chính thức của nhóm kho (một contract duy nhất)
+| Method và đường dẫn | Vai trò | Đợt | Trạng thái |
+|---|---|---|---|
+| `POST /api/receipts/preview`, `POST /api/receipts` | mọi vai trò | 3.3.1 | COMPLETED |
+| `POST /api/openings` | OWNER, MANAGER | 3.3.1 | COMPLETED |
+| `GET /api/documents/{id}` | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.1 | COMPLETED |
+| `POST /api/issues/preview`, `POST /api/issues` | mọi vai trò (chỉ định lô: OWNER, MANAGER + lý do) | 3.3.2 | COMPLETED |
+| `POST /api/wastes/preview`, `POST /api/wastes` | mọi vai trò | 3.3.3a | COMPLETED |
+| `GET /api/documents` (danh sách, lọc, phân trang) | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.3b | chưa làm |
+| `GET /api/inventory/stock` (tồn theo SKU), `GET /api/inventory/lots` (lô và số dư), `GET /api/inventory/movements` (sổ cái) | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.3c | chưa làm |
+| Hủy phiếu DRAFT, đảo phiếu, kiểm kê | theo BA | 3.4 | chưa làm |
+
+### Quy ước hạn dùng đã đối chiếu với BA và DB (áp dụng ở 3.3.3c; chưa triển khai)
+- Ngày hiện hành là ngày Asia/Ho_Chi_Minh. Lô hết hạn khi `expiry_date < ngày hiện hành`; ngày ghi trên lô vẫn dùng được đến hết ngày đó. Khớp BA 3.6 và `post_document` (DB chặn khi `expiry_date <` ngày của `occurred_at`) và `ExpiryRules.isExpired`.
+- `daysLeft` giữ đúng nghĩa đã nghiệm thu ở 3.3.1 và 3.3.2 (`ExpiryRules.daysLeft`): số ngày còn lại tính đến hết ngày hạn, `0` đúng ngày hạn, âm khi đã hết hạn. Đại lượng `k = hạn - hôm nay + 1` của BA 4.3 (dùng cho gợi ý nhập, 3.5) bằng `daysLeft + 1`, được tính riêng ở đó và không đổi tên `daysLeft`.
+- Trạng thái hạn dùng: `EXPIRED` khi `daysLeft < 0`; `NEAR` khi chưa hết hạn và `daysLeft <= expiry_warn_days` của SKU; `OK` còn lại; `NO_EXPIRY` khi lô không có `expiry_date` (SKU không theo dõi hạn dùng). Lô `NO_EXPIRY`: `expiryDate` và `daysLeft` là `null`, không tính vào cận hạn hay hết hạn, xếp sau cùng theo FEFO (`NULLS LAST`).
+- SKU vô hiệu còn tồn VẪN xuất hiện trong kết quả tra cứu kho (có cờ `isActive`; lọc theo trạng thái là tùy chọn, mặc định không loại).
+- Các điểm trên được xác nhận lại trong kế hoạch 3.3.3c trước khi viết mã.
+
+### Giới hạn đã biết
+- Kiểm tra tồn tại thời điểm nghiệp vụ chỉ nằm ở Backend (an toàn khi đồng thời vì chạy sau khóa SKU); DB chỉ chặn tồn HIỆN TẠI âm. Người có quyền SQL trực tiếp vẫn có thể ghi phiếu hủy lùi làm tồn âm tại thời điểm nghiệp vụ. Giữ nguyên ghi chú ở mục 18.
+- Preview chỉ để tham khảo; kết quả ghi sổ có thể khác.
+- Không có mã lý do hủy có cấu trúc (không V4): báo cáo hủy theo nhóm lý do phải đọc văn bản tự do.
+
+### Kết quả nghiệm thu (11/12/2026, Windows)
+`Test-All.ps1` 489/489 PASS, 0 FAIL, 0 SKIP, mã thoát 0; Gradle 354 test; Unit 360/360; `Wastes` E2E 11/11; 425 test cũ vẫn PASS; Migration/Cleanup PASS. Giới hạn kiểm tra tồn lịch sử chỉ ở Backend (mục "Giới hạn đã biết" ở trên và mục 18) được giữ nguyên.
