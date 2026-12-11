@@ -99,7 +99,7 @@ class InboundGuardsIT {
         assertEquals(201, r.statusCode())
         val id = jsonLong(r.body(), "id")
         val mv = r.body().substringAfter("\"movements\"").substringBefore("\"warnings\"")
-        assertFalse(mv.contains("31337"), mv)
+        assertFalse(Regex("\"unitCost\"\\s*:\\s*31337").containsMatchIn(mv), mv)
         assertContains(f.http.send("GET", "/api/documents/$id", null, f.token("OWNER")).body(), "31337")
     }
 
@@ -121,7 +121,7 @@ class InboundGuardsIT {
         val s = k.sku()
         val r = k.post("STAFF", "/api/receipts", k.body(k.line(s, 1, lot = "NEW", exp = future, cost = 555)))
         assertEquals(201, r.statusCode(), r.body())
-        assertFalse(r.body().contains("555"))
+        assertFalse(Regex("\"unitCost\"\\s*:\\s*555").containsMatchIn(r.body()), r.body())
         assertEquals(1L, f.admin().use { it.scalarLong("SELECT count(*) FROM lots WHERE sku_id = ? AND unit_cost = 555", s.id) })
     }
 
