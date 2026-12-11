@@ -12,11 +12,13 @@ import java.util.concurrent.atomic.AtomicInteger
 class TestSku(val id: Long, val code: String, val baseUnit: Long, val box: Long)
 
 /** Dựng SKU, dòng và body cho các IT nhập kho. Mỗi test dùng SKU riêng nên độc lập thứ tự và không cần dọn dữ liệu. */
+/** Bộ đếm chung cho cả JVM test: JUnit tạo một instance lớp test cho MỖI test nên bộ đếm theo instance sẽ lặp lại mã SKU (SKU_CODE_TAKEN, lỗi chập chờn). */
+private val skuSeq = AtomicInteger()
+
 class InboundKit(private val f: ApiFixture) {
-    private val seq = AtomicInteger()
 
     fun sku(trackExpiry: Boolean = true, active: Boolean = true): TestSku {
-        val code = "IB${seq.incrementAndGet()}X${System.nanoTime() % 1_000_000}"
+        val code = "IB${skuSeq.incrementAndGet()}X${System.nanoTime() % 1_000_000}"
         val r = f.http.send("POST", "/api/skus", json("code" to code, "name" to "Nguyên liệu $code", "baseUnit" to "ml", "trackExpiry" to trackExpiry), f.token("MANAGER"))
         check(r.statusCode() == 201) { r.body() }
         val id = jsonLong(r.body(), "id")

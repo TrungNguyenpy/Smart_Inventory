@@ -41,7 +41,7 @@ class InboundController(private val service: InboundService, private val preview
     private fun actor(authentication: Authentication) = authentication.principal as AuthenticatedUser
 }
 
-/** Xem chi tiết phiếu: mọi vai trò đã đăng nhập; giá nhập chỉ OWNER và MANAGER. Danh sách và bộ lọc thuộc 3.3.3. */
+/** Xem chi tiết phiếu: mọi vai trò đã đăng nhập; giá nhập chỉ OWNER và MANAGER. Danh sách: DocumentListController (3.3.3b). */
 @RestController
 @RequestMapping("/api/documents")
 class DocumentController(private val reader: DocumentReader) {

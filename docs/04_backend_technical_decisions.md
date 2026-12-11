@@ -323,7 +323,7 @@ Phạm vi: hủy hàng (WASTE) và preview hủy. Không V4; V1/V2/V3 không đ�
 | `GET /api/documents/{id}` | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.1 | COMPLETED |
 | `POST /api/issues/preview`, `POST /api/issues` | mọi vai trò (chỉ định lô: OWNER, MANAGER + lý do) | 3.3.2 | COMPLETED |
 | `POST /api/wastes/preview`, `POST /api/wastes` | mọi vai trò | 3.3.3a | COMPLETED |
-| `GET /api/documents` (danh sách, lọc, phân trang) | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.3b | chưa làm |
+| `GET /api/documents` (danh sách, lọc, phân trang) | mọi vai trò (danh sách không chứa giá nhập) | 3.3.3b | COMPLETED |
 | `GET /api/inventory/stock` (tồn theo SKU), `GET /api/inventory/lots` (lô và số dư), `GET /api/inventory/movements` (sổ cái) | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.3c | chưa làm |
 | Hủy phiếu DRAFT, đảo phiếu, kiểm kê | theo BA | 3.4 | chưa làm |
 
@@ -341,3 +341,37 @@ Phạm vi: hủy hàng (WASTE) và preview hủy. Không V4; V1/V2/V3 không đ�
 
 ### Kết quả nghiệm thu (11/12/2026, Windows)
 `Test-All.ps1` 489/489 PASS, 0 FAIL, 0 SKIP, mã thoát 0; Gradle 354 test; Unit 360/360; `Wastes` E2E 11/11; 425 test cũ vẫn PASS; Migration/Cleanup PASS. Giới hạn kiểm tra tồn lịch sử chỉ ở Backend (mục "Giới hạn đã biết" ở trên và mục 18) được giữ nguyên.
+
+## 20. Đợt 3.3.3b: danh sách phiếu `GET /api/documents` (11/12/2026, COMPLETED, Test-All 512/512 PASS)
+Phạm vi: chỉ endpoint danh sách (chỉ đọc). Không V4; V1/V2/V3 không đổi; không đổi hành vi RECEIPT, OPENING, ISSUE, WASTE; `GET /api/documents/{id}` giữ nguyên. Chưa có `/api/inventory/*` (3.3.3c).
+
+### Quyết định đã duyệt (11/12/2026)
+- Response mỗi phiếu có `lineCount`; KHÔNG có `totalBaseQty` (cộng số lượng khác đơn vị/SKU vô nghĩa; chi tiết xem ở `GET /api/documents/{id}`).
+- `type` và `status` nhận nhiều giá trị phân tách bằng dấu phẩy.
+- Mọi vai trò xem được. Danh sách không chứa giá nhập hay dòng hàng nên không có trường nào ẩn theo vai trò.
+- Mở rộng sau: bộ lọc `type` hiện chỉ nhận `OPENING`, `RECEIPT`, `ISSUE`, `WASTE`. Khi triển khai 3.4 phải thêm `STOCKTAKE` và `REVERSAL` vào `DocumentListParser.TYPES` (một dòng), thêm test tương ứng và cập nhật mục này; trước đó hai giá trị này bị từ chối bằng 422 để contract không hứa hẹn thứ chưa có. `status` đã nhận đủ `DRAFT`, `POSTED`, `REVERSED`, `CANCELLED` (hiện chỉ có `POSTED` được tạo ra).
+
+### API
+`GET /api/documents` với tham số tùy chọn:
+| Tham số | Quy tắc |
+|---|---|
+| `type`, `status` | một hoặc nhiều giá trị phân tách bằng dấu phẩy; không phân biệt hoa thường; trùng lặp được gộp; giá trị rỗng hoặc không biết -> 422 |
+| `from`, `to` | ngày `yyyy-MM-dd` theo Asia/Ho_Chi_Minh, lọc `occurred_at`: `from` từ 00:00, `to` hết ngày (cận trên mở ở 00:00 ngày sau); `from > to` -> 422 |
+| `skuId`, `lotId` | số nguyên dương. Có ít nhất một dòng phiếu thỏa. Gửi cả hai thì phải khớp trên CÙNG MỘT dòng (một `EXISTS` duy nhất), không khớp chéo giữa các dòng |
+| `createdBy` | id người tạo, số nguyên dương |
+| `page`, `size` | trang từ 0 (mặc định 0); `size` 1-100 (mặc định 20) |
+Sắp xếp cố định `occurred_at DESC, id DESC` (không có tham số sắp xếp). Response `PageResponse` (`items`, `page`, `size`, `totalItems`, `totalPages`); mỗi item: `id`, `type`, `status`, `locationCode`, `occurredAt`, `createdAt`, `createdBy {id, fullName}`, `postedAt`, `reason`, `lineCount`. Không token -> 401.
+
+### Thực hiện
+- `DocumentListParser` (thuần): nhận mọi tham số dạng chuỗi và gom toàn bộ vi phạm trong một lần 422 `VALIDATION_FAILED` theo từng trường (id/số/ngày sai định dạng cũng là 422, không phải lỗi ép kiểu của Spring).
+- `DocumentListService`: đúng 2 truy vấn mỗi lần gọi (COUNT và trang), không N+1: `lineCount` là truy vấn con tương quan trong cùng câu SELECT, người tạo và kho lấy bằng JOIN. COUNT và trang dùng chung hàm `where()` (cùng đoạn WHERE, cùng bộ tham số) nên không thể lệch nhau. `@Transactional(readOnly = true)`.
+- SKU vô hiệu còn tồn không bị loại (không lọc theo `skus.is_active`).
+- Controller mới `DocumentListController`; `DocumentController` (`/{id}`) không đổi hành vi (chỉ sửa comment). Không đổi `SecurityConfig` (`anyRequest().authenticated()`).
+
+### Giới hạn đã biết
+- `documents` chưa có index trên `occurred_at`, `created_by`, `doc_type` (không tạo V4); với quy mô một kho F&B thì chấp nhận được, nếu chậm sẽ xét migration ở giai đoạn riêng. `document_lines` có `ix_lines_document`; lọc theo `skuId`/`lotId` đi qua `EXISTS` trên bảng này.
+- Phân trang theo OFFSET: dữ liệu ghi mới trong lúc người dùng lật trang có thể làm lệch trang; chấp nhận cho màn hình quản trị.
+- Không có kiểm thử đếm số truy vấn tự động; "không N+1" được bảo đảm bằng cấu trúc (2 câu lệnh cố định, không truy vấn trong vòng lặp) và khi đọc mã.
+
+### Kết quả nghiệm thu (11/12/2026, Windows)
+`.\ops\Test-All.ps1` 512/512 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-191557-94e3). Gradle 371 test; suite Unit 377/377; `Documents` E2E 6/6; 489 test cũ vẫn PASS; Migration và Cleanup PASS. Hai lỗi test ở các lần chạy trước (kỳ vọng `page` sai trong test mới; mã SKU trùng chập chờn ở `InboundKit`) và một lỗi script E2E đã sửa; không ảnh hưởng mã `GET /api/documents`. Giới hạn (không có index cho `occurred_at`/`created_by`, phân trang OFFSET) giữ nguyên.
