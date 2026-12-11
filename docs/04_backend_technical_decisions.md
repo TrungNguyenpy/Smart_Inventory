@@ -324,10 +324,10 @@ Phạm vi: hủy hàng (WASTE) và preview hủy. Không V4; V1/V2/V3 không đ�
 | `POST /api/issues/preview`, `POST /api/issues` | mọi vai trò (chỉ định lô: OWNER, MANAGER + lý do) | 3.3.2 | COMPLETED |
 | `POST /api/wastes/preview`, `POST /api/wastes` | mọi vai trò | 3.3.3a | COMPLETED |
 | `GET /api/documents` (danh sách, lọc, phân trang) | mọi vai trò (danh sách không chứa giá nhập) | 3.3.3b | COMPLETED |
-| `GET /api/inventory/stock` (tồn theo SKU), `GET /api/inventory/lots` (lô và số dư), `GET /api/inventory/movements` (sổ cái) | mọi vai trò (giá nhập: OWNER, MANAGER) | 3.3.3c | chưa làm |
+| `GET /api/inventory/stock` (tồn theo SKU), `GET /api/inventory/lots` (lô và số dư), `GET /api/inventory/movements` (sổ cái) | mọi vai trò (giá nhập của lô: OWNER, MANAGER) | 3.3.3c | COMPLETED |
 | Hủy phiếu DRAFT, đảo phiếu, kiểm kê | theo BA | 3.4 | chưa làm |
 
-### Quy ước hạn dùng đã đối chiếu với BA và DB (áp dụng ở 3.3.3c; chưa triển khai)
+### Quy ước hạn dùng đã đối chiếu với BA và DB (áp dụng ở 3.3.3c; đã triển khai, xem mục 21)
 - Ngày hiện hành là ngày Asia/Ho_Chi_Minh. Lô hết hạn khi `expiry_date < ngày hiện hành`; ngày ghi trên lô vẫn dùng được đến hết ngày đó. Khớp BA 3.6 và `post_document` (DB chặn khi `expiry_date <` ngày của `occurred_at`) và `ExpiryRules.isExpired`.
 - `daysLeft` giữ đúng nghĩa đã nghiệm thu ở 3.3.1 và 3.3.2 (`ExpiryRules.daysLeft`): số ngày còn lại tính đến hết ngày hạn, `0` đúng ngày hạn, âm khi đã hết hạn. Đại lượng `k = hạn - hôm nay + 1` của BA 4.3 (dùng cho gợi ý nhập, 3.5) bằng `daysLeft + 1`, được tính riêng ở đó và không đổi tên `daysLeft`.
 - Trạng thái hạn dùng: `EXPIRED` khi `daysLeft < 0`; `NEAR` khi chưa hết hạn và `daysLeft <= expiry_warn_days` của SKU; `OK` còn lại; `NO_EXPIRY` khi lô không có `expiry_date` (SKU không theo dõi hạn dùng). Lô `NO_EXPIRY`: `expiryDate` và `daysLeft` là `null`, không tính vào cận hạn hay hết hạn, xếp sau cùng theo FEFO (`NULLS LAST`).
@@ -375,3 +375,41 @@ Sắp xếp cố định `occurred_at DESC, id DESC` (không có tham số sắp
 
 ### Kết quả nghiệm thu (11/12/2026, Windows)
 `.\ops\Test-All.ps1` 512/512 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-191557-94e3). Gradle 371 test; suite Unit 377/377; `Documents` E2E 6/6; 489 test cũ vẫn PASS; Migration và Cleanup PASS. Hai lỗi test ở các lần chạy trước (kỳ vọng `page` sai trong test mới; mã SKU trùng chập chờn ở `InboundKit`) và một lỗi script E2E đã sửa; không ảnh hưởng mã `GET /api/documents`. Giới hạn (không có index cho `occurred_at`/`created_by`, phân trang OFFSET) giữ nguyên.
+
+## 21. Đợt 3.3.3c: tra cứu kho `/api/inventory/*` (11/12/2026, COMPLETED, Test-All 539/539 PASS)
+Phạm vi: ba endpoint chỉ đọc. Không V4 (không index mới); V1/V2/V3 không đổi; không đổi hành vi RECEIPT, OPENING, ISSUE, WASTE, `GET /api/documents`. Mọi vai trò đã đăng nhập xem được; `unitCost` của lô chỉ OWNER, MANAGER thấy (STAFF nhận `null`). Chưa làm 3.3.4, 3.4.
+
+### Quyết định đã duyệt (11/12/2026)
+- `hasStock` mặc định `true` (chỉ SKU/lô có `quantity > 0`); `hasStock=false` KHÔNG lọc: trả cả đối tượng còn tồn lẫn hết tồn.
+- `stock` có `expiredQty`, `nearExpiryQty`, `availableQty = quantity - expiredQty`.
+- `expiredQty`, `nearExpiryQty` là TỔNG SỐ LƯỢNG theo đơn vị gốc (không phải số lô), hai tập rời nhau (hết hạn `expiry < today`; cận hạn `today <= expiry <= today + expiry_warn_days`) nên không tính trùng; lô cận hạn vẫn nằm trong `availableQty`.
+- `movements` bắt buộc có ít nhất một điều kiện `skuId`, `lotId`, `documentId` hoặc `from`/`to`; chỉ `type` là chưa đủ -> 422 trường `filter`.
+- `lots` là endpoint riêng.
+- SKU vô hiệu còn tồn vẫn xuất hiện mặc định; cờ trả về tên `active` (đúng quy ước các DTO catalog; mục 19 gọi nhầm là `isActive`), lọc bằng `active=true|false`.
+
+### Đối chiếu BA cho `belowMin` (không đổi quy tắc nghiệp vụ)
+BA không định nghĩa chữ "belowMin". Các điều khoản liên quan: 3.6 "Hết hạn: ... không tính vào tồn khả dụng"; 4.1 M = tồn tối thiểu đặt tay (mặc định 0); 4.6 "chỉ cảnh báo khi U <= M" với U là tồn khả dụng (4.3: chỉ lô còn tồn và chưa hết hạn). Vì vậy `belowMin = minStock > 0 AND availableQty <= minStock`, tức tính theo tồn khả dụng (không theo tồn tổng) và so sánh `<=`. `minStock = 0` (chưa đặt) không báo. Đây là phép đo đơn giản theo lô còn hạn; tồn khả dụng theo FEFO có ước tính tiêu thụ `U` (4.3) và cảnh báo "cần đặt" (IP, ROP) thuộc 3.5 và không thay thế được ở đây. Chủ dự án đã xác nhận quy tắc này khi nghiệm thu (11/12/2026).
+
+### API
+- `GET /api/inventory/stock`: tham số `q` (mã hoặc tên, không phân biệt hoa thường, `%` và `_` là ký tự thường, 1-100 ký tự), `category`, `active`, `belowMin`, `hasStock`, `supplierId`, `page`, `size` (1-100, mặc định 20). Sắp xếp `code, id`. Item: `skuId`, `code`, `name`, `category`, `baseUnit`, `active`, `trackExpiry`, `minStock`, `quantity`, `expiredQty`, `nearExpiryQty`, `availableQty`, `lotCount` (lô còn tồn), `belowMin`, `nearestExpiryDate`, `nearestDaysLeft` (lô có tồn gần hạn nhất, kể cả đã hết hạn: ngày âm).
+- `GET /api/inventory/lots`: `skuId`, `status` (nhiều giá trị: `OK`, `NEAR`, `EXPIRED`, `NO_EXPIRY`), `hasStock`, `from`/`to` (khoảng ngày hạn, gồm hai đầu; lô không hạn bị loại khi dùng), `page`, `size`. Sắp xếp FEFO `expiry_date NULLS LAST, created_at, id`. Item: `lotId`, `lotCode`, `skuId`, `skuCode`, `skuName`, `active`, `baseUnit`, `expiryDate`, `daysLeft`, `expiryStatus`, `quantity`, `unitCost`.
+- `GET /api/inventory/movements`: `skuId`, `lotId`, `documentId`, `type` (nhiều giá trị; cùng tập loại phiếu với `GET /api/documents`), `from`/`to` (ngày Asia/Ho_Chi_Minh, `to` hết ngày), `page`, `size`. Sắp xếp `occurred_at DESC, id DESC`. Item: `id`, `documentId`, `docType`, `skuId`, `lotId`, `lotCode`, `qtyDelta`, `occurredAt`, `createdAt`, `createdBy`. Không có giá nhập.
+- Mọi tham số nhận dạng chuỗi; lỗi định dạng gom thành một 422 `VALIDATION_FAILED` theo từng trường.
+- Mở rộng 3.4: thêm `STOCKTAKE`, `REVERSAL` vào `DocumentListParser.TYPES` (dùng chung cho `movements`).
+
+### Hạn dùng (dùng chung `ExpiryRules`)
+Một mốc `today` (Asia/Ho_Chi_Minh) tính MỘT lần mỗi lần gọi, dùng cho COUNT, trang và `daysLeft`/trạng thái ở phía Kotlin. `ExpiryStatus.of` gọi `ExpiryRules.isExpired/isNearExpiry/daysLeft`: `daysLeft = 0` đúng ngày hạn vẫn CHƯA hết hạn (trạng thái `NEAR`); âm là đã hết hạn; lô không hạn có `expiryDate` và `daysLeft` null, trạng thái `NO_EXPIRY`, xếp sau cùng. Điều kiện SQL của bộ lọc `status` và các tập `expiredQty`/`nearExpiryQty` phản chiếu cùng quy tắc với cùng `:today`, và có test ranh giới (hôm qua, hôm nay, hôm nay + số ngày cảnh báo, + 1).
+
+### Thực hiện
+- `InventoryQueryParser` (thuần), `InventoryQueryService`, `InventoryQueryController`; không đổi `SecurityConfig`.
+- Mỗi endpoint đúng 2 truy vấn (COUNT và trang), không N+1. `stock`: một CTE gộp `stock_balances` theo SKU rồi LEFT JOIN `skus` (SKU chưa từng có tồn vẫn có dòng khi `hasStock=false`). COUNT và trang dùng chung hàm `where` và cùng bộ tham số. Chỉ đọc (`readOnly`).
+- Một kho (`MAIN`) nên không có tham số kho.
+
+### Giới hạn đã biết
+- Chỉ tồn HIỆN TẠI; không có tồn tại thời điểm quá khứ.
+- `belowMin` chưa dùng dự báo tiêu thụ (3.5).
+- `stock_movements` không có index chỉ theo `occurred_at` nên `movements` bắt buộc có điều kiện lọc; phân trang OFFSET.
+- Không có test tự động đếm số truy vấn; "không N+1" được bảo đảm bằng cấu trúc (hai câu lệnh cố định).
+
+### Kết quả nghiệm thu (11/12/2026, Windows)
+`.\ops\Test-All.ps1` 539/539 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-214629-2f70). Gradle 392 test; suite Unit 398/398; `Inventory` E2E 6/6; 512 test cũ vẫn PASS; Migration và Cleanup PASS. Chạy một lần là xanh. Chủ dự án xác nhận quy tắc `belowMin = minStock > 0 AND availableQty <= minStock`. Giới hạn (chỉ tồn hiện tại; `belowMin` chưa dùng dự báo tiêu thụ ở 3.5; `movements` cần điều kiện lọc, phân trang OFFSET) giữ nguyên.

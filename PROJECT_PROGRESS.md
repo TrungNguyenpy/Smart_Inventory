@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 11/12/2026 (3.3.1, 3.3.2, 3.3.3a và 3.3.3b COMPLETED; 3.3.3c chờ kế hoạch được duyệt)
+Cập nhật: 11/12/2026 (3.3.1, 3.3.2, 3.3.3a, 3.3.3b và 3.3.3c COMPLETED; 3.3.3 hoàn tất, 3.3.4 chưa bắt đầu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -66,7 +66,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
-| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`); 3.3.4 chưa bắt đầu |
+| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: COMPLETED toàn bộ (chủ dự án nghiệm thu 11/12/2026; baseline mới Test-All 539 test), kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 539/539 PASS); 3.3.4 Integration & Acceptance chưa bắt đầu (chờ kế hoạch được duyệt) |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
@@ -154,6 +154,14 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Nghiệm thu (chủ dự án chạy trên Windows, 11/12/2026): `.\ops\Test-All.ps1` 512/512 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-191557-94e3). Gradle 371 test; suite Unit 377/377; `Documents` E2E 6/6; 489 test cũ vẫn PASS; Migration và Cleanup PASS. Quá trình: lần 1 có 3 fail (ca `order` của `DocumentListApiIT`: kỳ vọng `page` sai trong test mới; hai ca `WasteApiIT` `SKU_CODE_TAKEN`: lỗi chập chờn có sẵn của `InboundTestKit`, đã đổi sang bộ đếm chung toàn JVM); lần 2 Gradle xanh, 2 ca E2E `Documents` lỗi script (`Get-Actor 'OWNER'`, sửa bằng `Get-OwnerToken`); lần 3 xanh. Không lỗi nào ở mã `GET /api/documents`.
 - Không đổi hành vi RECEIPT, OPENING, ISSUE, WASTE; không V4; V1/V2/V3 không đổi.
 - Giới hạn: `documents` chưa có index cho `occurred_at`/`created_by`; phân trang OFFSET (xem `docs/04` mục 20).
+
+### Đợt 3.3.3c (11/12/2026): COMPLETED
+- Mới (chỉ đọc, mọi vai trò): `GET /api/inventory/stock` (tồn theo SKU: `quantity`, `expiredQty`, `nearExpiryQty`, `availableQty = quantity - expiredQty`, `lotCount`, `belowMin`, lô gần hạn nhất), `GET /api/inventory/lots` (lô, `daysLeft`, `expiryStatus` EXPIRED/NEAR/OK/NO_EXPIRY, FEFO, `unitCost` ẩn với STAFF), `GET /api/inventory/movements` (sổ cái, bắt buộc có điều kiện lọc). `hasStock=false` trả cả còn tồn và hết tồn; `expiredQty`/`nearExpiryQty` là tổng số lượng đơn vị gốc, không tính trùng; SKU vô hiệu còn tồn vẫn hiện (cờ `active`); COUNT và trang dùng chung WHERE và cùng mốc ngày; 2 truy vấn mỗi lần, không N+1. Quyết định, đối chiếu BA và giới hạn ở `docs/04` mục 21; hướng dẫn ở `docs/14_batch_3_3_3c_integration_guide.md`.
+- `belowMin = minStock > 0 AND availableQty <= minStock` (theo BA 3.6 và 4.6: tồn khả dụng, `U <= M`; BA không định nghĩa chữ "belowMin"): chủ dự án đã xác nhận khi nghiệm thu.
+- Test mới: 21 Gradle (9 unit thuần `InventoryQueryParserTest`; 12 IT `InventoryQueryApiIT`, database `si_invq`) và 6 E2E (`Inventory`, Order 85); `MinUnitTests` 371 -> 392. `Test-All.ps1` 539 (512 + 21 + 6) và suite Unit 398 (377 + 21).
+- Nghiệm thu (chủ dự án chạy trên Windows, 11/12/2026): `.\ops\Test-All.ps1` 539/539 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-214629-2f70). Gradle 392 test; suite Unit 398/398; `Inventory` E2E 6/6; 512 test cũ vẫn PASS; Migration và Cleanup PASS. Chạy một lần là xanh. Chủ dự án xác nhận quy tắc `belowMin = minStock > 0 AND availableQty <= minStock`.
+- Không đổi hành vi RECEIPT, OPENING, ISSUE, WASTE, `GET /api/documents`; không V4; V1/V2/V3 không đổi.
+- Giới hạn: chỉ tồn hiện tại; `belowMin` chưa dùng dự báo tiêu thụ (3.5); `movements` cần điều kiện lọc, phân trang OFFSET.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

@@ -23,7 +23,8 @@ Register-Suite -Name 'Unit' -Kind 'Static' -Order 20 -Description 'Toan bo test 
         'com.smartinventory.inventory.WasteRequestParserTest', 'com.smartinventory.inventory.WastePayloadTest', 'com.smartinventory.inventory.WasteAllocationTest',
         'com.smartinventory.inventory.WasteApiIT', 'com.smartinventory.inventory.WasteIdempotencyIT', 'com.smartinventory.inventory.WasteGuardsIT',
         'com.smartinventory.inventory.WasteConcurrencyIT',
-        'com.smartinventory.inventory.DocumentListParserTest', 'com.smartinventory.inventory.DocumentListApiIT'
+        'com.smartinventory.inventory.DocumentListParserTest', 'com.smartinventory.inventory.DocumentListApiIT',
+        'com.smartinventory.inventory.InventoryQueryParserTest', 'com.smartinventory.inventory.InventoryQueryApiIT'
     )
     Test-Case 'dau build hop le: khop ma nguon, jar va ket qua test (khong dung du lieu cu)' {
         $v = Test-BuildStamp
