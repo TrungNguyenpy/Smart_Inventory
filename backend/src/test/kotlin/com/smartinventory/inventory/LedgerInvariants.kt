@@ -1,0 +1,39 @@
+package com.smartinventory.inventory
+
+import com.smartinventory.support.scalarLong
+import java.sql.Connection
+
+/**
+ * Bất biến toàn cục của sổ cái (3.3.4). Mỗi truy vấn đếm số vi phạm; kỳ vọng luôn bằng 0.
+ * Bản PowerShell tương ứng nằm ở ops/tests/Invariants.Tests.ps1 (cùng điều kiện).
+ */
+object LedgerInvariants {
+    val CHECKS: Map<String, String> = linkedMapOf(
+        "balance_equals_ledger" to
+            "SELECT count(*) FROM (SELECT lot_id, location_id, sum(qty_delta) s FROM stock_movements GROUP BY lot_id, location_id) m " +
+            "FULL JOIN stock_balances b ON b.lot_id = m.lot_id AND b.location_id = m.location_id " +
+            "WHERE coalesce(m.s, 0) <> coalesce(b.quantity, 0)",
+        "no_negative_balance" to "SELECT count(*) FROM stock_balances WHERE quantity < 0",
+        "historical_stock_never_negative" to
+            "SELECT count(*) FROM (SELECT sum(qty_delta) OVER (PARTITION BY lot_id, location_id ORDER BY occurred_at, id " +
+            "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM stock_movements) x WHERE running < 0",
+        "posted_doc_movements_match_lines" to
+            "SELECT count(*) FROM documents d WHERE d.status IN ('POSTED','REVERSED') AND d.doc_type IN ('OPENING','RECEIPT','ISSUE','WASTE') AND " +
+            "(SELECT coalesce(sum(base_qty), 0) FROM document_lines l WHERE l.document_id = d.id) <> " +
+            "(SELECT coalesce(sum(abs(qty_delta)), 0) FROM stock_movements m WHERE m.document_id = d.id)",
+        "exactly_one_post_audit_per_posted_doc" to
+            "SELECT count(*) FROM documents d WHERE d.status IN ('POSTED','REVERSED') AND " +
+            "(SELECT count(*) FROM audit_log a WHERE a.action = 'POST' AND a.entity_type = 'document' AND a.entity_id = d.id) <> 1",
+        "no_post_audit_without_document" to
+            "SELECT count(*) FROM audit_log a WHERE a.action = 'POST' AND a.entity_type = 'document' AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = a.entity_id)",
+        "idempotency_key_has_document" to
+            "SELECT count(*) FROM idempotency_keys k WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = k.document_id)",
+        "daily_consumption_equals_issue_movements" to
+            "SELECT abs((SELECT coalesce(sum(qty), 0) FROM v_daily_consumption) - " +
+            "(SELECT coalesce(-sum(m.qty_delta), 0) FROM stock_movements m JOIN documents d ON d.id = m.document_id WHERE d.doc_type = 'ISSUE' AND d.status = 'POSTED'))",
+    )
+
+    /** Tên các kiểm tra có vi phạm kèm số vi phạm; rỗng nghĩa là toàn bộ bất biến đúng. */
+    fun violations(c: Connection): List<String> =
+        CHECKS.mapNotNull { (name, sql) -> c.scalarLong(sql).let { if (it != 0L) "$name=$it" else null } }
+}

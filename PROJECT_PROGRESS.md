@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 11/12/2026 (3.3.1, 3.3.2, 3.3.3a, 3.3.3b và 3.3.3c COMPLETED; 3.3.3 hoàn tất, 3.3.4 chưa bắt đầu)
+Cập nhật: 11/12/2026 (giai đoạn 3.3 Inventory Transactions COMPLETED: 3.3.1-3.3.4 đều COMPLETED; baseline Test-All 565 test; 3.4 chưa bắt đầu, chờ duyệt kế hoạch)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -66,7 +66,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 |---|---|---|
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
-| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: COMPLETED toàn bộ (chủ dự án nghiệm thu 11/12/2026; baseline mới Test-All 539 test), kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 539/539 PASS); 3.3.4 Integration & Acceptance chưa bắt đầu (chờ kế hoạch được duyệt) |
+| 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: COMPLETED toàn bộ (chủ dự án nghiệm thu 11/12/2026; baseline mới Test-All 539 test), kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 539/539 PASS); 3.3.4 Integration & Acceptance: COMPLETED (chủ dự án nghiệm thu 11/12/2026; Test-All 565/565 PASS). GIAI ĐOẠN 3.3 COMPLETED (chủ dự án xác nhận 11/12/2026); baseline mới 565 test |
 | 3.4 | Kiểm kê, đảo phiếu | Chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
@@ -162,6 +162,14 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Nghiệm thu (chủ dự án chạy trên Windows, 11/12/2026): `.\ops\Test-All.ps1` 539/539 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-214629-2f70). Gradle 392 test; suite Unit 398/398; `Inventory` E2E 6/6; 512 test cũ vẫn PASS; Migration và Cleanup PASS. Chạy một lần là xanh. Chủ dự án xác nhận quy tắc `belowMin = minStock > 0 AND availableQty <= minStock`.
 - Không đổi hành vi RECEIPT, OPENING, ISSUE, WASTE, `GET /api/documents`; không V4; V1/V2/V3 không đổi.
 - Giới hạn: chỉ tồn hiện tại; `belowMin` chưa dùng dự báo tiêu thụ (3.5); `movements` cần điều kiện lọc, phân trang OFFSET.
+
+### Đợt 3.3.4 (11/12/2026): COMPLETED (chủ dự án nghiệm thu 11/12/2026); giai đoạn 3.3 COMPLETED
+- Phạm vi (duyệt 11/12/2026): chỉ test và tài liệu; không endpoint mới, không đổi nghiệp vụ, không V4, V1/V2/V3 không đổi; mã sản xuất không đổi. Tài liệu đóng 3.3: `docs/15_phase_3_3_acceptance.md`; thiết kế test: `docs/04` mục 22.
+- Test mới (26): 9 Gradle (`Phase33IntegrationIT` 7, db `si_p33`; `Phase33RetryIT` 2, db `si_p33_retry`; hỗ trợ `LedgerInvariants.kt`) và 17 E2E (`Integration` Order 86: 5; `Performance` Order 88: 3; `Invariants` Order 89: 9). `MinUnitTests` 392 -> 401. Kỳ vọng `Test-All.ps1`: 565 (539 + 9 + 17); suite Unit 407.
+- Nội dung kiểm: tồn lịch sử không âm theo lô (`occurred_at`, `id`) cùng tồn hiện tại; mỗi phiếu ghi sổ đúng một audit `POST` (`FEFO_OVERRIDE` bổ sung, replay không thêm); hợp đồng lỗi RFC 9457 (`errors[]` chỉ ở 422); 503 bằng mô phỏng deadlock có kiểm soát; idempotency chéo OPENING/RECEIPT/ISSUE/WASTE; tranh chấp hỗn hợp (cho phép deadlock nếu retry thành công); smoke hiệu năng nạp qua API, warm-up, ngưỡng 3 giây, số đo ghi vào `perf-smoke.json`; bất biến toàn cục chạy sau mọi suite ghi kho và dữ liệu smoke.
+- Nghiệm thu (Windows 10, 11/12/2026): `.\ops\Test-All.ps1` **565/565 PASS**, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-223912-0a08). Gradle 401; Unit 407/407; `Integration` 5/5, `Performance` 3/3, `Invariants` 9/9; 539 test cũ vẫn PASS. Lần chạy đầu có 1 test đỏ (`backdated operations...`, lỗi của test: ISSUE chỉ định lô thiếu lý do FEFO, 422); đã sửa (ISSUE không chỉ định lô, FEFO tự chọn), không đổi mã sản xuất.
+- Smoke hiệu năng (60 SKU, 460 lô, 656 phiếu, 1036 biến động; Windows 10, 16 CPU logic, PostgreSQL 16.16 trong Docker): mọi endpoint đọc max 6-16 ms, ngưỡng 3000 ms (xem `docs/15` mục 6).
+- Giới hạn ghi nhận cho 3.4: `docs/15` mục 7 (tồn lịch sử khi đảo phiếu, kiểm kê, hủy DRAFT; mở rộng loại phiếu của bộ lọc; index và OFFSET).
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

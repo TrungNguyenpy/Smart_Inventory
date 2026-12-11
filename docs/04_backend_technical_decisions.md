@@ -413,3 +413,22 @@ Một mốc `today` (Asia/Ho_Chi_Minh) tính MỘT lần mỗi lần gọi, dùn
 
 ### Kết quả nghiệm thu (11/12/2026, Windows)
 `.\ops\Test-All.ps1` 539/539 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-214629-2f70). Gradle 392 test; suite Unit 398/398; `Inventory` E2E 6/6; 512 test cũ vẫn PASS; Migration và Cleanup PASS. Chạy một lần là xanh. Chủ dự án xác nhận quy tắc `belowMin = minStock > 0 AND availableQty <= minStock`. Giới hạn (chỉ tồn hiện tại; `belowMin` chưa dùng dự báo tiêu thụ ở 3.5; `movements` cần điều kiện lọc, phân trang OFFSET) giữ nguyên.
+
+## 22. Đợt 3.3.4: Integration & Acceptance (11/12/2026, COMPLETED, Test-All 565/565 PASS)
+Phạm vi (chủ dự án duyệt 11/12/2026): chỉ test và tài liệu; không endpoint, không đổi nghiệp vụ, không V4, V1/V2/V3 không đổi; mã sản xuất không đổi. Chi tiết, danh mục test, hợp đồng lỗi và giới hạn cho 3.4: `docs/15_phase_3_3_acceptance.md`.
+
+### Quyết định đã duyệt
+1. Phát hiện lỗi thì báo cáo kèm đề xuất sửa, không tự sửa.
+2. Smoke hiệu năng: ngưỡng 3 giây mỗi lần gọi, warm-up trước khi đo, ghi số đo và môi trường vào báo cáo; không thêm index.
+3. Bất biến toàn cục là suite riêng (`Invariants`, Order 89), chạy sau mọi suite ghi kho (kể cả dữ liệu smoke) và trước `LastOwner` (Order 90, suite phá hủy).
+4. Đóng 3.3 bằng `docs/15`; 3.3 COMPLETED khi chủ dự án xác nhận (đã xác nhận 11/12/2026).
+
+### Thiết kế test
+- Bất biến (`LedgerInvariants` Kotlin và `Invariants.Tests.ps1`): tồn = sổ cái, không âm hiện tại, không âm lịch sử theo lô (`occurred_at`, `id`), biến động khớp dòng phiếu, đúng một audit `POST` mỗi phiếu ghi sổ (`FEFO_OVERRIDE` là bổ sung, replay không thêm), tiêu thụ chỉ tính ISSUE, tổng `/stock` qua API = tổng `stock_balances`.
+- 503: `Phase33RetryIT` thay `DeadlockRetry` bằng bean `@Primary` bọc `TxRunner`, ném SQLSTATE 40P01 sau khi khối đã ghi (trong transaction) cho số lần cấu hình; không dùng Mockito; chỉ áp dụng trong context test riêng.
+- Tranh chấp hỗn hợp: nhập, xuất, hủy nhiều SKU thứ tự khác nhau và `requestId` trùng; cho phép deadlock nếu retry thành công; kiểm tra không 5xx, đúng số phiếu, số dư khớp tính toán độc lập, bất biến đúng.
+- Idempotency chéo: 4 loại phiếu x 3 loại khác (12 cặp) cùng `requestId` đều 409 `IDEMPOTENCY_CONFLICT`; replay từng loại là 200 + `Idempotent-Replayed: true`, không thêm phiếu, biến động hay audit; khác actor cùng loại cũng 409.
+- Smoke: dữ liệu nạp qua API (tôn trọng trigger, `post_document`, idempotency); không tắt constraint.
+
+### Kết quả nghiệm thu
+`.\ops\Test-All.ps1` 565/565 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-223912-0a08; chủ dự án chạy trên Windows 10, 11/12/2026). Gradle 401 (392 + 9); Unit 407/407; `Integration` 5/5, `Performance` 3/3, `Invariants` 9/9; 539 test cũ vẫn PASS. Lần chạy đầu 1 test đỏ do lỗi của test (ISSUE chỉ định lô thiếu lý do FEFO), đã sửa, mã sản xuất không đổi. Smoke hiệu năng: mọi endpoint đọc tối đa 16 ms (ngưỡng 3000 ms), chi tiết `docs/15` mục 6. Giai đoạn 3.3 COMPLETED; baseline 565. Giới hạn chuyển sang 3.4 và 3.5: `docs/15` mục 7.
