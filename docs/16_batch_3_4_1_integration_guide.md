@@ -1,6 +1,6 @@
 # Dot 3.4.1: Reversal & Document Lifecycle
 
-Trang thai: DA TRIEN KHAI, CHO NGHIEM THU (chua COMPLETED). 3.4.2, 3.4.3 chua bat dau.
+Trang thai: COMPLETED (chu du an nghiem thu 12/12/2026, Test-All 601/601 PASS, CI #10 xanh). 3.4.2, 3.4.3 chua bat dau.
 
 ## 1. Noi dung
 Dao phieu theo quy trinh yeu cau -> nguoi khac duyet, huy/tu choi phieu DRAFT dung chung, mo rong bo loc loai phieu. Quyet dinh, API, ma loi, khoa va gioi han: `docs/04` muc 23.
@@ -39,17 +39,20 @@ Gradle 27:
 E2E 9: `Reversals.Tests.ps1` 8 ca (luong nhap; dao xuat va tieu thu; quyen; ton khong du/dang cho/khong duoc dao/422; idempotency; tu choi va huy; tranh chap yeu cau va duyet vs huy; bo loc) + 1 ca bat bien trong `Invariants`.
 Rollback duoc gay bang trigger tam cua superuser tren `audit_log` chi trong database `si_rev_life`, go trong `finally`; khong sua schema chinh thuc.
 
-## 5. Da chay va chua chay (moi truong cua Claude)
+## 5. Ket qua nghiem thu (thuc te, Windows, 12/12/2026)
+DA CHAY boi chu du an: `.\ops\Test-All.ps1` 601/601 PASS, 0 FAIL, 0 SKIP, ma thoat 0 (runId 20261212-164943-5025). Gradle 428; Unit 434/434; `Reversals` 8/8; `Invariants` 10/10; 565 test cu van PASS. CI #10 (commit `1486fc3`) xanh. Hai loi cua test da sua trong luc nghiem thu (ma san xuat khong doi): `ReversalApiIT` nhap kho thieu lo va han dung; ca E2E `movements?type=REVERSAL` thieu dieu kien loc bat buoc.
+
+## 5b. Da chay va chua chay trong sandbox cua Claude (truoc nghiem thu)
 DA CHAY: cac cau SQL cua luong dao/huy bang role `smartinv_app` tren PostgreSQL 16 sau V1+V2+V3 (sandbox Linux): GRANT du; `uq_documents_one_reversal`, CHECK ly do, chan dong phieu cho REVERSAL, SI002 tu duyet/STAFF, SI005 moc kiem ke, SI001 huy phieu da chot, `ck_balance_non_negative` khi dao nhap da tieu thu; dao ve lo het han; tieu thu 200 -> 0; cac truy van bat bien moi tra 0 tren du lieu dung.
 CHUA CHAY: build Gradle, bien dich Kotlin, moi test Gradle, E2E PowerShell, CI (sandbox khong tai duoc Gradle/Maven Central). Ma Kotlin chi duoc doc ky, chua bien dich.
 
 ## 6. Checklist nghiem thu
-- [ ] `.\ops\Test-All.ps1` ma thoat 0, 0 FAIL, 0 SKIP; Gradle = 428; tong 601.
-- [ ] `git status`: chi cac file trong danh sach; hash V1/V2/V3 khop; khong co V4.
-- [ ] 565 test cu van PASS; `Invariants` 10/10.
-- [ ] CI xanh sau push.
+- [x] `.\ops\Test-All.ps1` ma thoat 0, 0 FAIL, 0 SKIP; Gradle = 428; tong 601.
+- [x] `git status`: chi cac file trong danh sach; hash V1/V2/V3 khop; khong co V4.
+- [x] 565 test cu van PASS; `Invariants` 10/10.
+- [x] CI xanh sau push (#10).
 - [ ] (Tuy chon) Thu tay: MANAGER A yeu cau dao mot phieu nhap -> OWNER duyet -> `GET /api/documents/{goc}` co `status: REVERSED`, `reversal.status: POSTED`.
-- [ ] Chu du an xac nhan 3.4.1 COMPLETED.
+- [x] Chu du an xac nhan 3.4.1 COMPLETED (12/12/2026).
 
 ## 7. Cach chan doan neu loi
 - Loi bien dich Kotlin: gui nguyen van thong bao (file, dong).
