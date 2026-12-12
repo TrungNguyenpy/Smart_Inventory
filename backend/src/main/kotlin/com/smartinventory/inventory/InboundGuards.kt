@@ -52,9 +52,14 @@ class IdempotencyService(private val jdbc: JdbcClient) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))").param("k", lockKey(requestId)).query { _, _ -> 1 }.list()
     }
 
+    /**
+     * Khóa idempotency của request_id. Idempotency chéo với kiểm kê (3.4.2): requestId của một lần đếm nằm ở `stocktake_count_history`
+     * (không phải `idempotency_keys`); nếu request_id chưa có khóa phiếu nhưng đã dùng cho một lần đếm thì 409 IDEMPOTENCY_CONFLICT,
+     * để không requestId nào thành công cho cả đếm lẫn phiếu khác. Gọi sau [lock] nên không có đua ghi.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
-    fun find(requestId: UUID): StoredKey? =
-        jdbc.sql(
+    fun find(requestId: UUID): StoredKey? {
+        val stored = jdbc.sql(
             "SELECT k.document_id, k.actor_id, k.payload_hash, d.doc_type FROM idempotency_keys k JOIN documents d ON d.id = k.document_id " +
                 "WHERE k.request_id = CAST(:rid AS uuid)",
         )
@@ -62,6 +67,18 @@ class IdempotencyService(private val jdbc: JdbcClient) {
             .query { rs, _ -> StoredKey(rs.getLong("document_id"), rs.getLong("actor_id"), rs.getString("payload_hash"), rs.getString("doc_type")) }
             .optional()
             .orElse(null)
+        if (stored == null) {
+            val usedByCount = jdbc.sql("SELECT 1 FROM stocktake_count_history WHERE request_id = CAST(:rid AS uuid)")
+                .param("rid", requestId.toString()).query { _, _ -> 1 }.optional().isPresent
+            if (usedByCount) {
+                throw ApiException(
+                    HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Xung đột request_id",
+                    "requestId này đã được dùng cho một lần đếm kiểm kê.",
+                )
+            }
+        }
+        return stored
+    }
 
     /** @return id phiếu đã xử lý trước đó. */
     fun verify(stored: StoredKey, actorId: Long, type: InboundType, payloadHash: String): Long = verify(stored, actorId, type.dbType, payloadHash)

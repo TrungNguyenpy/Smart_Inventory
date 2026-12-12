@@ -48,6 +48,10 @@ object LedgerInvariants {
         "cancelled_document_has_one_cancel_audit" to
             "SELECT count(*) FROM documents d WHERE d.status = 'CANCELLED' AND " +
             "(SELECT count(*) FROM audit_log a WHERE a.action = 'CANCEL' AND a.entity_type = 'document' AND a.entity_id = d.id) <> 1",
+        // 3.4.2: kiểm kê
+        "stocktake_count_audit_has_history" to
+            "SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_COUNT' AND NOT EXISTS (" +
+            "SELECT 1 FROM stocktake_count_history h WHERE h.document_id = a.entity_id AND CAST(h.request_id AS text) = a.detail ->> 'request_id')",
     )
 
     /** Tên các kiểm tra có vi phạm kèm số vi phạm; rỗng nghĩa là toàn bộ bất biến đúng. */

@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 chưa bắt đầu)
+Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 chưa bắt đầu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -67,7 +67,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: COMPLETED toàn bộ (chủ dự án nghiệm thu 11/12/2026; baseline mới Test-All 539 test), kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 539/539 PASS); 3.3.4 Integration & Acceptance: COMPLETED (chủ dự án nghiệm thu 11/12/2026; Test-All 565/565 PASS). GIAI ĐOẠN 3.3 COMPLETED (chủ dự án xác nhận 11/12/2026); baseline mới 565 test |
-| 3.4 | Kiểm kê, đảo phiếu | Quyết định D1-D8 đã duyệt 11/12/2026. 3.4.1 Reversal & Document Lifecycle: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 601/601 PASS). 3.4.2, 3.4.3: chưa bắt đầu |
+| 3.4 | Kiểm kê, đảo phiếu | Quyết định D1-D8 đã duyệt 11/12/2026. 3.4.1 Reversal & Document Lifecycle: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 601/601 PASS). 3.4.2 Stocktake Foundation & Counting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 642/642 PASS). 3.4.3: chưa bắt đầu |
 | 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
 
 ### Đã kiểm thử và chưa kiểm thử (giai đoạn 03)
@@ -178,6 +178,12 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Test cũ chỉnh (số test không đổi): bốn test trước đây dùng STOCKTAKE/REVERSAL làm ví dụ loại phiếu không hợp lệ (`DocumentListParserTest`, `InventoryQueryParserTest`, `DocumentListApiIT`, `InventoryQueryApiIT`, và hai suite PowerShell `Documents`, `Inventory`) nay dùng `TRANSFER`, vì mở rộng bộ lọc đã được lên kế hoạch ở `docs/04` mục 20.
 - Đã chạy thật (sandbox, không phải máy chủ dự án): các câu SQL của luồng đảo/hủy với role `smartinv_app` trên PostgreSQL 16 sau V1+V2+V3 (GRANT đủ, ràng buộc và `post_document` cho kết quả đúng); các truy vấn bất biến mới. CHƯA chạy: build Gradle, mọi test Kotlin, E2E PowerShell, CI (sandbox không tải được Gradle/Maven). 
 - Nghiệm thu (Windows 10, 12/12/2026): `.\ops\Test-All.ps1` **601/601 PASS**, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261212-164943-5025). Gradle 428; Unit 434/434; `Reversals` 8/8; `Invariants` 10/10; 565 test cũ vẫn PASS. CI #10 (commit `1486fc3`) xanh. Trong nghiệm thu có 2 lỗi của test, đã sửa, mã sản xuất không đổi: (1) `ReversalApiIT` nhập kho thiếu lô và hạn dùng (422), đổi sang `k.receive`; (2) ca E2E `movements?type=REVERSAL` thiếu điều kiện lọc bắt buộc (422), thêm `from`. Chủ dự án xác nhận COMPLETED 12/12/2026.
+
+### Đợt 3.4.2 (12/12/2026): COMPLETED (chủ dự án nghiệm thu 12/12/2026)
+- Phạm vi: `POST /api/stocktakes`, `GET /api/stocktakes/{id}`, `POST /api/stocktakes/{id}/counts`, `GET /api/stocktakes/{id}/counts`. Không duyệt/ghi sổ kiểm kê (3.4.3). Không V4, V1/V2/V3 không đổi, tạo/đếm/hủy không đổi sổ cái. Quyết định Q1-Q8, API, DTO, mã lỗi, hợp đồng replay/ghi chú: `docs/04` mục 24; tích hợp: `docs/17_batch_3_4_2_integration_guide.md`.
+- Thay đổi dùng chung (chủ dự án duyệt): `IdempotencyService.find()` trả 409 khi `requestId` đã dùng cho số đếm (idempotency hai chiều).
+- Test mới (41): 31 Gradle (`StocktakeRequestParserTest` 9; `StocktakeApiIT` 13, db `si_stk`; `StocktakeConcurrencyIT` 9, db `si_stk_cc`) và 10 E2E (`Stocktakes` Order 87: 9; `Invariants` thêm 1). `MinUnitTests` 428 -> 459. Kỳ vọng `Test-All.ps1`: 642 (601 + 31 + 10); suite Unit 465.
+- Nghiệm thu (Windows 10, 12/12/2026): `.\ops\Test-All.ps1` **642/642 PASS**, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261212-181714-77fb). Gradle 459; Unit 465/465; `Stocktakes` 9/9; `Invariants` 11/11; 601 test cũ vẫn PASS. Trong nghiệm thu có 2 lỗi của test, đã sửa, mã sản xuất không đổi: (1) `StocktakeConcurrencyIT` dựng SKU trong lúc đo số phiếu (lệch 11 vs 12); (2) ca E2E đếm theo thùng thiếu đơn vị `thung` (422), thêm bước tạo đơn vị. Chủ dự án xác nhận COMPLETED 12/12/2026.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

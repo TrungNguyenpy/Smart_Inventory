@@ -487,3 +487,71 @@ Nghiệm thu (Windows 10, 12/12/2026): `.\ops\Test-All.ps1` **601/601 PASS**, 0 
 - Bộ lọc `skuId` của `GET /api/documents` dựa trên dòng phiếu nên không trả phiếu REVERSAL (không có dòng); tra theo `documentId` ở `movements` hoặc mở phiếu gốc (`reversal`).
 - `decision` đọc từ audit (không có cột trên `documents`); không lịch sử nhiều quyết định vì phiếu chỉ có một quyết định cuối.
 - Hủy DRAFT của OPENING/RECEIPT/ISSUE/WASTE: các API 3.3 ghi sổ ngay nên thực tế chỉ có DRAFT của REVERSAL và STOCKTAKE (3.4.2).
+
+## 24. Đợt 3.4.2: Stocktake Foundation & Counting (12/12/2026, COMPLETED, Test-All 642/642 PASS)
+Phạm vi: tạo đợt kiểm kê (STOCKTAKE DRAFT), ghi và ghi lại số đếm, lịch sử đếm, tra cứu. KHÔNG duyệt, KHÔNG ghi sổ kiểm kê, KHÔNG điều chỉnh tồn (thuộc 3.4.3). Không V4; V1/V2/V3 không đổi; hành vi 3.3 và 3.4.1 không đổi (trừ mở rộng `IdempotencyService.find()` ở dưới, đã được chủ dự án duyệt). Tạo, đếm, đếm lại, hủy đợt kiểm kê KHÔNG đổi `stock_movements` và `stock_balances`.
+
+Nghiệm thu: Test-All 642/642 PASS (runId 20261212-181714-77fb), Gradle 459, Unit 465, `Stocktakes` 9/9, `Invariants` 11/11. Chủ dự án xác nhận COMPLETED 12/12/2026.
+
+### Quyết định (Q1-Q8 đã duyệt 12/12/2026; D1-D8 giữ nguyên từ kế hoạch 3.4)
+- Q1 Tạo đợt: OWNER, MANAGER. Đếm và xem: mọi vai trò đăng nhập (STAFF đếm được). Duyệt (3.4.3): MANAGER trở lên, không phải người đã đếm.
+- Q2 Phạm vi: `skuIds` (1-200 SKU, không trùng). Dòng = mọi lô có tồn > 0 của các SKU đó (kể cả lô hết hạn), tối đa 2000 dòng. Có SKU không có lô nào còn tồn → 422 `EMPTY_SCOPE` cho cả yêu cầu; SKU không tồn tại → 422 `VALIDATION_FAILED` (`skuIds[i]`). Không cắt bớt, không bỏ qua im lặng. SKU ngừng hoạt động vẫn kiểm kê được.
+- Q3 Lô sinh sau khi tạo đợt: lô của SKU trong phạm vi đếm được (backend thêm dòng); lô của SKU ngoài phạm vi → 422 `LOT_NOT_IN_SCOPE`. `unlistedLots` trong view liệt kê lô còn tồn chưa có dòng (tối đa `unlistedLimit` = 100, kèm `unlistedTotal` thật). Cách xử lý `unlistedLots` khi duyệt do 3.4.3 quyết định.
+- Q4 Ghi chú bắt buộc (3-200 ký tự) khi |đếm − hệ thống| > 10% hệ thống (đúng 10% không cần), hoặc đếm 0 khi hệ thống > 0, hoặc đếm > 0 khi hệ thống = 0. Tính theo tồn hệ thống đọc SAU khi khóa. Thiếu → 422 `NOTE_REQUIRED` (+ `systemQty`, `countedQty`, `variance`).
+- Q5 Mọi vai trò được đếm lại (ghi đè số hiện tại); mỗi lần đếm là một dòng `stocktake_count_history`. Không có API xóa số đếm. Chưa đếm (`counted_qty` NULL) khác đếm 0.
+- Q6 Số đếm nhập theo `unitId` + `enteredQty`, đổi chính xác sang đơn vị gốc (không làm tròn; không nguyên → 422 `enteredQty`). Đếm 0 hợp lệ.
+- Q7 STAFF thấy tồn hệ thống và chênh lệch.
+- Q8 Mã lỗi mới: `STOCKTAKE_SKU_BUSY`, `LOT_NOT_IN_SCOPE`, `NOTE_REQUIRED`, `EMPTY_SCOPE`.
+- Một SKU chỉ nằm trong một đợt DRAFT (trigger SI005 + backend kiểm trước → 409 `STOCKTAKE_SKU_BUSY` + `skuIds`, `stocktakeIds`). Hủy đợt (3.4.1) giải phóng SKU.
+
+### API (chính thức)
+| Phương thức | Đường dẫn | Quyền | Thành công |
+|---|---|---|---|
+| POST | `/api/stocktakes` `{requestId, reason, skuIds[]}` | OWNER, MANAGER | 201 + `Location: /api/stocktakes/{id}` + `StocktakeView`; replay 200 + `Idempotent-Replayed: true` |
+| GET | `/api/stocktakes/{id}?counted&skuId&hasVariance&page&size` | đăng nhập | 200 `StocktakeView` (`size` mặc định 50) |
+| POST | `/api/stocktakes/{id}/counts` `{requestId, lotId, unitId, enteredQty, note?}` | đăng nhập | 201 `StocktakeCountView`; replay 200 + header |
+| GET | `/api/stocktakes/{id}/counts?lotId&page&size` | đăng nhập | 200 `PageResponse<StocktakeCountView>`, mới nhất trước |
+| POST | `/api/documents/{id}/cancel` (3.4.1) | người tạo hoặc OWNER, MANAGER | 200; hủy đợt đã đếm giữ nguyên dữ liệu |
+| GET | `/api/documents?type=STOCKTAKE` (3.4.1) | như cũ | danh sách đợt |
+
+### DTO
+- `StocktakeView`: `id, status, reason, locationCode, createdAt, createdBy, summary{lines, counted, uncounted, withVariance}, lines: PageResponse<StocktakeLineView>, unlistedLots[UnlistedLotView{sku, lot, currentQty}], unlistedTotal, unlistedLimit` (`unlistedLots` chỉ tính khi DRAFT).
+- `StocktakeLineView`: `id, sku{id, code, name, baseUnit}, lot{id, code, expiryDate}, systemQty, countedQty, variance, variancePercent, countedAt, countedBy, note, countCount, currentQty`. `note` là ghi chú của lần đếm HIỆN TẠI (null nếu lần đếm gần nhất không gửi ghi chú). `systemQty` là bản chụp lúc đếm; `currentQty` là tồn hiện tại.
+- `StocktakeCountView`: `id` (id lịch sử), `lineId, stocktakeId, sku, lot, countedQty, systemQty, variance, variancePercent, countedAt, countedBy, note, source, superseded` (true nếu đã có lần đếm mới hơn cho dòng đó).
+- `variance = counted − system`; `variancePercent` làm tròn HALF_UP 2 chữ số, null nếu hệ thống = 0.
+
+### Hợp đồng quan trọng
+- Replay: cùng `requestId` + cùng (đợt, lô, actor, số lượng đơn vị gốc) → 200 + `Idempotent-Replayed: true` + bản chụp CỦA LẦN ĐẾM GỐC (`superseded` có thể true); không ghi gì, không đổi số đếm hiện tại, kể cả sau lần đếm mới hơn hoặc sau khi đợt bị hủy. Khác đợt/lô/actor/số lượng → 409 `IDEMPOTENCY_CONFLICT`. Ghi chú không thuộc nội dung idempotency (giữ ghi chú gốc). Replay được xét trước kiểm tra trạng thái nên vẫn 200 khi đợt đã hủy; đếm MỚI trên đợt không DRAFT → 409 `STATE_CONFLICT`.
+- Ghi chú: lưu theo từng lần đếm trong `audit_log` (`STOCKTAKE_COUNT`, cùng transaction; bảng lịch sử không có cột ghi chú, không V4). Hàm DB `record_stocktake_count` giữ ghi chú cũ ở cột `stocktake_lines.note` khi lần đếm mới không gửi; API KHÔNG gán ghi chú cũ cho lần đếm mới (lần đếm lại không ghi chú → `note` = null). Ghi chú bắt buộc phải gửi lại khi đếm lại.
+- Idempotency hai chiều: `requestId` đã nằm ở `idempotency_keys` (nhập, xuất, hủy hàng, tồn đầu, tạo đợt, yêu cầu/duyệt đảo) → đếm bị 409; `requestId` đã nằm ở `stocktake_count_history` → mọi thao tác dùng `IdempotencyService.find()` bị 409 (thay đổi dùng chung `find()` trong `InboundGuards.kt`, đã duyệt; hành vi cũ không đổi khi `requestId` chưa dùng cho đếm). Cả hai được tuần tự hóa bằng khóa tư vấn `si-inv-req:<requestId>`.
+- Quyền được kiểm lại sau khi chờ khóa (đọc lại actor: vai trò, `is_active`) trước khi ghi.
+
+### Khóa và transaction
+- Đếm: khóa tư vấn `si-inv-req:<rid>` → phiếu `FOR SHARE` → SKU `FOR NO KEY UPDATE` → đọc lại actor → replay → trạng thái/phạm vi/ghi chú → `record_stocktake_count` → audit. Tạo: khóa tư vấn → SKU tăng dần `FOR NO KEY UPDATE` → đọc lại actor → idempotency → kiểm tra → INSERT phiếu, dòng, khóa idempotency → audit. Cùng thứ tự với `post_document` (phiếu → SKU), hủy (phiếu), nhập/xuất (SKU). 40P01 thử lại cả transaction (hết lượt → 503 `RETRY_LATER`). Audit lỗi → rollback toàn bộ.
+- Audit (entity_type `document`): `STOCKTAKE_CREATE` {reason, skuIds, lineCount, request_id}; `STOCKTAKE_COUNT` {lotId, skuId, countedQty, systemQty, previousQty, note, request_id}.
+
+### Mã lỗi
+| HTTP | code | Khi nào |
+|---|---|---|
+| 401 | UNAUTHENTICATED | không token; tài khoản bị khóa (kể cả khi chờ khóa) |
+| 403 | FORBIDDEN / PERMISSION_DENIED | STAFF tạo đợt (tầng bảo mật) / mất quyền khi chờ khóa |
+| 404 | NOT_FOUND | id không phải phiếu STOCKTAKE hoặc không tồn tại |
+| 409 | STOCKTAKE_SKU_BUSY | SKU đã nằm trong đợt DRAFT khác (`skuIds`, `stocktakeIds`) |
+| 409 | STATE_CONFLICT | đếm mới trên đợt không DRAFT |
+| 409 | IDEMPOTENCY_CONFLICT | `requestId` dùng với nội dung/actor/thao tác khác (kể cả chéo hai bảng) |
+| 422 | VALIDATION_FAILED | `requestId`, `reason`, `skuIds` (rỗng, >200, trùng, null, không tồn tại, >2000 dòng), `lotId`, `unitId`, `enteredQty`, `note`, tham số lọc/phân trang |
+| 422 | EMPTY_SCOPE | SKU không có lô còn tồn (`skuIds`) |
+| 422 | LOT_NOT_IN_SCOPE | lô thuộc SKU ngoài phạm vi đợt (`lotId`, `skuId`) |
+| 422 | NOTE_REQUIRED | lệch > 10%, đếm cả lô về 0, hoặc từ 0 lên > 0 mà thiếu ghi chú |
+| 503 | RETRY_LATER | deadlock lặp lại hết lượt thử |
+
+### Bất biến bổ sung
+Mỗi audit `STOCKTAKE_COUNT` có dòng `stocktake_count_history` tương ứng (document + request_id). Phiếu STOCKTAKE DRAFT/CANCELLED không có biến động đã được `only_posted_documents_have_movements` bảo đảm.
+
+### Giới hạn (ghi nhận cho 3.4.3/3.4.4)
+- `audit_log` không có index: tra ghi chú quét audit một lần mỗi truy vấn trang; chấp nhận ở quy mô hiện tại, nếu chậm thì thêm index bằng migration mới (cần duyệt).
+- Không có API xóa dòng hay xóa số đếm; đợt DRAFT giữ các SKU của nó cho tới khi bị hủy (OWNER, MANAGER hủy được).
+- Bảng lịch sử không có cột ghi chú; ghi chú chỉ nằm trong audit.
+- `systemQty` là bản chụp lúc đếm, tồn có thể đổi sau đó (`currentQty` để so); 3.4.3 phải quyết định cách xử lý khi duyệt.
+- Bảng cũ `stocktake_unverifiable` (đợt DRAFT trước V2) không được API 3.4.2 xử lý.
+- Duyệt, ghi sổ, `unlistedLots` khi duyệt: 3.4.3.

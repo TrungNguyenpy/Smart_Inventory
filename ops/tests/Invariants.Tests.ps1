@@ -50,6 +50,10 @@ Register-Suite -Name 'Invariants' -Kind 'Api' -Order 89 -Description 'Bat bien s
         Assert-ZeroRows "SELECT count(*) FROM documents d WHERE d.status = 'CANCELLED' AND (SELECT count(*) FROM audit_log a WHERE a.action = 'CANCEL' AND a.entity_type = 'document' AND a.entity_id = d.id) <> 1" 'phieu huy khong co dung 1 CANCEL'
     } -NeedsDb
 
+    Test-Case 'kiem ke (3.4.2): moi audit STOCKTAKE_COUNT co dong lich su dem tuong ung (request_id)' {
+        Assert-ZeroRows "SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_COUNT' AND NOT EXISTS (SELECT 1 FROM stocktake_count_history h WHERE h.document_id = a.entity_id AND CAST(h.request_id AS text) = a.detail ->> 'request_id')" 'audit dem khong co lich su'
+    } -NeedsDb
+
     Test-Case 'tong /api/inventory/stock (qua API, moi trang) = tong stock_balances' {
         $tok = (Get-Actor 'MANAGER').Token
         $sum = [long]0
