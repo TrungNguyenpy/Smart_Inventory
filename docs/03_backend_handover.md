@@ -1,6 +1,6 @@
 # Smart Inventory — Bàn giao sang giai đoạn 03: Backend
 
-Ngày: 06/12/2026 (bản gốc); cập nhật 11/12/2026 cho 3.3. Giai đoạn 02: COMPLETED. Giai đoạn 03: ĐANG THỰC HIỆN (3.1, 3.2, 3.3.1-3.3 COMPLETED gồm 3.3.4 (11/12/2026); 3.4.1-3.4.3 COMPLETED, 3.4.4 đã triển khai chờ nghiệm thu (xem docs/19); xem PROJECT_PROGRESS.md).
+Ngày: 06/12/2026 (bản gốc); cập nhật 11/12/2026 cho 3.3. Giai đoạn 02: COMPLETED. Giai đoạn 03: ĐANG THỰC HIỆN (3.1, 3.2, 3.3.1-3.3 COMPLETED gồm 3.3.4 (11/12/2026); 3.4 COMPLETED gồm 3.4.4 (12/12/2026, baseline 702; xem docs/19); 3.5 chưa bắt đầu; xem PROJECT_PROGRESS.md).
 
 ## Đầu vào đã khóa
 - Nghiệp vụ và phạm vi V1/V2: `01_business_analysis.md`.
@@ -12,7 +12,7 @@ Ngày: 06/12/2026 (bản gốc); cập nhật 11/12/2026 cho 3.3. Giai đoạn 0
 ## Cập nhật bàn giao 3.3 (11/12/2026)
 Các mục bên dưới là bản bàn giao gốc (06/12); phần đã được quyết định và triển khai nằm ở `PROJECT_PROGRESS.md`, `docs/04` mục 13-22 và `docs/15_phase_3_3_acceptance.md`. Điểm cần nắm khi vào 3.4:
 - Đã có: RECEIPT, OPENING, ISSUE (FEFO, ghi lùi, tồn lịch sử), WASTE, `GET /api/documents`, `GET /api/inventory/stock|lots|movements`; idempotency theo `requestId` (actor + loại phiếu + hash), `DeadlockRetry` (3 lượt, 503 `RETRY_LATER`), hợp đồng lỗi RFC 9457 (`errors[]` chỉ ở 422). Baseline `Test-All`: 565 test (3.3 COMPLETED, 11/12/2026).
-- Đã có từ 3.4 (3.4.1-3.4.3 COMPLETED; 3.4.4 chờ nghiệm thu): đảo phiếu, hủy DRAFT, kiểm kê (tạo, đếm, duyệt); tổng kết, ma trận quyền, mã lỗi và bàn giao 3.5 ở `docs/19_phase_3_4_acceptance.md`.
+- Đã có từ 3.4 (3.4 COMPLETED): đảo phiếu, hủy DRAFT, kiểm kê (tạo, đếm, duyệt); tổng kết, ma trận quyền, mã lỗi và bàn giao 3.5 ở `docs/19_phase_3_4_acceptance.md`.
 - (Ghi chú lịch sử khi vào 3.4) Chưa có: kiểm kê, đảo phiếu, hủy phiếu DRAFT. Giới hạn cần xử lý (tồn lịch sử khi đảo và kiểm kê, hủy DRAFT, mở rộng loại phiếu của bộ lọc, index; và các điểm cho 3.5) ở `docs/15` mục 7.
 - Tái dùng khi viết 3.4: `LotAvailability.CAPS_SQL`, `DeadlockRetry`, khóa tư vấn `si-inv-req:<requestId>`, khóa SKU tăng dần, `LedgerInvariants` và suite `Invariants` (phải vẫn xanh sau mọi đợt ghi kho).
 - Câu hỏi 6 (ai hủy DRAFT) và các câu hỏi khác trong bảng dưới vẫn là đề xuất ban đầu; chỉ những mục ghi trong `docs/04` mới là đã duyệt.

@@ -1,6 +1,6 @@
 # Smart Inventory — Giai đoạn 3.4 (Stocktake & Reversal): tài liệu nghiệm thu và bàn giao sang 3.5
 
-Ngày: 12/12/2026. Trạng thái 3.4.4: **ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU** (chưa COMPLETED; chỉ đánh dấu sau khi chủ dự án xác nhận kết quả `.\ops\Test-All.ps1`). 3.4.1, 3.4.2, 3.4.3 đã COMPLETED. Baseline trước 3.4.4: commit `bbd654d`, Test-All 676/676.
+Ngày: 12/12/2026. Trạng thái: **3.4.4 COMPLETED và toàn bộ giai đoạn 3.4 (Stocktake & Reversal) COMPLETED**, chủ dự án xác nhận 12/12/2026. Nghiệm thu: `.\ops\Test-All.ps1` **702/702 PASS**, 0 FAIL, 0 SKIP, mã thoát 0, runId 20261212-215341-b95b; Gradle 497, Unit 503/503, `Integration34` 5/5, `Performance` 7/7, `Invariants` 15/15; 676 test cũ vẫn PASS; hash V1/V2/V3 khớp (git blob `a86ffa03`, `10150924`, `7b464b3a`); không V4; CI xanh (build-and-test, 6 phút 44 giây). Baseline trước 3.4.4: commit `bbd654d`, Test-All 676/676. **Baseline mới: 702 test.** Commit nghiệm thu mã và test: `853f1ab`.
 
 Phạm vi 3.4.4: chỉ test tích hợp, bất biến, hiệu năng smoke và tài liệu. Không đổi mã sản xuất, không V4, V1/V2/V3 không đổi, không thêm endpoint hoặc trường response.
 
@@ -78,9 +78,19 @@ Thứ tự: suite `Invariants` (Order 89) chạy sau `Performance` (88), tức s
 - Đồng bộ tất định: giữ khóa DB thật, gửi từng request, thăm dò `pg_stat_activity` (`wait_event_type = 'Lock'`) cho tới khi request thật sự chờ khóa rồi mới gửi request tiếp theo; chỉ có chu kỳ thăm dò 5 ms (hạn 30 s), không có `sleep` cố định.
 - E2E (12 ca mới): `Integration34` (Order 87) 5; `Performance` +4; `Invariants` +3.
 
-## 9. Hiệu năng smoke (kết quả: CHƯA CHẠY, số thật do chủ dự án chạy)
-Ngưỡng (không hạ): đọc và tạo < 3 giây mỗi lần gọi; duyệt kiểm kê < 10 giây; áp cho đợt 360 dòng (60 SKU × 6 lô) và 2000 dòng (200 SKU × 10 lô, mức tối đa). Dữ liệu nạp qua API, thêm 1500 phiếu ISSUE để lịch sử lô sâu. Mỗi thao tác đo là nghiệp vụ thật trên dữ liệu hợp lệ: tạo = tạo đợt thật (các lần đo trước được hủy để giải phóng SKU), duyệt = duyệt một đợt DRAFT đã đếm đủ, KHÔNG replay và không phải phiếu đã POSTED. Đợt duyệt có ít nhất 100 dòng điều chỉnh gồm điều chỉnh âm (1/3 số dòng đếm thiếu, 1/3 đếm dư, 1/3 đúng). Warm-up: tạo 1 lần tạo+hủy; đọc 3 lần; duyệt bằng một đợt nhỏ đã duyệt trước. Số lần đo: tạo 3, đọc 7, duyệt 1 (phiếu POSTED không duyệt lặp lại được). `perf-smoke.json` (thư mục báo cáo) ghi số dòng, số biến động, số dòng điều chỉnh âm/dương, warm-up, số lần đo, kích thước dữ liệu và môi trường (OS, PowerShell, CPU, PostgreSQL).
-Kết quả thực tế: chưa có (chưa chạy).
+## 9. Hiệu năng smoke (kết quả thật, 12/12/2026)
+Ngưỡng (không hạ): đọc và tạo < 3 giây mỗi lần gọi; duyệt kiểm kê < 10 giây; áp cho đợt 360 dòng (60 SKU × 6 lô) và 2000 dòng (200 SKU × 10 lô, mức tối đa). Mọi thao tác đo là nghiệp vụ thật trên dữ liệu hợp lệ (tạo đợt thật; duyệt đợt DRAFT đã đếm đủ; không replay, không phiếu POSTED). Warm-up: tạo 1 lần tạo+hủy; đọc 3 lần; duyệt bằng một đợt nhỏ đã duyệt trước. Số lần đo: tạo 3, đọc 7, duyệt 1 (phiếu POSTED không duyệt lặp lại được). Nguồn: `ops/reports/20261212-215341-b95b/perf-smoke.json`.
+
+Môi trường: Windows 10 (10.0.19045), PowerShell 5.1.19041, 16 CPU logic, PostgreSQL 16.16 (Docker, Debian). Backend và test chạy cùng máy.
+Dữ liệu lúc đo xong: 2411 phiếu, 6275 biến động, 2586 lô, 2418 dòng lịch sử đếm, 5472 dòng audit. Thêm 1500 phiếu ISSUE qua API; lô có nhiều biến động nhất: 49.
+
+| Đợt | Dòng | Biến động ghi | Điều chỉnh âm / dương | Tạo (ms) min / trung vị / max | Duyệt (ms) |
+|---|---|---|---|---|---|
+| 360 dòng (60 SKU × 6 lô) | 360 | 240 | 120 / 120 | 45 / 45 / 51 | 44 |
+| 2000 dòng (200 SKU × 10 lô) | 2000 | 1334 | 667 / 667 | 456 / 621 / 786 | 142 |
+
+Đọc (7 lần, ms, min / trung vị / max): 360 dòng: view trang 0 14/15/22, trang 3 16/17/19, `hasVariance` 16/17/25, lịch sử đếm (size=100) 10/12/21, lịch sử theo lô 5/6/6. 2000 dòng: view trang 0 17/19/23, trang 19 25/28/35, `hasVariance` 19/20/23, lịch sử đếm 11/11/15. Các endpoint đọc 3.3: tối đa 15 ms.
+Nhận xét trung thực: mọi số đo thấp hơn ngưỡng hơn 10 lần. Duyệt chỉ đo 1 lần mỗi quy mô nên không có phân bố. Độ sâu lịch sử mỗi lô chỉ tới 49 biến động (1500 phiếu ISSUE rải trên 60 SKU, FEFO), nên bước kiểm tồn lịch sử chưa bị thử với lô có hàng nghìn biến động. Đây là smoke, không phải kiểm thử tải.
 
 ## 10. Rủi ro và giới hạn còn lại
 - Phản hồi duyệt trả toàn bộ `adjustments` (tới 2000 dòng) không phân trang.
@@ -89,7 +99,8 @@ Kết quả thực tế: chưa có (chưa chạy).
 - Truy vấn `decision`/`approval`/ghi chú đếm quét `audit_log`, chưa có index.
 - Kiểm tra tồn lịch sử khi duyệt đọc toàn bộ biến động của các lô có điều chỉnh (độ sâu lô tăng thì chậm dần).
 - Test đồng thời kiểm các tình huống chọn lọc, không phải kiểm thử tải hay hỗn loạn; chưa kiểm hai người cùng đếm một lô qua nhiều nút.
-- Chưa chạy trong sandbox: biên dịch Kotlin, Gradle, E2E, CI cho mọi mã 3.4.4 (xem kết quả chạy thật ở `PROJECT_PROGRESS.md` sau nghiệm thu).
+- Kiểm tra tồn lịch sử khi duyệt chưa được đo với lô có độ sâu hàng nghìn biến động (xem mục 9).
+- Hiệu năng chỉ là smoke trên một máy (16 CPU, backend và DB cùng máy); chưa có số đo trên môi trường triển khai.
 
 ## 11. Bàn giao sang 3.5
 - `v_daily_consumption`: chỉ ISSUE `POSTED`; ISSUE đã đảo bị loại, WASTE, kiểm kê, phiếu đảo không tính; nhóm theo (địa điểm, SKU, ngày theo múi giờ `Asia/Ho_Chi_Minh`); đơn vị gốc của SKU. Tốc độ tiêu thụ và ngày còn lại của 3.5 phải dựa trên view này và nêu rõ việc ngày có xuất bị đảo sẽ giảm về 0.

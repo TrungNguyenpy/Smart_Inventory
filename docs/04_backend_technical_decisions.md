@@ -623,8 +623,8 @@ Phạm vi: duyệt và ghi sổ chênh lệch của đợt kiểm kê qua `post_
 - Truy vấn `decision`/`approval` quét `audit_log` (chưa có index) như ghi nhận ở mục 24.
 - Phiếu kiểm kê POSTED không đảo được (D6/D7); sửa sai bằng đợt kiểm kê mới.
 
-## 26. Đợt 3.4.4: Integration & Acceptance (12/12/2026, ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU)
-Phạm vi: chỉ test tích hợp, bất biến, hiệu năng smoke, tài liệu (`docs/19_phase_3_4_acceptance.md`). Không đổi mã sản xuất, không V4, V1/V2/V3 không đổi, không endpoint hoặc trường response mới. CHƯA được đánh dấu COMPLETED.
+## 26. Đợt 3.4.4: Integration & Acceptance (12/12/2026, COMPLETED, Test-All 702/702 PASS)
+Phạm vi: chỉ test tích hợp, bất biến, hiệu năng smoke, tài liệu (`docs/19_phase_3_4_acceptance.md`). Không đổi mã sản xuất, không V4, V1/V2/V3 không đổi, không endpoint hoặc trường response mới. Chủ dự án xác nhận COMPLETED 12/12/2026; giai đoạn 3.4 COMPLETED.
 
 ### Quyết định (B1-B7 đã duyệt)
 - B1 Cả Gradle IT và E2E. B2 Ngưỡng: đọc và tạo < 3 giây, duyệt < 10 giây, áp cho đợt 360 và 2000 dòng; không hạ ngưỡng. B3 Nạp thêm khoảng 1500 phiếu ISSUE qua API để lịch sử lô sâu. B4 Thêm 6 nhóm bất biến (9 kiểm tra Gradle, 3 ca E2E), không thêm ràng buộc DB. B5 Tài liệu ở `docs/19`, mục này, `docs/03`, `PROJECT_PROGRESS.md`. B6 Nếu test phát hiện lỗi mã đã nghiệm thu: dừng, báo nguyên nhân và đề xuất sửa trước khi đổi. B7 Không endpoint hoặc trường mới.
@@ -637,7 +637,10 @@ Kế hoạch ghi "DB không chặn hai đợt DRAFT cùng SKU" là SAI. Trigger 
 - Đồng bộ tất định cho test đồng thời: giữ khóa DB thật và thăm dò `pg_stat_activity` tới khi request chờ khóa, rồi mới gửi request tiếp theo.
 - Hiệu năng: mỗi lần đo tạo/duyệt là nghiệp vụ thật (không replay, không phiếu POSTED); `perf-smoke.json` ghi số dòng, số biến động, số dòng điều chỉnh âm, warm-up, số lần đo, môi trường.
 
-### Số lượng test (kỳ vọng, chưa chạy)
+### Kết quả nghiệm thu (12/12/2026)
+`.\ops\Test-All.ps1` **702/702 PASS**, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261212-215341-b95b); hash V1/V2/V3 khớp; không V4; CI xanh. Hiệu năng thực tế (đợt 360 và 2000 dòng, duyệt 44 ms và 142 ms, tạo tối đa 786 ms) ở `docs/19` mục 9. **Baseline mới: 702.** Commit nghiệm thu: `853f1ab`.
+
+### Số lượng test
 Gradle 497 (483 + 14: `Phase34IntegrationIT` 8, `Phase34ConcurrencyIT` 4, `Phase34RetryIT` 2); suite Unit 503; E2E 199 (187 + 12: `Integration34` 5, `Performance` +4, `Invariants` +3); Test-All 702 (676 + 14 + 12). `MinUnitTests` 483 → 497.
 
 ### Giới hạn và bàn giao 3.5

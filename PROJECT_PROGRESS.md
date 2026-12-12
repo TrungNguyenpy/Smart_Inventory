@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance đã triển khai, CHỜ NGHIỆM THU; chưa COMPLETED)
+Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 chưa bắt đầu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -191,13 +191,15 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Test mới (34): 24 Gradle (`StocktakeApprovalParserTest` 4; `StocktakeApprovalIT` 12, db `si_stk_apr`; `StocktakeApprovalConcurrencyIT` 8, db `si_stk_apr_cc`) và 10 E2E (`StocktakeApprovals` Order 87: 9; `Invariants` thêm 1). `MinUnitTests` 459 -> 483. Kỳ vọng `Test-All.ps1`: 676 (642 + 24 + 10); suite Unit 489.
 - Đã chạy thật (sandbox): kịch bản SQL tạo/đếm/xuất/nhập/duyệt với role `smartinv_app` trên PostgreSQL 16 sau V1+V2+V3 (DB không chặn tồn lịch sử âm nên kiểm tra ở backend là bắt buộc; truy vấn hồi tố, truy vấn `preQty` từ audit, ba bất biến mới cho kết quả đúng). CHƯA chạy: build Gradle, biên dịch Kotlin, mọi test Gradle, E2E, CI.
 
-### Đợt 3.4.4 (12/12/2026): ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU (chưa COMPLETED)
+### Đợt 3.4.4 (12/12/2026): COMPLETED (Test-All 702/702 PASS, runId 20261212-215341-b95b); giai đoạn 3.4 COMPLETED
 - Phạm vi: chỉ test tích hợp, bất biến, hiệu năng smoke, tài liệu. Không đổi mã sản xuất, không V4, V1/V2/V3 không đổi, không endpoint/trường mới. Tài liệu: `docs/19_phase_3_4_acceptance.md`, `docs/04` mục 26.
 - Đính chính: DB CÓ chặn hai đợt DRAFT cùng SKU (trigger SI005); backend trả `STOCKTAKE_SKU_BUSY` trước. Phạm vi bảo vệ đúng ở `docs/19` mục 6.
-- Test mới: 14 Gradle (`Phase34IntegrationIT` 8, `Phase34ConcurrencyIT` 4, `Phase34RetryIT` 2) và 12 E2E (`Integration34` Order 87: 5; `Performance` +4; `Invariants` +3). `MinUnitTests` 483 -> 497. Kỳ vọng `Test-All.ps1`: 702 (676 + 14 + 12); Gradle 497; suite Unit 503; E2E 199.
-- Ngưỡng hiệu năng giữ nguyên: đọc/tạo < 3 giây, duyệt < 10 giây (đợt 360 và 2000 dòng). Số đo thật: CHƯA CÓ.
-- Đã chạy thật (sandbox): chỉ 9 truy vấn bất biến mới trên PostgreSQL 16 sau V1+V2+V3 (cú pháp và kết quả với dữ liệu mẫu). CHƯA chạy: biên dịch Kotlin, Gradle, mọi test Gradle, E2E, CI.
-- Tiêu chí đóng 3.4: toàn bộ PASS, 0 FAIL, 0 SKIP, mã thoát 0, hash V1/V2/V3 khớp, Invariants xanh, Cleanup sạch, CI xanh, chủ dự án xác nhận.
+- Test mới (26): 14 Gradle (`Phase34IntegrationIT` 8, `Phase34ConcurrencyIT` 4, `Phase34RetryIT` 2) và 12 E2E (`Integration34` Order 87: 5; `Performance` +4; `Invariants` +3). `MinUnitTests` 483 -> 497.
+- Commit nghiệm thu mã và test: `853f1ab` ("test(inventory): complete phase 3.4 integration and acceptance").
+- Nghiệm thu (Windows 10, 12/12/2026): `.\ops\Test-All.ps1` **702/702 PASS**, 0 FAIL, 0 SKIP, mã thoát 0. Gradle 497; Unit 503/503; `Integration34` 5/5; `Performance` 7/7; `Invariants` 15/15; 676 test cũ vẫn PASS; hash V1/V2/V3 khớp; CI xanh. **Baseline mới: 702.**
+- Hiệu năng (ngưỡng đọc/tạo < 3 s, duyệt < 10 s, không hạ): đợt 360 dòng tạo 45-51 ms, duyệt 44 ms (240 điều chỉnh, 120 âm); đợt 2000 dòng tạo 456-786 ms, duyệt 142 ms (1334 điều chỉnh, 667 âm); đọc tối đa 35 ms. Chi tiết và giới hạn của phép đo: `docs/19` mục 9.
+- Giới hạn còn lại và bàn giao 3.5: `docs/19` mục 10 và 11.
+- Giai đoạn 3.4 COMPLETED (3.4.1 601, 3.4.2 642, 3.4.3 676, 3.4.4 702), chủ dự án xác nhận 12/12/2026.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.
