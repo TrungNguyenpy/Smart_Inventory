@@ -556,8 +556,8 @@ Mỗi audit `STOCKTAKE_COUNT` có dòng `stocktake_count_history` tương ứng 
 - Bảng cũ `stocktake_unverifiable` (đợt DRAFT trước V2) không được API 3.4.2 xử lý.
 - Duyệt, ghi sổ, `unlistedLots` khi duyệt: 3.4.3.
 
-## 25. Đợt 3.4.3: Stocktake Approval & Posting (12/12/2026, CHỜ NGHIỆM THU)
-Phạm vi: duyệt và ghi sổ chênh lệch của đợt kiểm kê qua `post_document`. Không V4; V1/V2/V3 không đổi; hành vi 3.3, 3.4.1, 3.4.2 không đổi. Không có 3.4.4. Chưa COMPLETED.
+## 25. Đợt 3.4.3: Stocktake Approval & Posting (12/12/2026, COMPLETED)
+Phạm vi: duyệt và ghi sổ chênh lệch của đợt kiểm kê qua `post_document`. Không V4; V1/V2/V3 không đổi; hành vi 3.3, 3.4.1, 3.4.2 không đổi. Không có 3.4.4. Nghiệm thu 12/12/2026: Test-All 676/676.
 
 ### Quyết định (A1-A7 đã duyệt 12/12/2026)
 - A1 Duyệt chỉ khi MỌI dòng đã đếm (`counted_qty` NULL không phải 0) và KHÔNG còn lô có tồn > 0 của SKU trong phạm vi mà chưa có dòng; kiểm dưới khóa SKU. Thiếu → 409 `STOCKTAKE_INCOMPLETE`. Muốn bỏ dòng thì hủy và tạo đợt mới (chưa có "loại dòng").

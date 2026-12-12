@@ -1,6 +1,6 @@
 # Dot 3.4.3: Stocktake Approval & Posting
 
-Trang thai: CHO NGHIEM THU (chua COMPLETED; chi chu du an duoc danh dau). 3.4.4 chua bat dau.
+Trang thai: COMPLETED (chu du an nghiem thu 12/12/2026; Test-All 676/676 PASS, runId 20261212-203554-d8b3). 3.4.4 chua bat dau.
 
 ## 1. Noi dung
 Duyet va ghi so chenh lech kiem ke qua `post_document`. Quyet dinh A1-A7, API, DTO, ma loi, thuat toan ton lich su, khoa, bat bien: `docs/04` muc 25.
