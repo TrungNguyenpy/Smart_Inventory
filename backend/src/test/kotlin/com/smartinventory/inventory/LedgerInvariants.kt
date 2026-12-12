@@ -67,9 +67,58 @@ object LedgerInvariants {
             "SELECT count(*) FROM audit_log a WHERE a.action = 'APPROVE' AND a.entity_type = 'document' AND a.detail ->> 'type' = 'STOCKTAKE' AND (" +
             "NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = a.entity_id AND d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED') OR " +
             "(SELECT count(*) FROM audit_log b WHERE b.action = 'APPROVE' AND b.entity_type = 'document' AND b.entity_id = a.entity_id AND b.detail ->> 'type' = 'STOCKTAKE') <> 1)",
+        // 3.4.4: đóng đợt 3.4. Hai nhóm kiểm kê được phân biệt bằng sổ đăng ký CÓ CHỦ ĐÍCH ([REGISTRY_TABLE]): fixture dựng bằng SQL tự đăng ký,
+        // mọi phiếu STOCKTAKE còn lại là phiếu qua API và bị kiểm tra nghiêm ngặt (không dựa vào việc audit STOCKTAKE_CREATE có tồn tại hay không).
+        "stocktake_api_docs_have_exactly_one_create_audit" to
+            "SELECT count(*) FROM documents d WHERE d.doc_type = 'STOCKTAKE' AND NOT EXISTS (SELECT 1 FROM $REGISTRY_TABLE f WHERE f.document_id = d.id) AND " +
+            "(SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_CREATE' AND a.entity_type = 'document' AND a.entity_id = d.id) <> 1",
+        "stocktake_api_posted_has_exactly_one_approve_audit_strict" to
+            "SELECT count(*) FROM documents d WHERE d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED' AND NOT EXISTS (SELECT 1 FROM $REGISTRY_TABLE f WHERE f.document_id = d.id) AND " +
+            "(SELECT count(*) FROM audit_log b WHERE b.action = 'APPROVE' AND b.entity_type = 'document' AND b.entity_id = d.id AND b.detail ->> 'type' = 'STOCKTAKE') <> 1",
+        "stocktake_fixture_registry_is_consistent" to
+            "SELECT count(*) FROM $REGISTRY_TABLE f WHERE NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = f.document_id AND d.doc_type = 'STOCKTAKE') OR " +
+            "EXISTS (SELECT 1 FROM audit_log a WHERE a.entity_type = 'document' AND a.entity_id = f.document_id AND a.action IN ('STOCKTAKE_CREATE', 'STOCKTAKE_COUNT', 'APPROVE'))",
+        "stocktake_current_count_matches_latest_history" to
+            "SELECT count(*) FROM stocktake_lines l WHERE " +
+            "(NOT EXISTS (SELECT 1 FROM stocktake_count_history h WHERE h.line_id = l.id) AND l.counted_qty IS NOT NULL) OR " +
+            "(EXISTS (SELECT 1 FROM stocktake_count_history h WHERE h.line_id = l.id) AND NOT EXISTS (SELECT 1 FROM stocktake_count_history h WHERE h.line_id = l.id AND " +
+            "h.id = (SELECT max(x.id) FROM stocktake_count_history x WHERE x.line_id = l.id) AND h.counted_qty IS NOT DISTINCT FROM l.counted_qty AND " +
+            "h.system_qty IS NOT DISTINCT FROM l.system_qty AND h.counted_at IS NOT DISTINCT FROM l.counted_at AND h.counted_by IS NOT DISTINCT FROM l.counted_by))",
+        "count_history_has_exactly_one_matching_audit" to
+            "SELECT count(*) FROM stocktake_count_history h WHERE h.source = 'COUNT' AND NOT EXISTS (SELECT 1 FROM $REGISTRY_TABLE f WHERE f.document_id = h.document_id) AND (SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_COUNT' AND " +
+            "a.entity_type = 'document' AND a.entity_id = h.document_id AND a.detail ->> 'request_id' = CAST(h.request_id AS text) AND a.actor_id = h.counted_by AND " +
+            "a.detail ->> 'lotId' = CAST(h.lot_id AS text) AND a.detail ->> 'skuId' = CAST(h.sku_id AS text) AND " +
+            "a.detail ->> 'countedQty' = CAST(h.counted_qty AS text) AND a.detail ->> 'systemQty' = CAST(h.system_qty AS text)) <> 1",
+        "count_audit_has_exactly_one_matching_history" to
+            "SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_COUNT' AND (SELECT count(*) FROM stocktake_count_history h WHERE h.source = 'COUNT' AND " +
+            "h.document_id = a.entity_id AND CAST(h.request_id AS text) = a.detail ->> 'request_id' AND h.counted_by = a.actor_id AND " +
+            "CAST(h.lot_id AS text) = a.detail ->> 'lotId' AND CAST(h.sku_id AS text) = a.detail ->> 'skuId' AND " +
+            "CAST(h.counted_qty AS text) = a.detail ->> 'countedQty' AND CAST(h.system_qty AS text) = a.detail ->> 'systemQty') <> 1",
+        "reversal_unique_and_valid_target" to
+            "SELECT (SELECT count(*) FROM documents o WHERE (SELECT count(*) FROM documents r WHERE r.reverses_document_id = o.id AND r.status IN ('DRAFT', 'POSTED')) > 1) + " +
+            "(SELECT count(*) FROM documents r JOIN documents o ON o.id = r.reverses_document_id WHERE o.doc_type IN ('REVERSAL', 'STOCKTAKE'))",
+        "no_sku_in_two_open_stocktakes" to
+            "SELECT count(*) FROM (SELECT l.sku_id FROM stocktake_lines l JOIN documents d ON d.id = l.document_id WHERE d.status = 'DRAFT' GROUP BY l.sku_id " +
+            "HAVING count(DISTINCT l.document_id) > 1) x",
+        "daily_consumption_matches_issue_movements_per_day" to
+            "SELECT count(*) FROM v_daily_consumption v FULL JOIN (SELECT m.location_id, m.sku_id, CAST((m.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date) AS usage_date, " +
+            "-sum(m.qty_delta) AS qty FROM stock_movements m JOIN documents d ON d.id = m.document_id WHERE d.doc_type = 'ISSUE' AND d.status = 'POSTED' GROUP BY 1, 2, 3) x " +
+            "ON x.location_id = v.location_id AND x.sku_id = v.sku_id AND x.usage_date = v.usage_date WHERE v.qty IS DISTINCT FROM x.qty",
     )
 
+    /** Sổ đăng ký phiếu kiểm kê dựng bằng SQL trực tiếp (chỉ có ở database test). Bảng được tạo khi cần; ứng dụng không dùng và không có quyền. */
+    const val REGISTRY_TABLE = "test_sql_fixture_docs"
+    private const val REGISTRY_DDL = "CREATE TABLE IF NOT EXISTS $REGISTRY_TABLE (document_id bigint PRIMARY KEY, why text NOT NULL)"
+
+    /** Đăng ký [docId] là fixture SQL (không đi qua API nên không có audit STOCKTAKE_CREATE/COUNT/APPROVE). */
+    fun registerFixture(c: Connection, docId: Long, why: String) {
+        c.createStatement().use { it.execute(REGISTRY_DDL) }
+        c.prepareStatement("INSERT INTO $REGISTRY_TABLE(document_id, why) VALUES (?, ?) ON CONFLICT DO NOTHING").use { it.setLong(1, docId); it.setString(2, why); it.executeUpdate() }
+    }
+
     /** Tên các kiểm tra có vi phạm kèm số vi phạm; rỗng nghĩa là toàn bộ bất biến đúng. */
-    fun violations(c: Connection): List<String> =
-        CHECKS.mapNotNull { (name, sql) -> c.scalarLong(sql).let { if (it != 0L) "$name=$it" else null } }
+    fun violations(c: Connection): List<String> {
+        c.createStatement().use { it.execute(REGISTRY_DDL) }
+        return CHECKS.mapNotNull { (name, sql) -> c.scalarLong(sql).let { if (it != 0L) "$name=$it" else null } }
+    }
 }

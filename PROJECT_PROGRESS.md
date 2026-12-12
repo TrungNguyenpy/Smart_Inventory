@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 chưa bắt đầu)
+Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance đã triển khai, CHỜ NGHIỆM THU; chưa COMPLETED)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -190,6 +190,14 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Mã lỗi mới: `STOCKTAKE_INCOMPLETE`, `STOCKTAKE_RETROACTIVE`, `STOCKTAKE_HISTORY_NEGATIVE` (409).
 - Test mới (34): 24 Gradle (`StocktakeApprovalParserTest` 4; `StocktakeApprovalIT` 12, db `si_stk_apr`; `StocktakeApprovalConcurrencyIT` 8, db `si_stk_apr_cc`) và 10 E2E (`StocktakeApprovals` Order 87: 9; `Invariants` thêm 1). `MinUnitTests` 459 -> 483. Kỳ vọng `Test-All.ps1`: 676 (642 + 24 + 10); suite Unit 489.
 - Đã chạy thật (sandbox): kịch bản SQL tạo/đếm/xuất/nhập/duyệt với role `smartinv_app` trên PostgreSQL 16 sau V1+V2+V3 (DB không chặn tồn lịch sử âm nên kiểm tra ở backend là bắt buộc; truy vấn hồi tố, truy vấn `preQty` từ audit, ba bất biến mới cho kết quả đúng). CHƯA chạy: build Gradle, biên dịch Kotlin, mọi test Gradle, E2E, CI.
+
+### Đợt 3.4.4 (12/12/2026): ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU (chưa COMPLETED)
+- Phạm vi: chỉ test tích hợp, bất biến, hiệu năng smoke, tài liệu. Không đổi mã sản xuất, không V4, V1/V2/V3 không đổi, không endpoint/trường mới. Tài liệu: `docs/19_phase_3_4_acceptance.md`, `docs/04` mục 26.
+- Đính chính: DB CÓ chặn hai đợt DRAFT cùng SKU (trigger SI005); backend trả `STOCKTAKE_SKU_BUSY` trước. Phạm vi bảo vệ đúng ở `docs/19` mục 6.
+- Test mới: 14 Gradle (`Phase34IntegrationIT` 8, `Phase34ConcurrencyIT` 4, `Phase34RetryIT` 2) và 12 E2E (`Integration34` Order 87: 5; `Performance` +4; `Invariants` +3). `MinUnitTests` 483 -> 497. Kỳ vọng `Test-All.ps1`: 702 (676 + 14 + 12); Gradle 497; suite Unit 503; E2E 199.
+- Ngưỡng hiệu năng giữ nguyên: đọc/tạo < 3 giây, duyệt < 10 giây (đợt 360 và 2000 dòng). Số đo thật: CHƯA CÓ.
+- Đã chạy thật (sandbox): chỉ 9 truy vấn bất biến mới trên PostgreSQL 16 sau V1+V2+V3 (cú pháp và kết quả với dữ liệu mẫu). CHƯA chạy: biên dịch Kotlin, Gradle, mọi test Gradle, E2E, CI.
+- Tiêu chí đóng 3.4: toàn bộ PASS, 0 FAIL, 0 SKIP, mã thoát 0, hash V1/V2/V3 khớp, Invariants xanh, Cleanup sạch, CI xanh, chủ dự án xác nhận.
 
 ## Việc nhỏ tồn đọng
 - Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.

@@ -82,6 +82,7 @@ class ReversalKit(private val f: ApiFixture, val ib: InboundKit, val k: IssueKit
                 "VALUES ('STOCKTAKE', (SELECT id FROM locations WHERE code = 'MAIN'), clock_timestamp(), now(), ?, 'kiem ke dinh ky') RETURNING id",
             creator,
         )
+        LedgerInvariants.registerFixture(c, doc, "approvedStocktake: dựng bằng SQL, không có audit API")
         c.exec("INSERT INTO stocktake_lines(document_id, sku_id, lot_id) VALUES (?, ?, ?)", doc, s.id, lotId)
         val qty = c.scalarLong("SELECT coalesce(sum(quantity), 0) FROM stock_balances WHERE lot_id = ?", lotId)
         c.scalarLong("SELECT record_stocktake_count(?, ?, ?, ?, CAST(? AS uuid))", doc, lotId, counter, qty, UUID.randomUUID().toString())
@@ -96,6 +97,7 @@ class ReversalKit(private val f: ApiFixture, val ib: InboundKit, val k: IssueKit
                 "VALUES ('STOCKTAKE', (SELECT id FROM locations WHERE code = 'MAIN'), clock_timestamp(), now(), ?, 'kiem ke') RETURNING id",
             creator,
         )
+        LedgerInvariants.registerFixture(c, doc, "draftStocktake: dựng bằng SQL, không có audit API")
         c.exec("INSERT INTO stocktake_lines(document_id, sku_id, lot_id) VALUES (?, ?, ?)", doc, s.id, lotId)
         doc
     }

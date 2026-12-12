@@ -622,3 +622,23 @@ Phạm vi: duyệt và ghi sổ chênh lệch của đợt kiểm kê qua `post_
 - Không có API loại dòng hoặc duyệt từng phần: thiếu dòng thì hủy và tạo đợt mới.
 - Truy vấn `decision`/`approval` quét `audit_log` (chưa có index) như ghi nhận ở mục 24.
 - Phiếu kiểm kê POSTED không đảo được (D6/D7); sửa sai bằng đợt kiểm kê mới.
+
+## 26. Đợt 3.4.4: Integration & Acceptance (12/12/2026, ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU)
+Phạm vi: chỉ test tích hợp, bất biến, hiệu năng smoke, tài liệu (`docs/19_phase_3_4_acceptance.md`). Không đổi mã sản xuất, không V4, V1/V2/V3 không đổi, không endpoint hoặc trường response mới. CHƯA được đánh dấu COMPLETED.
+
+### Quyết định (B1-B7 đã duyệt)
+- B1 Cả Gradle IT và E2E. B2 Ngưỡng: đọc và tạo < 3 giây, duyệt < 10 giây, áp cho đợt 360 và 2000 dòng; không hạ ngưỡng. B3 Nạp thêm khoảng 1500 phiếu ISSUE qua API để lịch sử lô sâu. B4 Thêm 6 nhóm bất biến (9 kiểm tra Gradle, 3 ca E2E), không thêm ràng buộc DB. B5 Tài liệu ở `docs/19`, mục này, `docs/03`, `PROJECT_PROGRESS.md`. B6 Nếu test phát hiện lỗi mã đã nghiệm thu: dừng, báo nguyên nhân và đề xuất sửa trước khi đổi. B7 Không endpoint hoặc trường mới.
+
+### Đính chính phạm vi bảo vệ của DB
+Kế hoạch ghi "DB không chặn hai đợt DRAFT cùng SKU" là SAI. Trigger `trg_stocktake_line_guard` (V1 dòng ~294, V2 dòng ~89) trên `stocktake_lines` INSERT/UPDATE khóa `skus` (`FOR NO KEY UPDATE`) rồi ném SI005 nếu SKU đã nằm trong đợt DRAFT khác; backend kiểm trước dưới cùng khóa và trả 409 `STOCKTAKE_SKU_BUSY`, còn SI005 là chốt chặn cuối (→ `STOCKTAKE_CONFLICT`). DB không bảo vệ: xóa dòng, chuyển trạng thái, tồn lịch sử không âm (chỉ có `ck_balance_non_negative` cho tồn hiện tại; `checkHistory` ở backend là bắt buộc), idempotency chéo. Bất biến `no_sku_in_two_open_stocktakes` là kiểm tra phát hiện. `uq_documents_one_reversal` chặn ở DB việc có hơn một phiếu đảo DRAFT/POSTED cho cùng phiếu gốc.
+
+### Cơ chế
+- Phân biệt fixture SQL và dữ liệu API: bảng `test_sql_fixture_docs(document_id, why)` do helper Kotlin đăng ký; bất biến `stocktake_fixture_registry_is_consistent` chặn việc đăng ký phiếu có audit của API. E2E không có fixture SQL.
+- Đồng bộ tất định cho test đồng thời: giữ khóa DB thật và thăm dò `pg_stat_activity` tới khi request chờ khóa, rồi mới gửi request tiếp theo.
+- Hiệu năng: mỗi lần đo tạo/duyệt là nghiệp vụ thật (không replay, không phiếu POSTED); `perf-smoke.json` ghi số dòng, số biến động, số dòng điều chỉnh âm, warm-up, số lần đo, môi trường.
+
+### Số lượng test (kỳ vọng, chưa chạy)
+Gradle 497 (483 + 14: `Phase34IntegrationIT` 8, `Phase34ConcurrencyIT` 4, `Phase34RetryIT` 2); suite Unit 503; E2E 199 (187 + 12: `Integration34` 5, `Performance` +4, `Invariants` +3); Test-All 702 (676 + 14 + 12). `MinUnitTests` 483 → 497.
+
+### Giới hạn và bàn giao 3.5
+Xem `docs/19` mục 10 và 11: `v_daily_consumption` (chỉ ISSUE POSTED), `audit_log` chưa có index (cần V4 được duyệt nếu thêm API nhật ký), công thức đề xuất nhập chưa chốt, phản hồi duyệt 2000 dòng không phân trang.
