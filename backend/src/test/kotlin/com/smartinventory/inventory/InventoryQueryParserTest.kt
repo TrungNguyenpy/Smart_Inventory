@@ -98,6 +98,7 @@ class InventoryQueryParserTest {
         moves(from = "2026-12-01")
         moves(to = "2026-12-01")
         moves(skuId = "1", type = "RECEIPT,WASTE")
+        moves(skuId = "1", type = "STOCKTAKE,REVERSAL") // 3.4.1
     }
 
     @Test
@@ -105,7 +106,7 @@ class InventoryQueryParserTest {
         assertEquals(listOf("skuId"), fields { moves(skuId = "0") })
         assertEquals(listOf("lotId"), fields { moves(lotId = "x") })
         assertEquals(listOf("documentId"), fields { moves(documentId = "-2") })
-        assertEquals(listOf("type"), fields { moves(skuId = "1", type = "STOCKTAKE") })
+        assertEquals(listOf("type"), fields { moves(skuId = "1", type = "TRANSFER") })
         assertEquals(listOf("type"), fields { moves(skuId = "1", type = "SALE") })
         assertEquals(listOf("from"), fields { moves(from = "2026-12-11", to = "2026-12-10") })
         assertEquals(listOf("from", "to"), fields { moves(from = "a", to = "b") })

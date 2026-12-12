@@ -39,8 +39,8 @@ class DocumentListItem(
  * cùng dạng với các API khác, thay vì lỗi ép kiểu của Spring.
  */
 object DocumentListParser {
-    /** Loại phiếu có thể lọc. STOCKTAKE và REVERSAL được thêm khi triển khai 3.4. */
-    val TYPES: Set<String> = linkedSetOf("OPENING", "RECEIPT", "ISSUE", "WASTE")
+    /** Loại phiếu có thể lọc (dùng chung cho `/api/inventory/movements`). STOCKTAKE và REVERSAL thêm ở 3.4.1. */
+    val TYPES: Set<String> = linkedSetOf("OPENING", "RECEIPT", "ISSUE", "WASTE", "STOCKTAKE", "REVERSAL")
     val STATUSES: Set<String> = linkedSetOf("DRAFT", "POSTED", "REVERSED", "CANCELLED")
     const val DEFAULT_SIZE = 20
 

@@ -114,7 +114,7 @@ Register-Suite -Name 'Documents' -Kind 'Api' -Order 84 -Description 'Danh sach p
         $docs = [long](Get-DbScalar 'SELECT count(*) FROM documents')
         $cases = @(
             @('?size=101', 'size'), @('?size=0', 'size'), @('?page=-1', 'page'), @('?page=x', 'page'),
-            @('?type=SALE', 'type'), @('?type=STOCKTAKE', 'type'), @('?status=DONE', 'status'), @('?type=RECEIPT,,', 'type'),
+            @('?type=SALE', 'type'), @('?type=TRANSFER', 'type'), @('?status=DONE', 'status'), @('?type=RECEIPT,,', 'type'),
             @('?skuId=abc', 'skuId'), @('?skuId=0', 'skuId'), @('?lotId=-1', 'lotId'), @('?createdBy=1.5', 'createdBy'),
             @('?from=2026-13-40', 'from'), @('?to=hom-nay', 'to'), @('?from=2026-12-11&to=2026-12-10', 'from')
         )

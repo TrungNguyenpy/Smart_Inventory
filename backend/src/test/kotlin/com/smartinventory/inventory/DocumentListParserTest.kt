@@ -33,13 +33,15 @@ class DocumentListParserTest {
         assertEquals(listOf("RECEIPT", "ISSUE"), q.types)
         assertEquals(listOf("POSTED", "REVERSED"), q.statuses)
         assertEquals(listOf("WASTE", "OPENING"), parse(type = "WASTE,OPENING").types)
+        // 3.4.1: STOCKTAKE và REVERSAL được nhận
+        assertEquals(listOf("STOCKTAKE", "REVERSAL"), parse(type = "stocktake,REVERSAL").types)
     }
 
     @Test
     fun `unknown, empty and not-yet-supported values are rejected`() {
         assertEquals(listOf("type"), fields { parse(type = "SALE") })
-        assertEquals(listOf("type"), fields { parse(type = "STOCKTAKE") }) // mở rộng ở 3.4
-        assertEquals(listOf("type"), fields { parse(type = "REVERSAL") })
+        assertEquals(listOf("type"), fields { parse(type = "TRANSFER") }) // STOCKTAKE, REVERSAL đã hợp lệ từ 3.4.1
+        assertEquals(listOf("type"), fields { parse(type = "REVERSAL,SALE") })
         assertEquals(listOf("type"), fields { parse(type = "RECEIPT,,ISSUE") })
         assertEquals(listOf("type"), fields { parse(type = "") })
         assertEquals(listOf("status"), fields { parse(status = "DONE") })

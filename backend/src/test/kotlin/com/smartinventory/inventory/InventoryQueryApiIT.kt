@@ -267,7 +267,7 @@ class InventoryQueryApiIT {
             "/api/inventory/stock?q=" to "q", "/api/inventory/lots?status=FRESH" to "status", "/api/inventory/lots?skuId=abc" to "skuId",
             "/api/inventory/lots?from=2027-13-01" to "from", "/api/inventory/lots?from=2027-01-02&to=2027-01-01" to "from", "/api/inventory/lots?hasStock=no" to "hasStock",
             "/api/inventory/movements" to "filter", "/api/inventory/movements?type=ISSUE" to "filter", "/api/inventory/movements?skuId=0" to "skuId",
-            "/api/inventory/movements?lotId=x" to "lotId", "/api/inventory/movements?documentId=-1" to "documentId", "/api/inventory/movements?skuId=1&type=STOCKTAKE" to "type",
+            "/api/inventory/movements?lotId=x" to "lotId", "/api/inventory/movements?documentId=-1" to "documentId", "/api/inventory/movements?skuId=1&type=TRANSFER" to "type",
             "/api/inventory/movements?from=a" to "from", "/api/inventory/movements?skuId=1&size=0" to "size",
         )
         for ((p, field) in cases) {

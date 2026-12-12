@@ -180,7 +180,7 @@ class DocumentListApiIT {
         val before = ib.docs()
         val cases = mapOf(
             "?size=101" to "size", "?size=0" to "size", "?page=-1" to "page", "?page=x" to "page",
-            "?type=SALE" to "type", "?type=STOCKTAKE" to "type", "?status=DONE" to "status", "?type=RECEIPT,," to "type",
+            "?type=SALE" to "type", "?type=TRANSFER" to "type", "?status=DONE" to "status", "?type=RECEIPT,," to "type",
             "?skuId=abc" to "skuId", "?skuId=0" to "skuId", "?lotId=-1" to "lotId", "?createdBy=1.5" to "createdBy",
             "?from=2026-13-40" to "from", "?to=hom-nay" to "to", "?from=2026-12-11&to=2026-12-10" to "from",
         )

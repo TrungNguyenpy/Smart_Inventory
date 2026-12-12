@@ -1,5 +1,5 @@
 # Suite Invariants (3.3.4): bat bien toan cuc cua so cai tren TOAN BO database thu nghiem, chay SAU moi suite ghi kho
-# (Receipts, Issues, Wastes, Integration, Performance) va TRUOC LastOwner. Chi doc. Chi dung ky tu ASCII (PowerShell 5.1).
+# (Receipts, Issues, Wastes, Reversals, Integration, Performance) va TRUOC LastOwner. Chi doc. Chi dung ky tu ASCII (PowerShell 5.1).
 # Cung dieu kien voi backend/src/test/kotlin/.../inventory/LedgerInvariants.kt.
 Register-Suite -Name 'Invariants' -Kind 'Api' -Order 89 -Description 'Bat bien so cai toan cuc: ton = so cai, khong am (hien tai va lich su), audit, tieu thu' -Body {
     function Assert-ZeroRows {
@@ -40,6 +40,14 @@ Register-Suite -Name 'Invariants' -Kind 'Api' -Order 89 -Description 'Bat bien s
 
     Test-Case 'tieu thu theo ngay (v_daily_consumption) = tong xuat ISSUE da ghi, khong tinh huy' {
         Assert-ZeroRows "SELECT abs((SELECT coalesce(sum(qty), 0) FROM v_daily_consumption) - (SELECT coalesce(-sum(m.qty_delta), 0) FROM stock_movements m JOIN documents d ON d.id = m.document_id WHERE d.doc_type = 'ISSUE' AND d.status = 'POSTED'))" 'lech tieu thu'
+    } -NeedsDb
+
+    Test-Case 'dao phieu va huy DRAFT (3.4.1): chi phieu da ghi co bien dong; phieu dao = am phieu goc theo lo; REVERSED <=> co phieu dao POSTED; audit APPROVE/CANCEL dung mot' {
+        Assert-ZeroRows "SELECT count(*) FROM stock_movements m JOIN documents d ON d.id = m.document_id WHERE d.status NOT IN ('POSTED','REVERSED')" 'bien dong cua phieu chua ghi'
+        Assert-ZeroRows "SELECT count(*) FROM documents r WHERE r.doc_type = 'REVERSAL' AND r.status = 'POSTED' AND EXISTS (SELECT 1 FROM (SELECT lot_id, sum(qty_delta) q FROM stock_movements WHERE document_id = r.id GROUP BY lot_id) a FULL JOIN (SELECT lot_id, -sum(qty_delta) q FROM stock_movements WHERE document_id = r.reverses_document_id GROUP BY lot_id) b ON a.lot_id = b.lot_id WHERE a.q IS DISTINCT FROM b.q)" 'phieu dao lech phieu goc'
+        Assert-ZeroRows "SELECT count(*) FROM documents o WHERE (o.status = 'REVERSED') <> EXISTS (SELECT 1 FROM documents r WHERE r.reverses_document_id = o.id AND r.doc_type = 'REVERSAL' AND r.status = 'POSTED')" 'REVERSED khong khop phieu dao'
+        Assert-ZeroRows "SELECT count(*) FROM documents r WHERE r.doc_type = 'REVERSAL' AND r.status = 'POSTED' AND (SELECT count(*) FROM audit_log a WHERE a.action = 'APPROVE' AND a.entity_type = 'document' AND a.entity_id = r.id) <> 1" 'phieu dao khong co dung 1 APPROVE'
+        Assert-ZeroRows "SELECT count(*) FROM documents d WHERE d.status = 'CANCELLED' AND (SELECT count(*) FROM audit_log a WHERE a.action = 'CANCEL' AND a.entity_type = 'document' AND a.entity_id = d.id) <> 1" 'phieu huy khong co dung 1 CANCEL'
     } -NeedsDb
 
     Test-Case 'tong /api/inventory/stock (qua API, moi trang) = tong stock_balances' {

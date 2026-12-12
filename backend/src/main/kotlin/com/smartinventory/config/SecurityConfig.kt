@@ -49,6 +49,9 @@ class SecurityConfig {
                 it.requestMatchers("/api/suppliers", "/api/suppliers/**", "/api/skus", "/api/skus/**").hasAnyRole("OWNER", "MANAGER")
                 // Kho (3.3.1): tồn đầu kỳ chỉ OWNER và MANAGER (DB V2 cũng kiểm). Nhập kho và xem phiếu: mọi vai trò đã đăng nhập.
                 it.requestMatchers("/api/openings", "/api/openings/**").hasAnyRole("OWNER", "MANAGER")
+                // Đảo phiếu (3.4.1): lập và duyệt yêu cầu chỉ OWNER, MANAGER (DB V2 cũng kiểm khi duyệt). Hủy DRAFT
+                // (`/api/documents/{id}/cancel`) cho mọi vai trò đã đăng nhập; service kiểm người tạo hoặc MANAGER trở lên.
+                it.requestMatchers("/api/reversals", "/api/reversals/**").hasAnyRole("OWNER", "MANAGER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)

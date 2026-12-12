@@ -171,7 +171,7 @@ Register-Suite -Name 'Inventory' -Kind 'Api' -Order 85 -Description 'Tra cuu kho
             @('/api/inventory/stock?belowMin=1', 'belowMin'), @('/api/inventory/stock?supplierId=0', 'supplierId'), @('/api/inventory/stock?q=', 'q'),
             @('/api/inventory/lots?status=FRESH', 'status'), @('/api/inventory/lots?skuId=abc', 'skuId'), @('/api/inventory/lots?from=2027-13-01', 'from'),
             @('/api/inventory/lots?from=2027-01-02&to=2027-01-01', 'from'), @('/api/inventory/movements', 'filter'), @('/api/inventory/movements?type=ISSUE', 'filter'),
-            @('/api/inventory/movements?skuId=0', 'skuId'), @('/api/inventory/movements?skuId=1&type=STOCKTAKE', 'type'), @('/api/inventory/movements?from=a', 'from')
+            @('/api/inventory/movements?skuId=0', 'skuId'), @('/api/inventory/movements?skuId=1&type=TRANSFER', 'type'), @('/api/inventory/movements?from=a', 'from')
         )
         foreach ($c in $cases) {
             $r = Invoke-Api GET $c[0] -Token (Get-Actor 'STAFF').Token

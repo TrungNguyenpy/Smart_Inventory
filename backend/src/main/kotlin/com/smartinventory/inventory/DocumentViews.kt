@@ -42,6 +42,12 @@ class MovementView(
 
 class WarningView(val code: String, val skuId: Long, val lotCode: String, val expiryDate: String, val daysLeft: Long)
 
+/** Yêu cầu đảo đang chờ duyệt (DRAFT) hoặc phiếu đảo đã ghi sổ (POSTED) của một phiếu gốc (3.4.1). */
+class ReversalRef(val id: Long, val status: String)
+
+/** Quyết định cuối trên phiếu chờ duyệt (3.4.1): `APPROVE` (duyệt, lý do duyệt) hoặc `CANCEL` (hủy/từ chối, lý do hủy). Lấy từ `audit_log`. */
+class DecisionView(val action: String, val by: UserRef, val at: String, val reason: String?)
+
 class DocumentView(
     val id: Long,
     val type: String,
@@ -54,6 +60,10 @@ class DocumentView(
     val postedBy: UserRef?,
     val reason: String?,
     val reversesDocumentId: Long?,
+    /** Với phiếu gốc: yêu cầu đảo đang mở hoặc phiếu đảo đã ghi sổ; null nếu không có. */
+    val reversal: ReversalRef?,
+    /** Với phiếu đã duyệt (REVERSAL) hoặc đã hủy: ai quyết định, lúc nào, lý do. */
+    val decision: DecisionView?,
     val lines: List<LineView>,
     val movements: List<MovementView>,
     /** Suy ra từ dữ liệu đã lưu (không lưu riêng) nên gửi lại cùng request_id cho cùng kết quả. */
@@ -129,9 +139,21 @@ class DocumentReader(private val jdbc: JdbcClient) {
             emptyList()
         }
 
+        val reversal = jdbc.sql("SELECT id, status FROM documents WHERE reverses_document_id = :id AND status IN ('DRAFT','POSTED') ORDER BY id LIMIT 1")
+            .param("id", id).query { rs, _ -> ReversalRef(rs.getLong("id"), rs.getString("status")) }.optional().orElse(null)
+        val decision = jdbc.sql(
+            "SELECT a.action, a.actor_id, u.full_name, a.created_at, a.detail ->> 'reason' AS reason FROM audit_log a JOIN app_users u ON u.id = a.actor_id " +
+                "WHERE a.entity_type = 'document' AND a.entity_id = :id AND a.action IN ('APPROVE','CANCEL') ORDER BY a.id DESC LIMIT 1",
+        ).param("id", id).query { rs, _ ->
+            DecisionView(
+                rs.getString("action"), UserRef(rs.getLong("actor_id"), rs.getString("full_name")),
+                rs.getObject("created_at", OffsetDateTime::class.java).toString(), rs.getString("reason"),
+            )
+        }.optional().orElse(null)
+
         return DocumentView(
             head.id, head.type, head.status, head.locationCode, head.occurredAt.toString(), head.createdAt.toString(), head.createdBy,
-            head.postedAt?.toString(), head.postedBy, head.reason, head.reversesDocumentId, lines, movements, warnings,
+            head.postedAt?.toString(), head.postedBy, head.reason, head.reversesDocumentId, reversal, decision, lines, movements, warnings,
         )
     }
 

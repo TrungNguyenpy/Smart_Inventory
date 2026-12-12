@@ -432,3 +432,55 @@ Phạm vi (chủ dự án duyệt 11/12/2026): chỉ test và tài liệu; khôn
 
 ### Kết quả nghiệm thu
 `.\ops\Test-All.ps1` 565/565 PASS, 0 FAIL, 0 SKIP, mã thoát 0 (runId 20261211-223912-0a08; chủ dự án chạy trên Windows 10, 11/12/2026). Gradle 401 (392 + 9); Unit 407/407; `Integration` 5/5, `Performance` 3/3, `Invariants` 9/9; 539 test cũ vẫn PASS. Lần chạy đầu 1 test đỏ do lỗi của test (ISSUE chỉ định lô thiếu lý do FEFO), đã sửa, mã sản xuất không đổi. Smoke hiệu năng: mọi endpoint đọc tối đa 16 ms (ngưỡng 3000 ms), chi tiết `docs/15` mục 6. Giai đoạn 3.3 COMPLETED; baseline 565. Sau push, CI đỏ vì test chập chờn `InboundGuardsIT` (so khớp chuỗi `555` trong body, trùng ngẫu nhiên với UUID/timestamp); đã sửa bằng regex `"unitCost":555`, chỉ đổi test. Giới hạn chuyển sang 3.4 và 3.5: `docs/15` mục 7.
+
+## 23. Đợt 3.4.1: Reversal & Document Lifecycle (11/12/2026, ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU)
+Phạm vi: đảo phiếu (REVERSAL) theo quy trình yêu cầu → duyệt, hủy/từ chối phiếu DRAFT dùng chung, mở rộng bộ lọc loại phiếu. Không V4; V1/V2/V3 không đổi; hành vi 3.3 đã nghiệm thu không đổi. Kiểm kê (3.4.2, 3.4.3) chưa làm.
+
+### Quyết định áp dụng (D6, D7, D8 đã duyệt)
+- Đảo được OPENING, RECEIPT, ISSUE, WASTE ở trạng thái POSTED. Không đảo phiếu đảo, không đảo STOCKTAKE (sửa bằng đợt kiểm kê mới), mỗi phiếu đảo tối đa một lần; mỗi phiếu gốc chỉ một yêu cầu mở (DRAFT) — DB bảo đảm bằng `uq_documents_one_reversal`, backend kiểm trước để trả lỗi rõ.
+- Yêu cầu và duyệt: MANAGER trở lên. Người yêu cầu không tự duyệt (backend 403 + `post_document` SI002). Người tạo/ghi sổ phiếu gốc được duyệt (BA mục 2 chỉ cấm người yêu cầu).
+- Phiếu đảo ghi sổ tại thời điểm duyệt (`occurred_at = posted_at = now` do `post_document`); `occurred_at` của DRAFT chỉ là giá trị giữ chỗ (thời điểm yêu cầu), được thay khi ghi sổ.
+- Đảo ISSUE/WASTE trả về đúng các lô gốc, kể cả lô đã hết hạn. Đảo RECEIPT/OPENING kiểm tồn hiện tại đủ theo từng lô (vì biến động đảo xảy ra sau mọi biến động khác, kiểm lịch sử rút về kiểm hiện tại), kiểm cả lúc yêu cầu và lúc duyệt (sau khi khóa SKU); thiếu → 409 `INSUFFICIENT_STOCK` + `items`.
+- Mốc kiểm kê: có STOCKTAKE POSTED với `counted_at >= posted_at` của phiếu gốc trên SKU của phiếu gốc → 409 `STOCKTAKE_CONFLICT` + `stocktakeIds` (cùng điều kiện SI005 của `post_document`), kiểm ở cả hai bước.
+- Lý do bắt buộc (3–200 ký tự) cho yêu cầu, duyệt, hủy. Lý do yêu cầu lưu ở `documents.reason`; lý do duyệt/hủy lưu trong `audit_log.detail.reason` cùng transaction (role ứng dụng không có quyền UPDATE `reason`).
+- Hủy DRAFT dùng chung `POST /api/documents/{id}/cancel`: người tạo (kể cả khi vai trò hiện tại là STAFF) hoặc OWNER/MANAGER; từ chối yêu cầu đảo = hủy DRAFT bởi người có quyền. Không hủy phiếu đã ghi sổ (409 `STATE_CONFLICT`, hướng dẫn dùng đảo phiếu). Hủy lại phiếu đã CANCELLED: 200 + `Idempotent-Replayed: true`, không ghi audit lần hai.
+- Idempotency: yêu cầu và duyệt dùng `idempotency_keys` chung (backend INSERT khóa cho DRAFT, trỏ tới phiếu REVERSAL; `post_document` INSERT khóa của bước duyệt). Hash payload có trường `op` (`REVERSAL_REQUEST`/`REVERSAL_APPROVE`) nên hai bước không bao giờ trùng nhau; khác actor/nội dung/loại phiếu → 409 `IDEMPOTENCY_CONFLICT`. Hủy không cần `requestId` (thao tác tự idempotent theo trạng thái).
+
+### Khóa và transaction
+- Thứ tự khóa: khóa tư vấn `si-inv-req:<requestId>` → phiếu (REVERSAL nếu duyệt) `FOR UPDATE` → phiếu gốc `FOR UPDATE` → SKU của phiếu gốc tăng dần `FOR NO KEY UPDATE` → đọc lại actor (vai trò, `is_active`) → idempotency → kiểm nghiệp vụ → ghi. Cùng thứ tự với `post_document`; hủy chỉ khóa phiếu.
+- Toàn bộ trong một transaction; 40P01 thử lại cả transaction mới (`DeadlockRetry`, hết lượt → 503 `RETRY_LATER`); SI409 do tranh chấp `requestId` chạy lại một lần để trả replay. Audit hoặc ghi sổ lỗi → rollback toàn bộ (không DRAFT, không khóa, không biến động).
+- Audit: `REQUEST_REVERSAL` {reversesDocumentId, reversesType, reason, request_id}; `APPROVE` {type, reversesDocumentId, reason, request_id} (ngoài `POST` do `post_document` ghi); `CANCEL` {type, reason, byCreator, reversesDocumentId?}.
+
+### API (chính thức)
+| Phương thức | Đường dẫn | Quyền | Thành công |
+|---|---|---|---|
+| POST | `/api/reversals` `{requestId, documentId, reason}` | OWNER, MANAGER | 201 + `Location: /api/documents/{id}` (REVERSAL DRAFT); replay 200 + `Idempotent-Replayed` |
+| POST | `/api/reversals/{id}/approve` `{requestId, reason}` | OWNER, MANAGER, khác người yêu cầu | 200 (REVERSAL POSTED, phiếu gốc REVERSED); replay 200 + header |
+| POST | `/api/documents/{id}/cancel` `{reason}` | người tạo hoặc OWNER, MANAGER | 200 (CANCELLED); hủy lại 200 + header |
+| GET | `/api/documents?type=...`, `/api/inventory/movements?type=...` | như cũ | thêm `STOCKTAKE`, `REVERSAL` |
+
+`DocumentView` thêm (không đổi trường cũ): `reversal` {id, status} — phiếu đảo DRAFT/POSTED của phiếu gốc (null nếu không có); `decision` {action APPROVE|CANCEL, by, at, reason} — quyết định gần nhất từ audit (null nếu chưa có). `unitCost` vẫn ẩn với STAFF.
+
+### Mã lỗi
+| HTTP | code | Khi nào |
+|---|---|---|
+| 401 | UNAUTHENTICATED | không token; tài khoản bị khóa (kể cả khi đang chờ khóa) |
+| 403 | FORBIDDEN | STAFF gọi `/api/reversals/**` (tầng bảo mật) |
+| 403 | PERMISSION_DENIED | tự duyệt; mất quyền MANAGER khi chờ khóa; hủy phiếu không phải của mình khi là STAFF |
+| 404 | NOT_FOUND | duyệt id không phải REVERSAL hoặc không tồn tại; hủy id không tồn tại |
+| 409 | REVERSAL_NOT_ALLOWED | phiếu gốc không phải POSTED hoặc là REVERSAL/STOCKTAKE (`documentId`, `documentType`, `documentStatus`) |
+| 409 | REVERSAL_PENDING | đã có yêu cầu đảo DRAFT (`pendingReversalId`) |
+| 409 | STOCKTAKE_CONFLICT | có kiểm kê được duyệt sau phiếu gốc (`stocktakeIds`) |
+| 409 | INSUFFICIENT_STOCK | đảo nhập/tồn đầu khi lô không còn đủ (`items`) |
+| 409 | STATE_CONFLICT | duyệt phiếu đã POSTED/CANCELLED; hủy phiếu không phải DRAFT |
+| 409 | IDEMPOTENCY_CONFLICT | `requestId` đã dùng với nội dung/actor/thao tác khác |
+| 422 | VALIDATION_FAILED | thiếu/sai `requestId`, `documentId` (kể cả phiếu không tồn tại), `reason` |
+| 503 | RETRY_LATER | deadlock lặp lại hết lượt thử |
+
+### Bất biến bổ sung (`LedgerInvariants`, suite `Invariants`)
+Chỉ phiếu POSTED/REVERSED có biến động; phiếu đảo POSTED = âm phiếu gốc theo từng lô; REVERSED ⇔ có phiếu đảo POSTED; mỗi phiếu đảo POSTED đúng một audit `APPROVE`; mỗi phiếu CANCELLED đúng một audit `CANCEL`. Tiêu thụ ngày (`v_daily_consumption`) chỉ tính ISSUE POSTED nên phiếu xuất đã đảo và phiếu đảo tự động bị loại, đúng BA.
+
+### Giới hạn
+- Bộ lọc `skuId` của `GET /api/documents` dựa trên dòng phiếu nên không trả phiếu REVERSAL (không có dòng); tra theo `documentId` ở `movements` hoặc mở phiếu gốc (`reversal`).
+- `decision` đọc từ audit (không có cột trên `documents`); không lịch sử nhiều quyết định vì phiếu chỉ có một quyết định cuối.
+- Hủy DRAFT của OPENING/RECEIPT/ISSUE/WASTE: các API 3.3 ghi sổ ngay nên thực tế chỉ có DRAFT của REVERSAL và STOCKTAKE (3.4.2).
