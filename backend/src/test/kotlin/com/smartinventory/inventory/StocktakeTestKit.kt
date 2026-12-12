@@ -80,4 +80,11 @@ class StocktakeKit(private val f: ApiFixture, val ib: InboundKit, val k: IssueKi
             st.execute("UPDATE stock_balances SET quantity = 0 WHERE sku_id = $skuId AND lot_id IN (SELECT id FROM lots WHERE sku_id = $skuId AND lot_code LIKE 'BULK%')")
         }
     }
+
+    /** Duyệt và ghi sổ đợt kiểm kê (3.4.3). */
+    fun approve(token: String, id: Long, rid: UUID = UUID.randomUUID(), reason: String? = "da doi chieu thuc te"): HttpResponse<String> =
+        f.http.send("POST", "/api/stocktakes/$id/approve", json("requestId" to rid.toString(), "reason" to reason), token)
+
+    fun movementsOf(id: Long): Long = rv.movementsOf(id)
+    fun deltas(id: Long): List<Pair<Long, Long>> = rv.deltas(id)
 }

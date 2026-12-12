@@ -52,6 +52,21 @@ object LedgerInvariants {
         "stocktake_count_audit_has_history" to
             "SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_COUNT' AND NOT EXISTS (" +
             "SELECT 1 FROM stocktake_count_history h WHERE h.document_id = a.entity_id AND CAST(h.request_id AS text) = a.detail ->> 'request_id')",
+        // 3.4.3: duyệt kiểm kê. Phiếu dựng bằng SQL trực tiếp (fixture, không có audit STOCKTAKE_CREATE) chỉ chịu kiểm tra khớp sổ cái;
+        // phiếu đi qua API (có STOCKTAKE_CREATE) bắt buộc có đúng một audit APPROVE.
+        "stocktake_movements_match_adjustments" to
+            "SELECT count(*) FROM documents d WHERE d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED' AND EXISTS (" +
+            "SELECT 1 FROM (SELECT lot_id, qty_delta AS q, occurred_at AS t FROM stock_movements WHERE document_id = d.id) a " +
+            "FULL JOIN (SELECT lot_id, counted_qty - system_qty AS q, counted_at AS t FROM stocktake_lines WHERE document_id = d.id AND counted_qty <> system_qty) b " +
+            "ON a.lot_id = b.lot_id WHERE a.q IS DISTINCT FROM b.q OR a.t IS DISTINCT FROM b.t)",
+        "stocktake_api_posted_has_one_approve_audit" to
+            "SELECT count(*) FROM documents d WHERE d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED' AND " +
+            "EXISTS (SELECT 1 FROM audit_log c WHERE c.action = 'STOCKTAKE_CREATE' AND c.entity_type = 'document' AND c.entity_id = d.id) AND " +
+            "(SELECT count(*) FROM audit_log b WHERE b.action = 'APPROVE' AND b.entity_type = 'document' AND b.entity_id = d.id AND b.detail ->> 'type' = 'STOCKTAKE') <> 1",
+        "stocktake_approve_audit_belongs_to_posted_stocktake" to
+            "SELECT count(*) FROM audit_log a WHERE a.action = 'APPROVE' AND a.entity_type = 'document' AND a.detail ->> 'type' = 'STOCKTAKE' AND (" +
+            "NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = a.entity_id AND d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED') OR " +
+            "(SELECT count(*) FROM audit_log b WHERE b.action = 'APPROVE' AND b.entity_type = 'document' AND b.entity_id = a.entity_id AND b.detail ->> 'type' = 'STOCKTAKE') <> 1)",
     )
 
     /** Tên các kiểm tra có vi phạm kèm số vi phạm; rỗng nghĩa là toàn bộ bất biến đúng. */

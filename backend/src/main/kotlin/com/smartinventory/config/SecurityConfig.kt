@@ -54,6 +54,7 @@ class SecurityConfig {
                 it.requestMatchers("/api/reversals", "/api/reversals/**").hasAnyRole("OWNER", "MANAGER")
                 // Kiểm kê (3.4.2): tạo đợt chỉ OWNER, MANAGER; ghi số đếm và xem: mọi vai trò đã đăng nhập (service kiểm lại quyền sau khi chờ khóa).
                 it.requestMatchers(HttpMethod.POST, "/api/stocktakes").hasAnyRole("OWNER", "MANAGER")
+                it.requestMatchers(HttpMethod.POST, "/api/stocktakes/*/approve").hasAnyRole("OWNER", "MANAGER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)

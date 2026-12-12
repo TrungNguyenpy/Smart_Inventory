@@ -115,7 +115,71 @@ class StocktakeReader(private val jdbc: JdbcClient) {
         return StocktakeView(
             head.id, head.status, head.reason, head.locationCode, head.createdAt.toString(), head.createdBy, summary,
             PageResponse(lines, q.page, q.size, total), unlisted, unlistedTotal, StocktakeView.UNLISTED_LIMIT,
+            if (head.status == "POSTED") loadApproval(id)?.first else null,
         )
+    }
+
+    /** Kết quả duyệt của đợt POSTED, đọc từ dữ liệu đã ghi (không tính lại theo tồn hiện tại); null nếu không phải đợt POSTED. */
+    @Transactional(readOnly = true)
+    fun approval(id: Long): StocktakeApprovalView? {
+        val (info, adjustments) = loadApproval(id) ?: return null
+        return StocktakeApprovalView(id, "POSTED", info, adjustments)
+    }
+
+    private class RawAdj(val sku: StocktakeSkuRef, val lot: StocktakeLotRef, val system: Long, val counted: Long, val countedAt: String)
+
+    private fun loadApproval(id: Long): Pair<StocktakeApproval, List<StocktakeAdjustmentView>>? {
+        val posted = jdbc.sql(
+            "SELECT d.posted_at, d.posted_by, u.full_name FROM documents d LEFT JOIN app_users u ON u.id = d.posted_by " +
+                "WHERE d.id = :id AND d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED'",
+        ).param("id", id).query { rs, _ ->
+            Triple(rs.getObject("posted_at", OffsetDateTime::class.java).toString(), (rs.getObject("posted_by") as Long?)?.let { UserRef(it, rs.getString("full_name")) }, 0)
+        }.optional().orElse(null) ?: return null
+
+        var total = 0L
+        val adj = ArrayList<RawAdj>()
+        jdbc.sql(
+            "SELECT l.sku_id, s.code AS sku_code, s.name AS sku_name, s.base_unit, l.lot_id, lt.lot_code, lt.expiry_date, " +
+                "l.system_qty, l.counted_qty, l.counted_at FROM stocktake_lines l JOIN skus s ON s.id = l.sku_id JOIN lots lt ON lt.id = l.lot_id " +
+                "WHERE l.document_id = :doc ORDER BY s.code, lt.expiry_date NULLS LAST, l.lot_id",
+        ).param("doc", id).query { rs, _ ->
+            total++
+            val c = rs.getObject("counted_qty") as Long?
+            val sy = rs.getObject("system_qty") as Long?
+            if (c != null && sy != null && c != sy) {
+                adj.add(RawAdj(skuRef(rs), lotRef(rs), sy, c, rs.getObject("counted_at", OffsetDateTime::class.java).toString()))
+            }
+            0
+        }.list()
+
+        var reason: String? = null
+        val pre = HashMap<Long, Long>()
+        jdbc.sql(
+            "SELECT a.detail ->> 'reason' AS reason, CAST(e ->> 'lotId' AS bigint) AS lot_id, CAST(e ->> 'preQty' AS bigint) AS pre " +
+                "FROM audit_log a LEFT JOIN LATERAL jsonb_array_elements(coalesce(a.detail -> 'adjustments', CAST('[]' AS jsonb))) e ON true " +
+                "WHERE a.action = :action AND a.entity_type = 'document' AND a.entity_id = :doc AND a.detail ->> 'type' = 'STOCKTAKE' " +
+                "AND a.id = (SELECT min(x.id) FROM audit_log x WHERE x.action = :action AND x.entity_type = 'document' AND x.entity_id = :doc AND x.detail ->> 'type' = 'STOCKTAKE')",
+        ).param("action", DocumentAudit.APPROVE).param("doc", id).query { rs, _ ->
+            reason = rs.getString("reason")
+            val lot = rs.getObject("lot_id") as Long?
+            val p = rs.getObject("pre") as Long?
+            if (lot != null && p != null) pre[lot] = p
+            0
+        }.list()
+
+        val views = adj.map {
+            val p = pre[it.lot.id]
+            StocktakeAdjustmentView(it.sku, it.lot, it.system, it.counted, it.counted - it.system, it.countedAt, p, p?.let { v -> v - it.system })
+        }
+        val bySku = views.groupBy { it.sku.id }.values.map { g ->
+            val ups = g.filter { it.delta > 0 }
+            val downs = g.filter { it.delta < 0 }
+            StocktakeSkuTotals(g.first().sku, g.size.toLong(), ups.size.toLong(), downs.size.toLong(), ups.sumOf { it.delta }, downs.sumOf { -it.delta })
+        }.sortedBy { it.sku.code }
+        val summary = StocktakeApprovalSummary(
+            total, views.size.toLong(), total - views.size, views.count { it.delta > 0 }.toLong(), views.count { it.delta < 0 }.toLong(),
+        )
+        return Pair(StocktakeApproval(posted.first, posted.second, reason, summary, bySku), views)
     }
 
     /** Một lần đếm theo id lịch sử (bản chụp). */

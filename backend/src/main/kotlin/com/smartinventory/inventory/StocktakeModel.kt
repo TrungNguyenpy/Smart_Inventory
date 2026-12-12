@@ -26,6 +26,14 @@ class StocktakeCountRequest {
     var note: String? = null
 }
 
+/** `POST /api/stocktakes/{id}/approve`: duyệt và ghi sổ chênh lệch của đợt. `reason` bắt buộc (3-200 ký tự). */
+class StocktakeApproveRequest {
+    var requestId: String? = null
+    var reason: String? = null
+}
+
+class StocktakeApproveCommand(val requestId: UUID, val stocktakeId: Long, val reason: String)
+
 /** [skuIds] giữ thứ tự gửi lên (để báo lỗi theo chỉ số); [sortedSkuIds] là dạng chuẩn dùng cho khóa và hash. */
 class StocktakeCreateCommand(val requestId: UUID, val reason: String, val skuIds: List<Long>) {
     val sortedSkuIds: List<Long> = skuIds.sorted()
@@ -77,6 +85,14 @@ object StocktakeRequestParser {
         }
         if (v.isNotEmpty()) throw Problems.validation(v)
         return StocktakeCreateCommand(rid!!, reason!!, ids)
+    }
+
+    fun parseApprove(stocktakeId: Long, req: StocktakeApproveRequest): StocktakeApproveCommand {
+        val v = ArrayList<FieldViolation>()
+        val rid = IssueRequestParser.parseRequestId(req.requestId, v)
+        val reason = ReversalRequestParser.reason("reason", req.reason, v)
+        if (v.isNotEmpty()) throw Problems.validation(v)
+        return StocktakeApproveCommand(rid!!, stocktakeId, reason!!)
     }
 
     fun parseCount(stocktakeId: Long, req: StocktakeCountRequest): StocktakeCountCommand {
@@ -175,19 +191,60 @@ object StocktakeRules {
     }
 }
 
-/** `payload_hash` của yêu cầu tạo đợt (`v1:` + SHA-256 của JSON chuẩn hóa). Không gồm requestId; actor được so riêng. */
+/**
+ * `payload_hash` (`v1:` + SHA-256 của JSON chuẩn hóa). Không gồm requestId; actor được so riêng bởi [IdempotencyService.verify].
+ * Duyệt: `{v, op = STOCKTAKE_APPROVE, stocktakeId, reason}`, nên khác tạo đợt (op khác) và khác đợt hoặc lý do khác.
+ */
 object StocktakePayload {
     const val DOC_TYPE = "STOCKTAKE"
     const val OP_CREATE = "STOCKTAKE_CREATE"
+    const val OP_APPROVE = "STOCKTAKE_APPROVE"
 
     fun canonicalCreate(cmd: StocktakeCreateCommand): String =
         MiniJson.write(linkedMapOf("v" to 1, "op" to OP_CREATE, "reason" to cmd.reason, "skuIds" to cmd.sortedSkuIds))
 
-    fun hashCreate(cmd: StocktakeCreateCommand): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(canonicalCreate(cmd).toByteArray(Charsets.UTF_8))
+    fun canonicalApprove(cmd: StocktakeApproveCommand): String =
+        MiniJson.write(linkedMapOf("v" to 1, "op" to OP_APPROVE, "stocktakeId" to cmd.stocktakeId, "reason" to cmd.reason))
+
+    fun hashCreate(cmd: StocktakeCreateCommand): String = sha(canonicalCreate(cmd))
+
+    fun hashApprove(cmd: StocktakeApproveCommand): String = sha(canonicalApprove(cmd))
+
+    private fun sha(canonical: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
         val hex = StringBuilder(digest.size * 2)
         digest.forEach { hex.append(String.format("%02x", it.toInt() and 0xff)) }
         return "${PayloadCanonicalizer.VERSION}:$hex"
+    }
+}
+
+/** Một điều chỉnh sẽ ghi sổ cho một lô: `delta` = đếm - hệ thống (khác 0), tại `countedAt` (V2: `occurred_at` = `counted_at`). */
+class StocktakeAdjustment(val lotId: Long, val countedAt: java.time.Instant, val delta: Long)
+
+/** Điểm tồn lịch sử âm: tồn chạy `running` sau biến động (hoặc điều chỉnh) tại `at`. */
+class HistoryViolation(val lotId: Long, val at: java.time.Instant, val running: Long)
+
+/**
+ * Tồn lịch sử của một lô SAU KHI áp điều chỉnh kiểm kê tại `counted_at` (3.4.3).
+ *
+ * Thứ tự biến động là (`occurred_at`, `id`), cùng thứ tự với bất biến sổ cái và [HistoricalStock]. `post_document` INSERT biến động kiểm kê sau mọi biến động
+ * đã có nên id của nó lớn hơn tất cả: tại cùng `occurred_at`, điều chỉnh nằm SAU các biến động đã có (ở đây dùng id = Long.MAX_VALUE).
+ * Trả điểm chạy THẤP NHẤT nếu có điểm âm (kể cả điểm cuối = tồn hiện tại sau điều chỉnh), null nếu mọi điểm đều không âm.
+ * Điều chỉnh dương không bao giờ làm âm thêm, nhưng vẫn kiểm để bắt tồn lịch sử âm có sẵn do dữ liệu ngoài API (trả đúng điểm đó).
+ */
+object StocktakeHistory {
+    fun worstPoint(lotId: Long, moves: List<Movement>, adj: StocktakeAdjustment): HistoryViolation? {
+        val all = ArrayList<Movement>(moves.size + 1)
+        all.addAll(moves)
+        all.add(Movement(adj.countedAt, Long.MAX_VALUE, adj.delta))
+        all.sortWith(compareBy({ it.occurredAt }, { it.id }))
+        var running = 0L
+        var worst: HistoryViolation? = null
+        for (m in all) {
+            running += m.delta
+            if (running < 0 && (worst == null || running < worst.running)) worst = HistoryViolation(lotId, m.occurredAt, running)
+        }
+        return worst
     }
 }
 
@@ -195,6 +252,7 @@ object StocktakePayload {
 object StocktakeAudit {
     const val CREATE = "STOCKTAKE_CREATE"
     const val COUNT = "STOCKTAKE_COUNT"
+    // Duyệt dùng `DocumentAudit.APPROVE` (entity_type `document`, detail.type = STOCKTAKE) như đảo phiếu.
 }
 
 // ---------------------------------------------------------------- view
@@ -243,6 +301,8 @@ class StocktakeView(
     val unlistedLots: List<UnlistedLotView>,
     val unlistedTotal: Long,
     val unlistedLimit: Int,
+    /** Chỉ có khi đợt đã POSTED (3.4.3): thông tin duyệt và tóm tắt chênh lệch. Null khi DRAFT hoặc CANCELLED. */
+    val approval: StocktakeApproval? = null,
 ) {
     companion object {
         const val UNLISTED_LIMIT = 100
@@ -269,3 +329,45 @@ class StocktakeCountView(
     val source: String,
     val superseded: Boolean,
 )
+
+// ---------------------------------------------------------------- duyệt (3.4.3)
+
+/**
+ * Tóm tắt duyệt. KHÔNG có tổng số lượng chung: mỗi SKU có đơn vị gốc riêng nên số lượng chỉ cộng trong từng SKU ([StocktakeSkuTotals]);
+ * toàn đợt chỉ đếm SỐ DÒNG (`increasedLines`, `decreasedLines`).
+ */
+class StocktakeApprovalSummary(val lines: Long, val adjusted: Long, val unchanged: Long, val increasedLines: Long, val decreasedLines: Long)
+
+/** Tổng chênh lệch của MỘT SKU, tính bằng đơn vị gốc của chính SKU đó (`sku.baseUnit`). `decreaseBaseQty` là số dương. */
+class StocktakeSkuTotals(val sku: StocktakeSkuRef, val adjustedLines: Long, val increasedLines: Long, val decreasedLines: Long, val increaseBaseQty: Long, val decreaseBaseQty: Long)
+
+/**
+ * `reason` là lý do duyệt (từ audit `APPROVE`). Dữ liệu duyệt được ĐỌC LẠI từ trạng thái đã ghi (dòng kiểm kê, audit), không tính lại từ tồn hiện tại,
+ * nên phản hồi gửi lại (replay) giống hệt phản hồi lần duyệt đầu.
+ */
+class StocktakeApproval(
+    val postedAt: String,
+    val postedBy: UserRef?,
+    val reason: String?,
+    val summary: StocktakeApprovalSummary,
+    val bySku: List<StocktakeSkuTotals>,
+)
+
+/**
+ * Một điều chỉnh đã ghi sổ. `delta` = `countedQty - systemQty`, `occurredAt` = `counted_at` của dòng. `preQty` là tồn của lô NGAY TRƯỚC khi ghi sổ (đọc dưới khóa SKU,
+ * lưu vào audit `APPROVE` cùng transaction); `driftQty = preQty - systemQty` là biến động xảy ra giữa lúc đếm và lúc ghi sổ. Cả hai null nếu phiếu POSTED không có audit
+ * duyệt của API (dữ liệu dựng ngoài API).
+ */
+class StocktakeAdjustmentView(
+    val sku: StocktakeSkuRef,
+    val lot: StocktakeLotRef,
+    val systemQty: Long,
+    val countedQty: Long,
+    val delta: Long,
+    val occurredAt: String,
+    val preQty: Long?,
+    val driftQty: Long?,
+)
+
+/** Phản hồi `POST /api/stocktakes/{id}/approve` (và replay). */
+class StocktakeApprovalView(val id: Long, val status: String, val approval: StocktakeApproval, val adjustments: List<StocktakeAdjustmentView>)

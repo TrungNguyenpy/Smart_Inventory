@@ -54,6 +54,12 @@ Register-Suite -Name 'Invariants' -Kind 'Api' -Order 89 -Description 'Bat bien s
         Assert-ZeroRows "SELECT count(*) FROM audit_log a WHERE a.action = 'STOCKTAKE_COUNT' AND NOT EXISTS (SELECT 1 FROM stocktake_count_history h WHERE h.document_id = a.entity_id AND CAST(h.request_id AS text) = a.detail ->> 'request_id')" 'audit dem khong co lich su'
     } -NeedsDb
 
+    Test-Case 'duyet kiem ke (3.4.3): bien dong khop dieu chinh; phieu qua API co dung mot audit APPROVE; audit APPROVE thuoc phieu POSTED (fixture SQL khong co STOCKTAKE_CREATE nen chi chiu kiem tra khop so cai)' {
+        Assert-ZeroRows "SELECT count(*) FROM documents d WHERE d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED' AND EXISTS (SELECT 1 FROM (SELECT lot_id, qty_delta AS q, occurred_at AS t FROM stock_movements WHERE document_id = d.id) a FULL JOIN (SELECT lot_id, counted_qty - system_qty AS q, counted_at AS t FROM stocktake_lines WHERE document_id = d.id AND counted_qty <> system_qty) b ON a.lot_id = b.lot_id WHERE a.q IS DISTINCT FROM b.q OR a.t IS DISTINCT FROM b.t)" 'bien dong kiem ke != dieu chinh'
+        Assert-ZeroRows "SELECT count(*) FROM documents d WHERE d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED' AND EXISTS (SELECT 1 FROM audit_log c WHERE c.action = 'STOCKTAKE_CREATE' AND c.entity_type = 'document' AND c.entity_id = d.id) AND (SELECT count(*) FROM audit_log b WHERE b.action = 'APPROVE' AND b.entity_type = 'document' AND b.entity_id = d.id AND b.detail ->> 'type' = 'STOCKTAKE') <> 1" 'phieu qua API thieu/thua audit APPROVE'
+        Assert-ZeroRows "SELECT count(*) FROM audit_log a WHERE a.action = 'APPROVE' AND a.entity_type = 'document' AND a.detail ->> 'type' = 'STOCKTAKE' AND (NOT EXISTS (SELECT 1 FROM documents d WHERE d.id = a.entity_id AND d.doc_type = 'STOCKTAKE' AND d.status = 'POSTED') OR (SELECT count(*) FROM audit_log b WHERE b.action = 'APPROVE' AND b.entity_type = 'document' AND b.entity_id = a.entity_id AND b.detail ->> 'type' = 'STOCKTAKE') <> 1)" 'audit APPROVE khong thuoc phieu POSTED'
+    } -NeedsDb
+
     Test-Case 'tong /api/inventory/stock (qua API, moi trang) = tong stock_balances' {
         $tok = (Get-Actor 'MANAGER').Token
         $sum = [long]0

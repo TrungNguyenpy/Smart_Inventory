@@ -555,3 +555,70 @@ Mỗi audit `STOCKTAKE_COUNT` có dòng `stocktake_count_history` tương ứng 
 - `systemQty` là bản chụp lúc đếm, tồn có thể đổi sau đó (`currentQty` để so); 3.4.3 phải quyết định cách xử lý khi duyệt.
 - Bảng cũ `stocktake_unverifiable` (đợt DRAFT trước V2) không được API 3.4.2 xử lý.
 - Duyệt, ghi sổ, `unlistedLots` khi duyệt: 3.4.3.
+
+## 25. Đợt 3.4.3: Stocktake Approval & Posting (12/12/2026, CHỜ NGHIỆM THU)
+Phạm vi: duyệt và ghi sổ chênh lệch của đợt kiểm kê qua `post_document`. Không V4; V1/V2/V3 không đổi; hành vi 3.3, 3.4.1, 3.4.2 không đổi. Không có 3.4.4. Chưa COMPLETED.
+
+### Quyết định (A1-A7 đã duyệt 12/12/2026)
+- A1 Duyệt chỉ khi MỌI dòng đã đếm (`counted_qty` NULL không phải 0) và KHÔNG còn lô có tồn > 0 của SKU trong phạm vi mà chưa có dòng; kiểm dưới khóa SKU. Thiếu → 409 `STOCKTAKE_INCOMPLETE`. Muốn bỏ dòng thì hủy và tạo đợt mới (chưa có "loại dòng").
+- A2 Đợt không có chênh lệch vẫn duyệt được: POSTED, không biến động, vẫn đặt mốc kiểm kê và ghi audit.
+- A3 Người từng đếm (mọi dòng của `stocktake_count_history`, kể cả số đếm đã bị ghi đè) → 403 `PERMISSION_DENIED`. Người tạo duyệt được nếu đủ quyền và chưa từng đếm.
+- A4 Lý do duyệt bắt buộc (3-200 ký tự), lưu ở audit `APPROVE` cùng transaction.
+- A5 Không giới hạn tuổi số đếm. Bảo vệ bằng kiểm tra hồi tố và tồn lịch sử. `driftQty` cho người duyệt thấy phần tồn đã đổi giữa lúc đếm và lúc ghi sổ.
+- A6 Mã lỗi mới: `STOCKTAKE_INCOMPLETE`, `STOCKTAKE_RETROACTIVE`, `STOCKTAKE_HISTORY_NEGATIVE` (409). Lỗi SI005 còn lại từ DB giữ `STOCKTAKE_CONFLICT`.
+- A7 Điều chỉnh ghi theo V2: `qty_delta = counted_qty - system_qty`, `occurred_at = counted_at` của từng dòng, `posted_at` = lúc duyệt.
+
+### API (chính thức)
+| Phương thức | Đường dẫn | Quyền | Thành công |
+|---|---|---|---|
+| POST | `/api/stocktakes/{id}/approve` `{requestId, reason}` | OWNER, MANAGER (không phải người từng đếm) | 200 `StocktakeApprovalView`; gửi lại 200 + `Idempotent-Replayed: true` |
+| GET | `/api/stocktakes/{id}` | đăng nhập | khi POSTED có thêm `approval` |
+
+`StocktakeApprovalView`: `id`, `status` (POSTED), `approval`, `adjustments[]`.
+- `approval`: `postedAt`, `postedBy`, `reason` (lý do duyệt), `summary{lines, adjusted, unchanged, increasedLines, decreasedLines}`, `bySku[{sku, adjustedLines, increasedLines, decreasedLines, increaseBaseQty, decreaseBaseQty}]`. KHÔNG cộng số lượng của các SKU khác đơn vị: số lượng chỉ cộng trong từng SKU (đơn vị gốc của chính SKU), toàn đợt chỉ đếm số dòng.
+- `adjustments[]`: `sku`, `lot`, `systemQty`, `countedQty`, `delta`, `occurredAt` (= `counted_at`), `preQty`, `driftQty`.
+- `preQty` là tồn của lô NGAY TRƯỚC khi ghi sổ (đọc dưới khóa SKU); `driftQty = preQty - systemQty`. Cả hai được lưu trong audit `APPROVE.detail.adjustments[{lotId, preQty}]` cùng transaction và replay ĐỌC LẠI từ đó (cùng dòng kiểm kê và audit), không tính lại theo tồn hiện tại, nên phản hồi replay giống hệt lần đầu. Phiếu POSTED dựng ngoài API (fixture SQL) không có audit này thì `preQty`/`driftQty` = null.
+
+### Điều kiện duyệt (theo thứ tự, mọi thứ đọc SAU khi giữ khóa)
+1. Phiếu là STOCKTAKE (404) và đang DRAFT (409 `STATE_CONFLICT` nếu POSTED/CANCELLED; replay được xét trước bước này).
+2. Actor còn hoạt động (401) và có vai trò OWNER/MANAGER (403), đọc lại sau khi chờ khóa.
+3. Chưa từng đếm trong đợt (403).
+4. Không thuộc `stocktake_unverifiable` (409 `STOCKTAKE_CONFLICT`).
+5. Đủ dòng, không còn lô chưa có dòng (409 `STOCKTAKE_INCOMPLETE`; `extras`: `uncountedTotal`, `uncountedLines[]`, `unlistedTotal`, `unlistedLots[]`, tối đa 50 phần tử, `limit`).
+6. Hồi tố: cùng điều kiện SI005 của `post_document` (có biến động tạo sau `counted_at` mà `occurred_at <= counted_at`, hoặc đảo phiếu có `posted_at <= counted_at`, trên SKU của dòng) → 409 `STOCKTAKE_RETROACTIVE` (`total`, `lines[]`): đếm lại các dòng đó. DB vẫn là chốt chặn cuối.
+7. Tồn lịch sử: với mỗi lô có điều chỉnh, lấy mọi biến động của lô theo (`occurred_at`, `id`), chèn điều chỉnh tại `counted_at` với id lớn nhất (đúng thứ tự khi `post_document` INSERT vì id mới lớn hơn tất cả; cùng `occurred_at` thì điều chỉnh nằm sau), chạy tổng cộng dồn. Điểm nào < 0 (kể cả điểm cuối = tồn hiện tại sau điều chỉnh) → 409 `STOCKTAKE_HISTORY_NEGATIVE` (`total`, `items[{skuId, lotId, at, running}]` với điểm thấp nhất mỗi lô). DB không bắt lỗi này (chỉ chặn tồn hiện tại âm), nên đây là kiểm tra bắt buộc ở backend. Đếm lại dời `counted_at` về hiện tại nên hết lỗi.
+8. `post_document` rồi audit `APPROVE`.
+
+### Khóa, transaction, idempotency
+- Thứ tự khóa: khóa tư vấn `si-inv-req:<rid>` → phiếu `FOR UPDATE` → SKU của đợt tăng dần `FOR NO KEY UPDATE` → đọc lại actor → idempotency → điều kiện 1-7 → `post_document` → audit. Cùng thứ tự `post_document`; đếm (phiếu `FOR SHARE` → SKU) và duyệt tuần tự hóa nhau; sau duyệt, đếm mới nhận 409.
+- Hash payload: `v1:` + SHA-256 của `{"v":1,"op":"STOCKTAKE_APPROVE","stocktakeId":<id>,"reason":"..."}`. Khóa nằm ở `idempotency_keys` qua `post_document`; actor được so riêng (`IdempotencyService.verify`) như mọi nghiệp vụ khác. Idempotency chéo hai chiều với số đếm và các thao tác khác giữ nguyên (3.4.2).
+- Một transaction duy nhất; 40P01 thử lại; audit hoặc ghi sổ lỗi → rollback toàn bộ (không biến động, không khóa idempotency, phiếu vẫn DRAFT).
+- Audit `APPROVE` (entity `document`): `{type: STOCKTAKE, reason, request_id, adjustedLines, adjustments[{lotId, preQty}]}`; `POST` do `post_document` ghi. Mỗi đợt duyệt qua API có đúng một `APPROVE`; replay không ghi thêm.
+
+### Mã lỗi
+| HTTP | code | Khi nào |
+|---|---|---|
+| 401 | UNAUTHENTICATED | không token; tài khoản bị khóa (kể cả khi chờ khóa) |
+| 403 | FORBIDDEN / PERMISSION_DENIED | STAFF (tầng bảo mật) / người từng đếm; mất quyền khi chờ khóa |
+| 404 | NOT_FOUND | id không phải phiếu kiểm kê |
+| 409 | STATE_CONFLICT | không còn DRAFT |
+| 409 | STOCKTAKE_INCOMPLETE | còn dòng chưa đếm hoặc lô chưa có dòng |
+| 409 | STOCKTAKE_RETROACTIVE | biến động hồi tố sau lúc đếm |
+| 409 | STOCKTAKE_HISTORY_NEGATIVE | điều chỉnh làm tồn lịch sử âm |
+| 409 | STOCKTAKE_CONFLICT | đợt cũ không xác minh được người đếm; SI005 khác từ DB |
+| 409 | IDEMPOTENCY_CONFLICT | `requestId` dùng cho nội dung/actor/thao tác khác |
+| 422 | VALIDATION_FAILED | `requestId`, `reason` |
+| 503 | RETRY_LATER | deadlock hết lượt thử |
+
+### Bất biến bổ sung (`LedgerInvariants`, suite `Invariants`)
+- `stocktake_movements_match_adjustments`: biến động của phiếu STOCKTAKE POSTED = `counted - system` đúng từng lô với `occurred_at = counted_at` (áp cho cả fixture SQL vì chúng dựng bằng `post_document`).
+- `stocktake_api_posted_has_one_approve_audit`: phiếu POSTED có audit `STOCKTAKE_CREATE` (đi qua API) có đúng một audit `APPROVE`. Fixture SQL (không có `STOCKTAKE_CREATE`) bị loại khỏi kiểm tra này một cách tường minh, nên kiểm tra audit của API không bị làm yếu.
+- `stocktake_approve_audit_belongs_to_posted_stocktake`: mỗi audit `APPROVE` kiểu STOCKTAKE thuộc một phiếu STOCKTAKE POSTED và phiếu đó chỉ có một audit như vậy.
+- Bất biến cũ `historical_stock_never_negative` bảo đảm tồn lịch sử không âm sau mọi lần duyệt.
+
+### Giới hạn
+- Phản hồi duyệt trả toàn bộ `adjustments` (tối đa 2000 dòng); chưa phân trang.
+- Chưa đo hiệu năng duyệt đợt 2000 dòng; không có test quy mô đó.
+- Không có API loại dòng hoặc duyệt từng phần: thiếu dòng thì hủy và tạo đợt mới.
+- Truy vấn `decision`/`approval` quét `audit_log` (chưa có index) như ghi nhận ở mục 24.
+- Phiếu kiểm kê POSTED không đảo được (D6/D7); sửa sai bằng đợt kiểm kê mới.

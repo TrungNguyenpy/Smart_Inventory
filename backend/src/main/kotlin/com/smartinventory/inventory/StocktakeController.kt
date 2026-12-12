@@ -51,6 +51,14 @@ class StocktakeController(private val service: StocktakeService, private val rea
         return ResponseEntity.status(HttpStatus.CREATED).body(o.count)
     }
 
+    /** Duyệt và ghi sổ chênh lệch (OWNER, MANAGER; người từng đếm bị 403). 200 cả lần đầu lẫn gửi lại; gửi lại có `Idempotent-Replayed: true`. */
+    @PostMapping("/{id}/approve")
+    fun approve(@PathVariable id: Long, @RequestBody body: StocktakeApproveRequest, authentication: Authentication): ResponseEntity<StocktakeApprovalView> {
+        val o = service.approve(authentication.principal as AuthenticatedUser, id, body)
+        if (o.replayed) return ResponseEntity.ok().header("Idempotent-Replayed", "true").body(o.view)
+        return ResponseEntity.ok(o.view)
+    }
+
     @GetMapping("/{id}/counts")
     fun history(
         @PathVariable id: Long,
