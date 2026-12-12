@@ -29,7 +29,8 @@ Register-Suite -Name 'Unit' -Kind 'Static' -Order 20 -Description 'Toan bo test 
         'com.smartinventory.inventory.ReversalRequestParserTest', 'com.smartinventory.inventory.ReversalApiIT', 'com.smartinventory.inventory.ReversalLifecycleIT',
         'com.smartinventory.inventory.StocktakeRequestParserTest', 'com.smartinventory.inventory.StocktakeApiIT', 'com.smartinventory.inventory.StocktakeConcurrencyIT',
         'com.smartinventory.inventory.StocktakeApprovalParserTest', 'com.smartinventory.inventory.StocktakeApprovalIT', 'com.smartinventory.inventory.StocktakeApprovalConcurrencyIT',
-        'com.smartinventory.inventory.Phase34IntegrationIT', 'com.smartinventory.inventory.Phase34ConcurrencyIT', 'com.smartinventory.inventory.Phase34RetryIT'
+        'com.smartinventory.inventory.Phase34IntegrationIT', 'com.smartinventory.inventory.Phase34ConcurrencyIT', 'com.smartinventory.inventory.Phase34RetryIT',
+        'com.smartinventory.inventory.AlertQueryParserTest', 'com.smartinventory.inventory.AlertApiIT'
     )
     Test-Case 'dau build hop le: khop ma nguon, jar va ket qua test (khong dung du lieu cu)' {
         $v = Test-BuildStamp

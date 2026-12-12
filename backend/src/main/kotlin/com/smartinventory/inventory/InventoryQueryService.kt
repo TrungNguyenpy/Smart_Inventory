@@ -146,8 +146,9 @@ class InventoryQueryService(private val jdbc: JdbcClient, private val clock: Clo
         return Pair(if (w.isEmpty()) "" else " WHERE " + w.joinToString(" AND "), p)
     }
 
-    private companion object {
+    internal companion object {
         /**
+         * Dùng chung với `AlertService` (3.5.1) để tồn khả dụng và `belowMin` có đúng một định nghĩa.
          * Gộp số dư theo SKU một lần (không N+1). Ba tập theo hạn của lô, tất cả theo cùng `:today`:
          * hết hạn `expiry < today`; cận hạn `today <= expiry <= today + expiry_warn_days`; hai tập rời nhau nên không tính trùng.
          */

@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 11/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal đang thực hiện: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 chưa bắt đầu)
+Cập nhật: 12/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 đang thực hiện: 3.5.1 Inventory Alerts COMPLETED, baseline Test-All 719; 3.5.2 chưa bắt đầu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -67,8 +67,8 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | 3.1 | Khung dự án, cấu hình, Flyway, role DB | COMPLETED (chủ dự án nghiệm thu 07/12/2026; build + 53 test qua trên Windows; commit `03b3b2c`) |
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: COMPLETED toàn bộ (chủ dự án nghiệm thu 11/12/2026; baseline mới Test-All 539 test), kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 539/539 PASS); 3.3.4 Integration & Acceptance: COMPLETED (chủ dự án nghiệm thu 11/12/2026; Test-All 565/565 PASS). GIAI ĐOẠN 3.3 COMPLETED (chủ dự án xác nhận 11/12/2026); baseline mới 565 test |
-| 3.4 | Kiểm kê, đảo phiếu | Quyết định D1-D8 đã duyệt 11/12/2026. 3.4.1 Reversal & Document Lifecycle: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 601/601 PASS). 3.4.2 Stocktake Foundation & Counting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 642/642 PASS). 3.4.3 Stocktake Approval & Posting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 676/676 PASS, runId 20261212-203554-d8b3). 3.4.4: chưa bắt đầu |
-| 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Chưa bắt đầu |
+| 3.4 | Kiểm kê, đảo phiếu | Quyết định D1-D8 đã duyệt 11/12/2026. 3.4.1 Reversal & Document Lifecycle: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 601/601 PASS). 3.4.2 Stocktake Foundation & Counting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 642/642 PASS). 3.4.3 Stocktake Approval & Posting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 676/676 PASS, runId 20261212-203554-d8b3). 3.4.4 Integration & Acceptance: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 702/702 PASS, runId 20261212-215341-b95b; commit `853f1ab`). GIAI ĐOẠN 3.4 COMPLETED |
+| 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Kế hoạch và QĐ1-QĐ10 được duyệt 12/12/2026 (`docs/04` mục 27). 3.5.1 Inventory Alerts: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 719/719 PASS, runId 20261212-232137-0731). 3.5.2-3.5.5: chưa bắt đầu |
 
 ### Đã kiểm thử và chưa kiểm thử (giai đoạn 03)
 Kết quả thực tế do chủ dự án chạy trên Windows 10, JDK Temurin 21.0.12, Docker 29.9.2, PostgreSQL 16 (07/12/2026):
@@ -212,3 +212,8 @@ Chi tiết ở `docs/02_database_design.md`, mục "Giới hạn" và "Chưa ki�
 
 ## Bàn giao
 Giai đoạn 03 tiếp tục trong đoạn chat riêng. Đọc theo thứ tự: file này, `docs/04_backend_technical_decisions.md`, `docs/03_backend_handover.md`, `docs/02_database_design.md`, `docs/01_business_analysis.md`, `V1__init.sql`, `V2__fix_approval_rules.sql`. Không đánh dấu COMPLETED khi chưa được chủ dự án xác nhận kết quả kiểm thử.
+
+### Đợt 3.5.1 (12/12/2026): COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 719/719 PASS, runId 20261212-232137-0731)
+- Mới: `GET /api/alerts` (`OUT_OF_STOCK`, `LOW_STOCK`, `EXPIRED`, `NEAR_EXPIRY`). Quyết định ở `docs/04` mục 27; hướng dẫn, phần đã/chưa chạy ở `docs/20_batch_3_5_1_integration_guide.md`.
+- Test thêm: 12 Gradle, 5 E2E; `MinUnitTests` 497 -> 509; `Test-All.ps1` 719/719 PASS (702 + 17), 0 FAIL, 0 SKIP, mã thoát 0. Gradle 509, suite Unit 515, E2E 204. Trong lúc nghiệm thu đã sửa lỗi 500 của `/api/alerts` (patch 1, `docs/20` mục 5). Baseline mới: 719.
+- Không có V4; V1/V2/V3 không đổi.

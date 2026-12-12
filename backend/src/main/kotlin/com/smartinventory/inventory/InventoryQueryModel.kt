@@ -157,7 +157,8 @@ object InventoryQueryParser {
         )
     }
 
-    private object P {
+    /** `internal`: dùng chung với `AlertQueryParser` (3.5.1). */
+    internal object P {
         fun text(field: String, raw: String?, v: MutableList<FieldViolation>): String? {
             if (raw == null) return null
             val t = raw.trim()

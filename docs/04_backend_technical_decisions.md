@@ -645,3 +645,39 @@ Gradle 497 (483 + 14: `Phase34IntegrationIT` 8, `Phase34ConcurrencyIT` 4, `Phase
 
 ### Giới hạn và bàn giao 3.5
 Xem `docs/19` mục 10 và 11: `v_daily_consumption` (chỉ ISSUE POSTED), `audit_log` chưa có index (cần V4 được duyệt nếu thêm API nhật ký), công thức đề xuất nhập chưa chốt, phản hồi duyệt 2000 dòng không phân trang.
+
+## 27. Giai đoạn 3.5: Inventory Intelligence; đợt 3.5.1 Inventory Alerts (12/12/2026, COMPLETED, Test-All 719/719 PASS)
+
+### 27.1 Quyết định giai đoạn đã được chủ dự án duyệt (12/12/2026)
+| Mã | Quyết định |
+|---|---|
+| QĐ1 | Import CSV danh mục và tồn đầu đúng BA; không làm Export CSV. |
+| QĐ2 | V4 thêm `request_id`, `payload_hash` cho `expected_orders`. Chỉ làm ở 3.5.3, sau khi SQL cụ thể được trình và duyệt; kiểm migration trên DB mới và DB nâng cấp. Idempotency nhất quán HAI CHIỀU với nghiệp vụ hiện có, cùng khóa `requestId`, không chỉ dựa vào UNIQUE. |
+| QĐ3 | `lines[].expectedOrderId` tùy chọn ở API nhập. Không gửi thì giữ nguyên hành vi, payload hash và replay. Kiểm preview, posting, đảo, đồng thời, rollback. |
+| QĐ4 | Đóng đơn thủ công, nhận dư được, đơn quá ngày vẫn tính vào O. Đảo phiếu nhập của đơn đã CLOSED: `post_document` giảm `received_qty`, đơn vẫn CLOSED và không vào O; còn chờ hàng thì tạo đơn mới. |
+| QĐ5 | `availableQty`, `belowMin` giữ nguyên contract. U (FEFO + mức tiêu thụ) là đại lượng riêng cho gợi ý nhập. Phân biệt lịch sử tồn thực tế (sổ cái) và lịch sử tiêu thụ đã hiệu chỉnh. |
+| QĐ6 | Làm tròn theo quy cách và MOQ; QRaw = 0 thì Q = 0. |
+| QĐ7 | Cảnh báo `OUT_OF_STOCK`, `LOW_STOCK`, `NEAR_EXPIRY`, `EXPIRED`; `EXPIRY_RISK`, `REORDER` ở 3.5.2; không báo thiếu hàng trùng. |
+| QĐ8 | SKU vô hiệu còn tồn: vẫn cảnh báo hạn, không cảnh báo thiếu hàng, không gợi ý nhập. |
+| QĐ9, QĐ10 | Phân quyền và công thức tỷ lệ thiếu hụt theo đề xuất trong kế hoạch 3.5. |
+
+**Còn mở, phải chốt trước 3.5.2:** BA 4.1 nói C "bỏ phiếu đã đảo" nhưng BA 4.2 không nói khi dựng tồn theo ngày (để loại ngày không có tồn) có bỏ cặp phiếu gốc + phiếu đảo hay không. Chưa đổi nghiệp vụ; sẽ trình phương án và ví dụ số.
+
+### 27.2 API 3.5.1: `GET /api/alerts` (mọi vai trò, chỉ đọc)
+- Tham số (đều tùy chọn): `type` (một hay nhiều, cách nhau dấu phẩy, không phân biệt hoa thường), `skuId`, `category` (không phân biệt hoa thường), `page` (0), `size` (20, 1-100). `skuId` không tồn tại: trang rỗng.
+- Phản hồi `PageResponse<AlertItem>`: `items`, `page`, `size`, `totalItems`, `totalPages`.
+- `AlertItem`: `type`, `sku{id, code, name, baseUnit, active}`, `availableQty`, `minStock`, `lot{id, code}|null`, `qty|null`, `expiryDate|null`, `daysLeft|null`. Số lượng theo đơn vị gốc. Không có `unitCost`.
+- Lỗi: 401 `UNAUTHENTICATED`; 422 `VALIDATION_FAILED` (`errors[]` theo từng trường). Không có mã lỗi mới.
+- Thứ tự: `OUT_OF_STOCK`, `EXPIRED`, `LOW_STOCK`, `NEAR_EXPIRY`; rồi hạn dùng, mã SKU, id SKU, id lô.
+
+| Loại | Điều kiện |
+|---|---|
+| `OUT_OF_STOCK` | SKU hoạt động, `availableQty = 0`, và (`minStock > 0` hoặc có biến động của phiếu OPENING/RECEIPT còn POSTED) |
+| `LOW_STOCK` | SKU hoạt động, `belowMin`, `availableQty > 0` |
+| `EXPIRED` | lô còn tồn, `expiry < hôm nay` (kể cả SKU vô hiệu) |
+| `NEAR_EXPIRY` | lô còn tồn, `hôm nay <= expiry <= hôm nay + expiry_warn_days` (kể cả SKU vô hiệu) |
+
+- "Đã từng nhập" là diễn giải của đợt này: phiếu nhập đã bị đảo không tính. SKU chỉ còn hàng hết hạn có cả `OUT_OF_STOCK` (hoặc `LOW_STOCK`) và `EXPIRED`: hai vấn đề khác nhau (cần nhập / cần hủy).
+- Cảnh báo tính tại thời điểm gọi, không lưu bảng, không "đã đọc". Đúng 2 truy vấn (COUNT, trang), cùng một `today` (Asia/Ho_Chi_Minh).
+- Dùng lại `InventoryQueryService.STOCK_CTE` (đổi `private` thành `internal`, SQL không đổi) để `availableQty`, `belowMin` không thể lệch với `/api/inventory/stock`.
+- Không đổi `SecurityConfig` (`anyRequest().authenticated()`), không migration.
