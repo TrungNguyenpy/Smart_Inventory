@@ -1,6 +1,8 @@
 package com.smartinventory.inventory
 
 import com.smartinventory.common.PageResponse
+import com.smartinventory.security.AuthenticatedUser
+import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -18,5 +20,9 @@ class AlertController(private val service: AlertService) {
         @RequestParam(required = false) category: String?,
         @RequestParam(required = false) page: String?,
         @RequestParam(required = false) size: String?,
-    ): PageResponse<AlertItem> = service.list(AlertQueryParser.parse(type, skuId, category, page, size))
+        authentication: Authentication,
+    ): PageResponse<AlertItem> {
+        val viewer = (authentication.principal as AuthenticatedUser).role
+        return service.list(AlertQueryParser.parse(type, skuId, category, page, size), viewer)
+    }
 }

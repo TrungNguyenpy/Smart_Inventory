@@ -95,7 +95,7 @@ Register-Suite -Name 'Alerts' -Kind 'Api' -Order 85 -Description 'Canh bao ton k
         Add-ALot $s 100 'A' 2
         Assert-Equal 1 (Get-Alerts ('category=' + $cat + '&type=low_stock')).Body.totalItems 'type=LOW_STOCK'
         Assert-Equal 1 (Get-Alerts ('skuId=' + $s.Id + '&type=NEAR_EXPIRY,EXPIRED')).Body.totalItems 'type nhieu gia tri'
-        foreach ($c in @(@('type=REORDER', 'type'), @('skuId=0', 'skuId'), @('size=101', 'size'), @('page=-1', 'page'), @('category=', 'category'))) {
+        foreach ($c in @(@('type=NEAR', 'type'), @('skuId=0', 'skuId'), @('size=101', 'size'), @('page=-1', 'page'), @('category=', 'category'))) {
             $r = Invoke-Api GET ('/api/alerts?' + $c[0]) -Token (Get-Actor 'STAFF').Token
             Assert-Problem $r 422 'VALIDATION_FAILED' $c[0]
             Assert-FieldError $r $c[1]

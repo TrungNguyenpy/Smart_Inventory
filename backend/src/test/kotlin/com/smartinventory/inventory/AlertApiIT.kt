@@ -211,7 +211,7 @@ class AlertApiIT {
         val paged = (0..4).flatMap { pageOf(cat, it) }
         assertEquals(all, paged)
         assertEquals(0L, total("skuId=999999999"))
-        for ((query, field) in listOf("type=REORDER" to "type", "skuId=x" to "skuId", "size=0" to "size", "page=-1" to "page", "category=" to "category")) {
+        for ((query, field) in listOf("type=NEAR" to "type", "skuId=x" to "skuId", "size=0" to "size", "page=-1" to "page", "category=" to "category")) {
             val r = get("STAFF", "/api/alerts?$query")
             assertEquals(422, r.statusCode(), query)
             assertTrue(r.body().contains("VALIDATION_FAILED") && r.body().contains("\"$field\""), r.body())

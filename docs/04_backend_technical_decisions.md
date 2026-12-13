@@ -661,7 +661,7 @@ Xem `docs/19` mục 10 và 11: `v_daily_consumption` (chỉ ISSUE POSTED), `audi
 | QĐ8 | SKU vô hiệu còn tồn: vẫn cảnh báo hạn, không cảnh báo thiếu hàng, không gợi ý nhập. |
 | QĐ9, QĐ10 | Phân quyền và công thức tỷ lệ thiếu hụt theo đề xuất trong kế hoạch 3.5. |
 
-**Còn mở, phải chốt trước 3.5.2:** BA 4.1 nói C "bỏ phiếu đã đảo" nhưng BA 4.2 không nói khi dựng tồn theo ngày (để loại ngày không có tồn) có bỏ cặp phiếu gốc + phiếu đảo hay không. Chưa đổi nghiệp vụ; sẽ trình phương án và ví dụ số.
+**Đã chốt (phương án B, 12/12/2026):** khi dựng tồn theo ngày cũng bỏ cả cặp phiếu gốc đã đảo và phiếu đảo. Chi tiết ở mục 28.1.
 
 ### 27.2 API 3.5.1: `GET /api/alerts` (mọi vai trò, chỉ đọc)
 - Tham số (đều tùy chọn): `type` (một hay nhiều, cách nhau dấu phẩy, không phân biệt hoa thường), `skuId`, `category` (không phân biệt hoa thường), `page` (0), `size` (20, 1-100). `skuId` không tồn tại: trang rỗng.
@@ -681,3 +681,66 @@ Xem `docs/19` mục 10 và 11: `v_daily_consumption` (chỉ ISSUE POSTED), `audi
 - Cảnh báo tính tại thời điểm gọi, không lưu bảng, không "đã đọc". Đúng 2 truy vấn (COUNT, trang), cùng một `today` (Asia/Ho_Chi_Minh).
 - Dùng lại `InventoryQueryService.STOCK_CTE` (đổi `private` thành `internal`, SQL không đổi) để `availableQty`, `belowMin` không thể lệch với `/api/inventory/stock`.
 - Không đổi `SecurityConfig` (`anyRequest().authenticated()`), không migration.
+
+## 28. Đợt 3.5.2: Replenishment Suggestions (13/12/2026, COMPLETED, Test-All 756/756 PASS)
+
+Chủ dự án nghiệm thu 13/12/2026 (756/756 PASS, 0 FAIL, 0 SKIP, runId 20261213-103840-35ee). **Baseline mới: 756** (Gradle 541, suite Unit 547, E2E 209).
+
+### 28.1 Quyết định: lịch sử đã hiệu chỉnh (phương án B)
+- **Giả định nghiệp vụ:** `REVERSAL` được xem là **sửa sai dữ liệu** khi tính nhu cầu tiêu thụ. Đây **không phải** cơ chế trả hàng nhà cung cấp; nếu sau này cần trả hàng thì phải là loại nghiệp vụ riêng.
+- Bỏ cả phiếu gốc (trạng thái `REVERSED`) và phiếu `REVERSAL`, ở **mọi mốc thời gian**, nên cặp nằm hai phía cửa sổ W không để lại dấu trong tồn đầu kỳ.
+- C và D dùng cùng một lịch sử đó.
+- Chỉ áp dụng cho engine gợi ý nhập. Sổ cái, `stock_balances`, `availableQty`, Inventory Queries và cảnh báo tồn thấp không đổi.
+- Tồn dựng lại của một lô bị âm: coi là 0 tại thời điểm đánh giá; tổng chạy giữ nguyên. Trả `negativeHistoryDays` và cảnh báo `NEGATIVE_HISTORY`.
+
+### Xác nhận khi nghiệm thu (13/12/2026)
+1. STAFF không thấy cảnh báo `REORDER`.
+2. Không cần đặt thì Q = 0.
+3. Thiếu mức tiêu thụ (d = null) hoặc lead time thì không đề xuất số lượng (`suggestedQty = null`).
+
+**Phân biệt d = 0 và d = null** (không đổi công thức BA):
+
+| | d = null (chưa có dữ liệu) | d = 0 (có dữ liệu, không tiêu thụ) |
+|---|---|---|
+| Khi nào | D < 7 và không có `manual_daily_usage` | D >= 7 mà C = 0, hoặc D < 7 và `manual_daily_usage = 0` |
+| SS, ROP | null | SS = M; ROP = M (null nếu thiếu L) |
+| Q | null | theo công thức: chỉ bù về M (0 nếu không cần đặt; null nếu thiếu L) |
+| Cảnh báo | `NO_USAGE_DATA`; `BELOW_MIN` khi M > 0 và U <= M | `NO_CONSUMPTION` |
+
+### 28.2 Công thức
+| Đại lượng | Công thức |
+|---|---|
+| Cửa sổ | W = `smartinventory.replenishment.window-days` (28) ngày trọn vẹn trước hôm nay, Asia/Ho_Chi_Minh |
+| Ngày được tính (D) | Từ ngày OPENING/RECEIPT đầu tiên; có tồn khả dụng ít nhất một thời điểm. Ngày cạn (cuối ngày hết tồn) chỉ giữ khi lượng xuất >= trung bình các ngày không cạn (d_tạm); không có d_tạm thì loại |
+| C | Tổng `v_daily_consumption` (ISSUE POSTED) của các ngày được tính |
+| d | D >= 7: C / D (`HISTORY`; D < 14: `LOW`). D < 7: `manual_daily_usage` (`MANUAL`), không có thì null |
+| U | Lô chưa hết hạn theo FEFO: k = daysLeft + 1; used = min(q, max(0, d x k - U trước đó)); lô không hạn dùng hết. d null hoặc 0: U = tổng tồn chưa hết hạn |
+| SS, ROP, IP | SS = max(M, d x S); ROP = d x L + SS; IP = U + O (O = tổng phần chưa nhận của đơn `OPEN`) |
+| Cần đặt | IP <= ROP và ROP > 0. Thiếu d hoặc L: chỉ cảnh báo khi M > 0 và U <= M |
+| Q | Q_thô = max(0, d x (L + R) + SS - IP); cần đặt và Q_thô > 0: ceil(max(Q_thô, MOQ) / pack) x pack; ngược lại 0; thiếu d hoặc L: null |
+| Q_max | max(0, d x (L + H) - IP); Q > Q_max chỉ cảnh báo. Thiếu H: null |
+| Ngày còn lại | U / d (d > 0) |
+| Tỷ lệ thiếu hụt | thiếu / (thiếu + tổng ISSUE trong W); thiếu = tổng điều chỉnh âm của kiểm kê; mẫu số 0: null |
+
+L = `lead_time_days` của SKU, không có thì của nhà cung cấp. Tính bằng `BigDecimal` DECIMAL128; chỉ làm tròn ở Q và khi hiển thị (3 chữ số; giá trị so sánh và làm tròn lên được khử sai số ở chữ số thập phân thứ 6).
+
+### 28.3 API (OWNER, MANAGER; chỉ đọc)
+- `GET /api/replenishment/suggestions?needsOrder&supplierId&category&q&page&size`: chỉ SKU hoạt động; thứ tự cần đặt trước, rồi ngày còn lại tăng dần (null cuối), mã, id. `PageResponse<Suggestion>`.
+- `GET /api/replenishment/suggestions/{skuId}`: `SuggestionDetail{suggestion, lots[], days[]}`.
+- `Suggestion`: `sku{id,code,name,category,baseUnit,active,supplierId}`, `asOf`, `windowDays`, `validDays`, `excludedDays{beforeFirstReceipt,noStock,depleted}`, `consumedQty`, `dailyUsage`, `usageSource` (`HISTORY|MANUAL|NONE`), `confidence` (`NORMAL|LOW|NONE`), `leadTimeDays`, `reviewDays`, `safetyDays`, `minStock`, `shelfLifeDays`, `orderPackQty`, `moqQty`, `availableQty`, `usableQty`, `onOrderQty`, `safetyStock`, `reorderPoint`, `inventoryPosition`, `needsOrder`, `rawOrderQty`, `suggestedQty`, `maxOrderQty`, `daysOfCover`, `negativeHistoryDays`, `shortageQty`, `shortageRatio`, `warnings[]`.
+- `lots[]`: `lot{id,code}`, `expiryDate`, `qty`, `daysToUse`, `usedQty`, `wasteRiskQty`, `usableAfter`. `days[]`: `date`, `consumedQty`, `status` (`BEFORE_FIRST_RECEIPT|NO_STOCK|DEPLETED_EXCLUDED|DEPLETED_COUNTED|COUNTED`).
+- `warnings`: `NEGATIVE_HISTORY`, `NO_USAGE_DATA`, `MANUAL_USAGE`, `LOW_CONFIDENCE`, `NO_CONSUMPTION`, `LEAD_TIME_MISSING`, `BELOW_MIN`, `SHELF_LIFE_MISSING`, `EXCEEDS_SHELF_LIFE_LIMIT`, `EXPIRY_RISK`, `ORDER_OVERDUE`.
+- Lỗi: 401 `UNAUTHENTICATED`; 403 `FORBIDDEN` (STAFF); 404 `NOT_FOUND`; 422 `SKU_INACTIVE`; 422 `VALIDATION_FAILED`. Không có mã lỗi mới. Không có `unitCost`.
+
+### 28.4 Mở rộng `GET /api/alerts`
+- Thêm `EXPIRY_RISK` (lô dự kiến không dùng kịp, chưa thuộc `EXPIRED`/`NEAR_EXPIRY`; kể cả SKU vô hiệu) và `REORDER` (SKU hoạt động, tính được ROP, cần đặt, chưa có `OUT_OF_STOCK`/`LOW_STOCK`).
+- Xếp sau 4 loại cũ; thứ tự và điều kiện 4 loại cũ không đổi.
+- `AlertItem` thêm trường `wasteRiskQty` (null với loại khác).
+- `REORDER` chỉ trả cho OWNER, MANAGER; STAFF lọc `type=REORDER` nhận trang rỗng.
+- `type=REORDER|EXPIRY_RISK` trước đây trả 422, nay hợp lệ.
+
+### 28.5 Thực thi và giới hạn
+- 8 truy vấn cố định cho danh sách, giao dịch chỉ đọc `REPEATABLE READ`; không migration.
+- Lọc `needsOrder`, sắp xếp và phân trang làm trong bộ nhớ vì là giá trị tính toán. Phù hợp quy mô một quán (vài trăm SKU).
+- `GET /api/alerts` không lọc `type` nay chạy cả engine cho mọi SKU.
+- Ngày tăng đột biến không bị loại (đúng BA).

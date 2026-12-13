@@ -31,8 +31,9 @@ class AlertQueryParserTest {
     }
 
     @Test
-    fun `types of later batches and unknown or empty types are rejected`() {
-        for (bad in listOf("REORDER", "EXPIRY_RISK", "NEAR", "", "EXPIRED,,LOW_STOCK")) {
+    fun `unknown or empty types are rejected, 3_5_2 types are accepted`() {
+        assertEquals(listOf("EXPIRY_RISK", "REORDER"), parse(type = "expiry_risk,REORDER").types)
+        for (bad in listOf("NEAR", "", "EXPIRED,,LOW_STOCK")) {
             assertEquals(listOf("type"), fields { parse(type = bad) }, bad)
         }
     }
@@ -49,8 +50,8 @@ class AlertQueryParserTest {
 
     @Test
     fun `rank is the display order and is reversible`() {
-        assertEquals(listOf("OUT_OF_STOCK", "EXPIRED", "LOW_STOCK", "NEAR_EXPIRY"), AlertType.ORDERED)
-        assertEquals(listOf(1, 2, 3, 4), AlertType.ORDERED.map { AlertType.rank(it) })
+        assertEquals(listOf("OUT_OF_STOCK", "EXPIRED", "LOW_STOCK", "NEAR_EXPIRY", "EXPIRY_RISK", "REORDER"), AlertType.ORDERED)
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), AlertType.ORDERED.map { AlertType.rank(it) })
         AlertType.ORDERED.forEach { assertEquals(it, AlertType.ofRank(AlertType.rank(it))) }
     }
 }

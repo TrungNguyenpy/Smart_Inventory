@@ -63,7 +63,7 @@ Trong đợt còn một lần build thành công nhưng không chạy test (runI
 
 ## 6. Checklist nghiệm thu
 - [x] `Test-All.ps1` xanh, đúng số test.
-- [ ] CI xanh sau khi push.
+- [x] CI xanh sau khi push (commit `e0ced0d`, job `build-and-test` thành công, 7 phút 37 giây; chủ dự án xác nhận).
 - [x] Đồng ý diễn giải "đã từng nhập" (`docs/04` mục 27.2).
 - [x] Xác nhận để đánh dấu COMPLETED.
 

@@ -33,6 +33,8 @@ spring:
       include-exception: false
 
 smartinventory:
+  replenishment:
+    window-days: 28          # W: số ngày trọn vẹn trước hôm nay dùng để tính tiêu thụ (BA mục 4.1)
   security:
     jwt:
       # Base64 của >= 32 byte ngẫu nhiên. Thiếu hoặc quá ngắn thì ứng dụng không khởi động; không có giá trị mặc định.

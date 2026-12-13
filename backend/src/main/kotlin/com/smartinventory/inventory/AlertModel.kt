@@ -2,19 +2,24 @@ package com.smartinventory.inventory
 
 import com.smartinventory.error.FieldViolation
 import com.smartinventory.error.Problems
+import java.math.BigDecimal
 
 /**
  * Loại cảnh báo (3.5.1). Thứ tự khai báo trong [ORDERED] là thứ tự hiển thị; `rank` (1..n) dùng để sắp xếp và lọc trong SQL.
  * `OUT_OF_STOCK` và `LOW_STOCK` loại trừ nhau theo SKU (không cảnh báo thiếu hàng hai lần).
- * `EXPIRY_RISK` và `REORDER` cần mức tiêu thụ nên thuộc 3.5.2.
+ * `EXPIRY_RISK` và `REORDER` (3.5.2) cần mức tiêu thụ, tính bằng [ReplenishmentEngine], xếp sau 4 loại của 3.5.1.
  */
 object AlertType {
     const val OUT_OF_STOCK = "OUT_OF_STOCK"
     const val EXPIRED = "EXPIRED"
     const val LOW_STOCK = "LOW_STOCK"
     const val NEAR_EXPIRY = "NEAR_EXPIRY"
+    const val EXPIRY_RISK = "EXPIRY_RISK"
+    const val REORDER = "REORDER"
 
-    val ORDERED: List<String> = listOf(OUT_OF_STOCK, EXPIRED, LOW_STOCK, NEAR_EXPIRY)
+    /** 4 loại tính thẳng bằng SQL. */
+    val STORED: List<String> = listOf(OUT_OF_STOCK, EXPIRED, LOW_STOCK, NEAR_EXPIRY)
+    val ORDERED: List<String> = STORED + listOf(EXPIRY_RISK, REORDER)
     val ALL: Set<String> = ORDERED.toSet()
 
     fun rank(type: String): Int = ORDERED.indexOf(type) + 1
@@ -41,6 +46,8 @@ class AlertItem(
     val qty: Long?,
     val expiryDate: String?,
     val daysLeft: Long?,
+    /** Chỉ `EXPIRY_RISK`: lượng dự kiến không dùng kịp. */
+    val wasteRiskQty: BigDecimal?,
 )
 
 /** Tham số dạng chuỗi, lỗi gom thành một 422 theo từng trường (dùng chung bộ kiểm tra của `InventoryQueryParser`). */
