@@ -744,3 +744,17 @@ L = `lead_time_days` của SKU, không có thì của nhà cung cấp. Tính b�
 - Lọc `needsOrder`, sắp xếp và phân trang làm trong bộ nhớ vì là giá trị tính toán. Phù hợp quy mô một quán (vài trăm SKU).
 - `GET /api/alerts` không lọc `type` nay chạy cả engine cho mọi SKU.
 - Ngày tăng đột biến không bị loại (đúng BA).
+
+## 29. Đợt 3.5.3a: Expected Orders Foundation & V4 (13/12/2026, COMPLETED, Test-All 787/787 PASS)
+
+Chủ dự án duyệt D1-D6 và SQL V4. Chi tiết API, lỗi, kiểm thử: `docs/22_batch_3_5_3a_integration_guide.md`.
+
+- V4 đã khóa sau nghiệm thu (git blob `e91508715ea20a53c86057c37601cb718744d527`); mọi thay đổi schema sau này dùng migration mới.
+- D1: V4 chỉ thêm `request_id`, `payload_hash`, ràng buộc cặp và UNIQUE cho `expected_orders`. NULL chỉ dành cho dữ liệu cũ; đơn tạo qua API luôn có cả hai.
+- D2: STAFF chỉ xem (và gắn đơn khi nhập ở 3.5.3b); không tạo, dời ngày, đóng.
+- D3: `expectedDate` không trước hôm nay (Asia/Ho_Chi_Minh) khi tạo hoặc dời. Đơn OPEN quá hạn vẫn tính vào O.
+- D4: đóng đơn đã CLOSED trả 200, không audit lần hai, không mở lại.
+- D5: dời ngày, đóng không cần `requestId`; cùng ngày không ghi gì.
+- D6: tách 3.5.3a (đơn đặt) và 3.5.3b (`expectedOrderId` trong API nhập).
+- Idempotency chéo: cùng khóa `si-inv-req:{requestId}`; tạo đơn gọi `IdempotencyService.find()`, và `find()` kiểm thêm `expected_orders`. Chặn chéo ở tầng ứng dụng.
+- `payload_hash` v1 của `type=EXPECTED_ORDER, skuId, unitId, enteredQty, expectedDate`; dời ngày không đổi hash.

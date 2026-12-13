@@ -1,6 +1,6 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 13/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 đang thực hiện: 3.5.1 Inventory Alerts COMPLETED, baseline Test-All 719; 3.5.2 Replenishment Suggestions COMPLETED, baseline Test-All 756; 3.5.3 chưa bắt đầu)
+Cập nhật: 13/12/2026 (giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 đang thực hiện: 3.5.1 Inventory Alerts COMPLETED, baseline Test-All 719; 3.5.2 Replenishment Suggestions COMPLETED, baseline Test-All 756; 3.5.3a Expected Orders Foundation & V4 COMPLETED, baseline Test-All 787; 3.5.3b chưa bắt đầu)
 
 | Giai đoạn | Trạng thái |
 |---|---|
@@ -23,7 +23,7 @@ Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).
 
 - Ngày khóa V2: 06/12/2026.
 - SHA256 V2: `997b841d4d527b9029823299a0e0fbcb951a16ffd3ece8ea0fb3b08de0420edf`.
-- Không sửa, không đổi tên các migration đã khóa (V1, V2; V3 sau khi đối chiếu hash). `ops\Verify-MigrationHashes.ps1` kiểm cả V1, V2, V3 (V3: git blob và SHA-256 `bdc95680fbc71c1d8d8f2047442bffbce9c5411d78af15f13d4a9e7aa30cb1ba`).
+- Không sửa, không đổi tên các migration đã khóa (V1, V2; V3 sau khi đối chiếu hash). `ops\Verify-MigrationHashes.ps1` kiểm cả V1, V2, V3 (V3: git blob và SHA-256 `bdc95680fbc71c1d8d8f2047442bffbce9c5411d78af15f13d4a9e7aa30cb1ba`). V4 khóa từ 13/12/2026 (git blob `e91508715ea20a53c86057c37601cb718744d527`, SHA-256 `1e902bf41676400c119e1b8126e0cd4ba8b7c055e805c043340abf9a751a587f`).
 - Mọi thay đổi schema tiếp theo sử dụng migration mới; V3 (role và GRANT) đã dùng, migration kế tiếp bắt đầu từ `V4__...`.
 - Kiểm tra bằng `git hash-object <file>`, kết quả phải trùng với git blob trong bảng.
 - Số phiên bản migration không liên quan đến phạm vi sản phẩm V1/V2.
@@ -68,7 +68,7 @@ Toàn văn ở `docs/04_backend_technical_decisions.md`: JWT HS256 8 giờ; JPA 
 | 3.2 | Đăng nhập, phân quyền, người dùng, danh mục | Kế hoạch được duyệt 07/12/2026 (D1-D5 ở `docs/04` mục 13), không cần V4. 3.2.1 Foundation Cleanup & Authentication: COMPLETED (nghiệm thu 07/12/2026; build + 115 test PASSED trên Windows; API thật PASS). 3.2.2 User Management & Authorization: COMPLETED (nghiệm thu 08/12/2026; build + 131 test PASSED trên Windows; API thật PASS). 3.2.3 Master Data: COMPLETED (nghiệm thu 08/12/2026; build + 150 test PASSED trên Windows; API thật PASS). 3.2.4 Test Automation & Integration Acceptance: COMPLETED (nghiệm thu 08/12/2026; `Test-All.ps1` 250 test PASS trên Windows; CI xanh) |
 | 3.3 | Nhập, xuất (FEFO), hủy, tồn đầu; idempotency | Kế hoạch được duyệt 09/12/2026 (chia 3.3.1-3.3.4). 3.3.1 Inventory Foundation & Inbound: COMPLETED (chủ dự án nghiệm thu 09/12/2026; Test-All 337/337 PASS). 3.3.2 Outbound & FEFO: COMPLETED (chủ dự án nghiệm thu 10/12/2026; Test-All 425/425 PASS). 3.3.3 Waste, Document Lifecycle & Inventory Queries: COMPLETED toàn bộ (chủ dự án nghiệm thu 11/12/2026; baseline mới Test-All 539 test), kế hoạch được duyệt 11/12/2026, chia 3.3.3a (WASTE, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 489/489 PASS) -> 3.3.3b (danh sách phiếu `GET /api/documents`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 512/512 PASS) -> 3.3.3c (`/api/inventory/*`, COMPLETED: chủ dự án nghiệm thu 11/12/2026; Test-All 539/539 PASS); 3.3.4 Integration & Acceptance: COMPLETED (chủ dự án nghiệm thu 11/12/2026; Test-All 565/565 PASS). GIAI ĐOẠN 3.3 COMPLETED (chủ dự án xác nhận 11/12/2026); baseline mới 565 test |
 | 3.4 | Kiểm kê, đảo phiếu | Quyết định D1-D8 đã duyệt 11/12/2026. 3.4.1 Reversal & Document Lifecycle: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 601/601 PASS). 3.4.2 Stocktake Foundation & Counting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 642/642 PASS). 3.4.3 Stocktake Approval & Posting: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 676/676 PASS, runId 20261212-203554-d8b3). 3.4.4 Integration & Acceptance: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 702/702 PASS, runId 20261212-215341-b95b; commit `853f1ab`). GIAI ĐOẠN 3.4 COMPLETED |
-| 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Kế hoạch và QĐ1-QĐ10 được duyệt 12/12/2026 (`docs/04` mục 27). 3.5.1 Inventory Alerts: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 719/719 PASS, runId 20261212-232137-0731). 3.5.2 Replenishment Suggestions: COMPLETED (chủ dự án nghiệm thu 13/12/2026; Test-All 756/756 PASS, runId 20261213-103840-35ee). 3.5.3-3.5.5: chưa bắt đầu |
+| 3.5 | Cảnh báo, gợi ý nhập, đơn đã đặt, nhật ký, import CSV | Kế hoạch và QĐ1-QĐ10 được duyệt 12/12/2026 (`docs/04` mục 27). 3.5.1 Inventory Alerts: COMPLETED (chủ dự án nghiệm thu 12/12/2026; Test-All 719/719 PASS, runId 20261212-232137-0731). 3.5.2 Replenishment Suggestions: COMPLETED (chủ dự án nghiệm thu 13/12/2026; Test-All 756/756 PASS, runId 20261213-103840-35ee). 3.5.3a Expected Orders Foundation & V4: COMPLETED (chủ dự án nghiệm thu 13/12/2026; Test-All 787/787 PASS, runId 20261213-151757-7185). 3.5.3b, 3.5.4, 3.5.5: chưa bắt đầu |
 
 ### Đã kiểm thử và chưa kiểm thử (giai đoạn 03)
 Kết quả thực tế do chủ dự án chạy trên Windows 10, JDK Temurin 21.0.12, Docker 29.9.2, PostgreSQL 16 (07/12/2026):
@@ -223,3 +223,8 @@ Giai đoạn 03 tiếp tục trong đoạn chat riêng. Đọc theo thứ tự: 
 - Test thêm: 32 Gradle, 5 E2E; `MinUnitTests` 509 -> 541. Gradle 541, suite Unit 547, E2E 209, Test-All 756 (gồm `ReplenishmentApiIT` 13/13, E2E `Replenishment` 5/5). **Baseline mới: 756.**
 - Đã xác nhận: STAFF không thấy `REORDER`; không cần đặt thì Q = 0; thiếu mức tiêu thụ hoặc lead time thì không đề xuất số lượng.
 - Không có V4; V1/V2/V3 không đổi.
+
+### Đợt 3.5.3a (13/12/2026): COMPLETED (chủ dự án nghiệm thu 13/12/2026; Test-All 787/787 PASS, 0 FAIL, 0 SKIP, runId 20261213-151757-7185)
+- Mới: `/api/expected-orders` (tạo, danh sách, chi tiết, dời ngày, đóng); migration V4; `IdempotencyService.find()` kiểm thêm `expected_orders`. Quyết định D1-D6 ở `docs/04` mục 29; hướng dẫn, phần đã/chưa chạy ở `docs/22_batch_3_5_3a_integration_guide.md`.
+- Test thêm: 25 Gradle, 6 E2E; `MinUnitTests` 541 -> 566. Test-All 787 (**baseline mới: 787**). Lần chạy đầu (runId 20261213-151118-d8c8): Gradle 564/566, 2 lỗi do seed test, đã sửa (patch 1); lần chạy sau PASS toàn bộ.
+- V1/V2/V3 không đổi; V4 đã khóa hash sau nghiệm thu (+1 test, `MinUnitTests` 567, kỳ vọng Test-All 788, chưa chạy).

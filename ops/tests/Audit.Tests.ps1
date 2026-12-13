@@ -156,9 +156,9 @@ SELECT count(*) FROM app_users WHERE password_hash !~ '^\$2[aby]\$[0-9]{2}\$.{53
         Assert-Equal 0 ([int](Get-DbScalar "SELECT count(*) FROM app_users WHERE role NOT IN ('OWNER','MANAGER','STAFF')")) 'vai tro la'
     }
 
-    Test-Case 'toan ven: Flyway da ap dung V1, V2, V3 thanh cong; khong co migration loi' -NeedsDb {
+    Test-Case 'toan ven: Flyway da ap dung V1, V2, V3, V4 thanh cong; khong co migration loi' -NeedsDb {
         Assert-Equal 0 ([int](Get-DbScalar 'SELECT count(*) FROM flyway_schema_history WHERE NOT success')) 'migration that bai'
-        foreach ($v in @('1', '2', '3')) {
+        foreach ($v in @('1', '2', '3', '4')) {
             Assert-Equal 1 ([int](Get-DbScalar ("SELECT count(*) FROM flyway_schema_history WHERE version = '" + $v + "' AND success"))) ('migration V' + $v)
         }
     }

@@ -86,7 +86,7 @@ foreach ($f in $need) {
     }
     if (Test-Path (Join-Path $root $f)) { Ok "Co $f" } else { Bad "Thieu $f" }
 }
-foreach ($v in 'V2', 'V3') {
+foreach ($v in 'V2', 'V3', 'V4') {
     $m = @(Get-ChildItem -Path (Join-Path $root 'backend\src\main\resources\db\migration') -Filter "$v`__*.sql" -ErrorAction SilentlyContinue)
     if ($m.Count -eq 1) { Ok "Co migration $v ($($m[0].Name))." } else { Bad "Can dung 1 file migration $v, dang co $($m.Count)." }
 }

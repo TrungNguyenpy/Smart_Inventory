@@ -55,7 +55,8 @@ class IdempotencyService(private val jdbc: JdbcClient) {
     /**
      * Khóa idempotency của request_id. Idempotency chéo với kiểm kê (3.4.2): requestId của một lần đếm nằm ở `stocktake_count_history`
      * (không phải `idempotency_keys`); nếu request_id chưa có khóa phiếu nhưng đã dùng cho một lần đếm thì 409 IDEMPOTENCY_CONFLICT,
-     * để không requestId nào thành công cho cả đếm lẫn phiếu khác. Gọi sau [lock] nên không có đua ghi.
+     * để không requestId nào thành công cho cả đếm lẫn phiếu khác. Tương tự với requestId của đơn đã đặt (`expected_orders`, 3.5.3a).
+     * Gọi sau [lock] nên không có đua ghi.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     fun find(requestId: UUID): StoredKey? {
@@ -75,6 +76,11 @@ class IdempotencyService(private val jdbc: JdbcClient) {
                     HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Xung đột request_id",
                     "requestId này đã được dùng cho một lần đếm kiểm kê.",
                 )
+            }
+            val usedByOrder = jdbc.sql("SELECT 1 FROM expected_orders WHERE request_id = CAST(:rid AS uuid)")
+                .param("rid", requestId.toString()).query { _, _ -> 1 }.optional().isPresent
+            if (usedByOrder) {
+                throw ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Xung đột request_id", "requestId này đã được dùng cho một đơn đặt.")
             }
         }
         return stored

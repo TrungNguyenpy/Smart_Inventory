@@ -85,6 +85,6 @@ CHƯA CHẠY:
 
 ## 7. Checklist nghiệm thu
 - [x] `Test-All.ps1` xanh, đúng số test.
-- [ ] CI xanh sau khi push.
+- [x] CI xanh sau khi push (commit `a37acc6`).
 - [x] Đồng ý: STAFF không thấy `REORDER`; không cần đặt thì Q = 0; thiếu d hoặc L thì không đề xuất số lượng.
 - [x] Xác nhận để đánh dấu COMPLETED.

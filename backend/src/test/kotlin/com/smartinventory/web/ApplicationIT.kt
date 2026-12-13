@@ -146,7 +146,7 @@ class ApplicationIT {
             val rows = c.query("SELECT version, installed_by, success FROM flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank") {
                 Triple(it.getString(1), it.getString(2), it.getBoolean(3))
             }
-            assertEquals(listOf("1", "2", "3"), rows.map { it.first })
+            assertEquals(listOf("1", "2", "3", "4"), rows.map { it.first })
             assertTrue(rows.all { it.second == OWNER_ROLE && it.third })
         }
     }

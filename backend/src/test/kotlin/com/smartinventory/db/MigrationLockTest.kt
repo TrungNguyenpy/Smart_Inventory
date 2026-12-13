@@ -5,7 +5,7 @@ import java.security.MessageDigest
 import kotlin.test.assertEquals
 
 /**
- * Bảo vệ V1/V2 đã khóa: so hash blob Git (SHA-1 của "blob <độ dài>\0" + nội dung) và SHA-256 của V2 với giá trị đã chốt.
+ * Bảo vệ V1/V2/V4 đã khóa: so hash blob Git (SHA-1 của "blob <độ dài>\0" + nội dung) và SHA-256 của V2, V4 với giá trị đã chốt.
  * Nếu test này đỏ trên Windows, nguyên nhân thường là file bị đổi CRLF (kiểm tra .gitattributes) hoặc bị sửa nội dung.
  * Không cần Docker.
  */
@@ -31,8 +31,16 @@ class MigrationLockTest {
     }
 
     @Test
+    fun `V4 matches locked git blob hash and sha256`() {
+        val v4 = bytes("V4__expected_orders_idempotency.sql")
+        assertEquals("e91508715ea20a53c86057c37601cb718744d527", gitBlobHash(v4))
+        val sha256 = MessageDigest.getInstance("SHA-256").digest(v4).joinToString("") { "%02x".format(it) }
+        assertEquals("1e902bf41676400c119e1b8126e0cd4ba8b7c055e805c043340abf9a751a587f", sha256)
+    }
+
+    @Test
     fun `migrations contain no CR characters and no Flyway placeholders`() {
-        listOf("V1__init.sql", "V2__fix_approval_rules.sql", "V3__app_role_and_grants.sql").forEach {
+        listOf("V1__init.sql", "V2__fix_approval_rules.sql", "V3__app_role_and_grants.sql", "V4__expected_orders_idempotency.sql").forEach {
             val text = String(bytes(it), Charsets.UTF_8)
             assertEquals(false, text.contains('\r'), "$it chứa CR")
             assertEquals(false, text.contains("\${"), "$it chứa placeholder Flyway")

@@ -5,7 +5,7 @@
 
  Quy trinh:
    1. Kiem tra moi truong (Docker, Java 21, Gradle wrapper).
-   2. Kiem tra hash migration V1/V2/V3 (truoc).
+   2. Kiem tra hash migration V1/V2/V3/V4 (truoc).
    3. Build + chay TOAN BO test Gradle bang ops\Test-Backend.ps1 (hoac, voi -SkipBuild, xac thuc ket qua build co san theo dau
       build khop ma nguon, jar va ket qua test; du lieu cu thi that bai).
    4. Tao container PostgreSQL 16 DUNG MOT LAN (rieng cho lan chay nay), cap role + database bang ops\Initialize-DevDatabase.ps1.
@@ -20,7 +20,7 @@
  Tham so:
    -Suite Auth,Catalog     chi chay cac nhom chi dinh (Migration, Unit, Auth, Users, Catalog, Validation, Audit, LastOwner, ...)
    -SkipBuild              khong build lai; xac thuc ket qua build co san
-   -MinUnitTests 541       muc toi thieu so test Gradle (tang dan theo cac dot; khong phai gioi han co dinh)
+   -MinUnitTests 567       muc toi thieu so test Gradle (tang dan theo cac dot; khong phai gioi han co dinh)
    -ReportRoot <thu muc>   thu muc goc cua bao cao (mac dinh ops\reports)
    -CleanupStale           chu dong xoa container e2e cua lan chay da chet (chi khi co nhan va PID chu khong con chay)
    -AllowSkip              khong coi SKIP la loi
@@ -30,7 +30,7 @@ param(
     [string[]]$Suite,
     [switch]$SkipBuild,
     [string]$ReportRoot,
-    [int]$MinUnitTests = 541,
+    [int]$MinUnitTests = 567,
     [int]$BuildTimeoutMinutes = 25,
     [int]$HealthTimeoutSeconds = 90,
     [int]$TotalTimeoutMinutes = 45,
@@ -122,12 +122,12 @@ try {
 
     # ---- 2. hash migration (truoc) - luon chay
     $global:SiKit.CurrentSuite = 'Migration'
-    Test-Case 'hash V1/V2/V3 truoc khi chay' {
+    Test-Case 'hash V1/V2/V3/V4 truoc khi chay' {
         $global:LASTEXITCODE = 0
         $out = & (Join-Path $opsRoot 'Verify-MigrationHashes.ps1') 6>&1
         if ($LASTEXITCODE -ne 0) { throw ('Verify-MigrationHashes that bai: ' + ((@($out) | ForEach-Object { "$_" }) -join ' | ')) }
     }
-    if (@($global:SiKit.Results | Where-Object { $_.name -eq 'hash V1/V2/V3 truoc khi chay' -and $_.status -ne 'PASS' }).Count -gt 0) { throw 'V1/V2/V3 khong khop hash, khong chay tiep.' }
+    if (@($global:SiKit.Results | Where-Object { $_.name -eq 'hash V1/V2/V3/V4 truoc khi chay' -and $_.status -ne 'PASS' }).Count -gt 0) { throw 'V1/V2/V3/V4 khong khop hash, khong chay tiep.' }
     foreach ($s in $migrationSuite) { Invoke-Suite $s }
 
     # ---- 3. build + test Gradle (hoac xac thuc ket qua co san)
@@ -231,7 +231,7 @@ try {
 
     # ---- 8. hash migration (sau) - ke ca khi test that bai
     $global:SiKit.CurrentSuite = 'Migration'
-    Test-Case 'hash V1/V2/V3 sau khi chay (ke ca khi test that bai)' {
+    Test-Case 'hash V1/V2/V3/V4 sau khi chay (ke ca khi test that bai)' {
         $global:LASTEXITCODE = 0
         $out = & (Join-Path $opsRoot 'Verify-MigrationHashes.ps1') 6>&1
         if ($LASTEXITCODE -ne 0) { throw ('Verify-MigrationHashes that bai: ' + ((@($out) | ForEach-Object { "$_" }) -join ' | ')) }

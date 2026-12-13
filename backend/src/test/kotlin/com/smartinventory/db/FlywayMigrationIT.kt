@@ -16,17 +16,17 @@ class FlywayMigrationIT {
     private val cluster get() = SharedCluster.cluster
 
     @Test
-    fun `first migrate applies V1 V2 V3 then validate and re-migrate are no-ops`() {
+    fun `first migrate applies V1 V2 V3 V4 then validate and re-migrate are no-ops`() {
         val db = "si_fresh"
         cluster.createDatabase(db)
         val first = cluster.migrate(db)
         assertTrue(first.success)
-        assertEquals(3, first.migrationsExecuted)
+        assertEquals(4, first.migrationsExecuted)
 
         val flyway = cluster.flyway(db)
         flyway.validate()
         assertEquals(0, flyway.migrate().migrationsExecuted)
-        assertEquals(listOf("1", "2", "3"), flyway.info().applied().map { it.version.version })
+        assertEquals(listOf("1", "2", "3", "4"), flyway.info().applied().map { it.version.version })
     }
 
     @Test
