@@ -20,6 +20,8 @@ class InboundLine(
     val lotCode: String?,
     val expiryDate: LocalDate?,
     val unitCost: BigDecimal?,
+    /** Đơn đã đặt được gắn với dòng (chỉ RECEIPT, 3.5.3b). */
+    val expectedOrderId: Long? = null,
 )
 
 /**

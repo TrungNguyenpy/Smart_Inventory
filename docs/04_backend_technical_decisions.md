@@ -745,7 +745,7 @@ L = `lead_time_days` của SKU, không có thì của nhà cung cấp. Tính b�
 - `GET /api/alerts` không lọc `type` nay chạy cả engine cho mọi SKU.
 - Ngày tăng đột biến không bị loại (đúng BA).
 
-## 29. Đợt 3.5.3a: Expected Orders Foundation & V4 (13/12/2026, COMPLETED, Test-All 787/787 PASS)
+## 29. Đợt 3.5.3a: Expected Orders Foundation & V4 (13/12/2026, COMPLETED, Test-All 788/788 PASS)
 
 Chủ dự án duyệt D1-D6 và SQL V4. Chi tiết API, lỗi, kiểm thử: `docs/22_batch_3_5_3a_integration_guide.md`.
 
@@ -758,3 +758,16 @@ Chủ dự án duyệt D1-D6 và SQL V4. Chi tiết API, lỗi, kiểm thử: `d
 - D6: tách 3.5.3a (đơn đặt) và 3.5.3b (`expectedOrderId` trong API nhập).
 - Idempotency chéo: cùng khóa `si-inv-req:{requestId}`; tạo đơn gọi `IdempotencyService.find()`, và `find()` kiểm thêm `expected_orders`. Chặn chéo ở tầng ứng dụng.
 - `payload_hash` v1 của `type=EXPECTED_ORDER, skuId, unitId, enteredQty, expectedDate`; dời ngày không đổi hash.
+
+## 30. Đợt 3.5.3b: gắn đơn đặt vào phiếu nhập (13/12/2026, COMPLETED, Test-All 808/808 PASS)
+
+Chủ dự án duyệt E1-E4. Chi tiết: `docs/23_batch_3_5_3b_integration_guide.md`.
+
+- E1: cho phép nhận dư. Nhận đủ hoặc dư không tự đóng đơn; đóng đơn là thao tác tay.
+- E2: phiếu nhập ghi lùi ngày được gắn đơn tạo sau `occurredAt`.
+- E3: preview kiểm tra đơn với cùng mã lỗi; không cảnh báo nhận dư.
+- E4: phiếu tồn đầu gửi `expectedOrderId` bị 422 `VALIDATION_FAILED`.
+- Thứ tự khóa: SKU trước, sau đó đơn đặt theo id (`FOR NO KEY UPDATE`). Đóng đơn chạy đồng thời hoặc xong trước (phiếu nhập nhận 409), hoặc chờ phiếu nhập ghi xong.
+- `received_qty` chỉ do hàm `post_document` cộng và trừ; ứng dụng không `UPDATE` trực tiếp.
+- `payload_hash` chỉ chứa `expectedOrderId` khi dòng có gắn đơn, nên request cũ giữ nguyên hash.
+- Gửi lại cùng `requestId` được xử lý trước khi kiểm tra trạng thái đơn.

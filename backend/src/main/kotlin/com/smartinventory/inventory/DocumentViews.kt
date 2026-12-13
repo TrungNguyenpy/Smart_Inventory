@@ -1,5 +1,6 @@
 package com.smartinventory.inventory
 
+import com.smartinventory.common.longOrNull
 import com.smartinventory.user.Role
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Component
@@ -27,6 +28,8 @@ class LineView(
     val baseUnit: String,
     val unitCost: BigDecimal?,
     val fefoOverrideReason: String?,
+    /** Đơn đã đặt gắn với dòng nhập (3.5.3b); null nếu không gắn. */
+    val expectedOrderId: Long?,
 )
 
 /** Biến động sổ cái của phiếu. Không có giá nhập. */
@@ -96,7 +99,7 @@ class DocumentReader(private val jdbc: JdbcClient) {
         val canSeeCost = viewer == Role.OWNER || viewer == Role.MANAGER
         val rows = jdbc.sql(
             "SELECT dl.id, dl.sku_id, s.code AS sku_code, s.name AS sku_name, s.base_unit, s.expiry_warn_days, dl.lot_id, t.lot_code, t.expiry_date, " +
-                "t.unit_cost, dl.unit_id, u.code AS unit_code, dl.entered_qty, dl.factor_snapshot, dl.base_qty, dl.fefo_override_reason " +
+                "t.unit_cost, dl.unit_id, u.code AS unit_code, dl.entered_qty, dl.factor_snapshot, dl.base_qty, dl.fefo_override_reason, dl.expected_order_id " +
                 "FROM document_lines dl JOIN skus s ON s.id = dl.sku_id JOIN lots t ON t.id = dl.lot_id JOIN sku_units u ON u.id = dl.unit_id " +
                 "WHERE dl.document_id = :id ORDER BY dl.id",
         ).param("id", id).query { rs, _ ->
@@ -108,7 +111,7 @@ class DocumentReader(private val jdbc: JdbcClient) {
                     rs.getString("lot_code"), expiry?.toString(), rs.getLong("unit_id"), rs.getString("unit_code"),
                     QuantityMath.normalize(rs.getBigDecimal("entered_qty")), rs.getLong("factor_snapshot"), rs.getLong("base_qty"),
                     rs.getString("base_unit"), if (canSeeCost && cost != null) QuantityMath.normalize(cost) else null,
-                    rs.getString("fefo_override_reason"),
+                    rs.getString("fefo_override_reason"), rs.longOrNull("expected_order_id"),
                 ),
                 rs.getInt("expiry_warn_days"),
             )

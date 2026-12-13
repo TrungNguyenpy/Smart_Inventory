@@ -117,4 +117,61 @@ Register-Suite -Name 'ExpectedOrders' -Kind 'Api' -Order 86 -Description 'Don da
         Assert-Equal $beforeMv (Get-DbScalar $mv) 'so cai'
         Assert-Equal $beforeBal (Get-DbScalar $bal) 'ton'
     }
+
+    function New-ReceiptBody {
+        param($Sku, [long]$Qty, $OrderId, [string]$Rid = [guid]::NewGuid().ToString())
+        $line = @{ skuId = $Sku.Id; unitId = $Sku.Base; enteredQty = $Qty; lotCode = 'L1'; expectedOrderId = $OrderId }
+        return @{ requestId = $Rid; lines = @($line) }
+    }
+    function Get-Order {
+        param([long]$Id)
+        $r = Invoke-Api GET ('/api/expected-orders/' + $Id) -Token (Get-Actor 'STAFF').Token
+        Assert-Status $r @(200) 'xem don'
+        return $r.Body
+    }
+
+    Test-Case 'expected orders: nhap gan don cong receivedQty, nhan du van OPEN, gui lai khong cong lan hai' {
+        $s = New-OSku
+        $id = New-Order $s 100
+        $tok = (Get-Actor 'STAFF').Token
+        $body = New-ReceiptBody $s 40 $id
+        $r = Invoke-Api POST '/api/receipts' -Token $tok -Body $body
+        Assert-Status $r @(201) 'nhap'
+        Assert-Equal $id $r.Body.lines[0].expectedOrderId 'dong phieu co don'
+        Assert-Status (Invoke-Api POST '/api/receipts' -Token $tok -Body $body) @(200) 'gui lai'
+        Assert-Equal 40 (Get-Order $id).receivedQty 'nhan thieu'
+        Assert-Status (Invoke-Api POST '/api/receipts' -Token $tok -Body (New-ReceiptBody $s 80 $id)) @(201) 'nhan du'
+        $o = Get-Order $id
+        Assert-Equal 120 $o.receivedQty 'nhan du'
+        Assert-Equal 0 $o.remainingQty 'con lai'
+        Assert-Equal 'OPEN' $o.status 'khong tu dong'
+    }
+
+    Test-Case 'expected orders: don sai SKU 422, don da dong 409, ton dau ky 422 va khong ghi gi' {
+        $s = New-OSku
+        $other = New-OSku
+        $id = New-Order $s 100
+        $tok = (Get-Actor 'MANAGER').Token
+        $mv = 'SELECT count(*) FROM stock_movements'
+        $before = Get-DbScalar $mv
+        Assert-Problem (Invoke-Api POST '/api/receipts' -Token $tok -Body (New-ReceiptBody $other 5 $id)) 422 'EXPECTED_ORDER_MISMATCH' 'sai SKU'
+        Assert-Problem (Invoke-Api POST '/api/openings' -Token $tok -Body (New-ReceiptBody $s 5 $id)) 422 'VALIDATION_FAILED' 'ton dau ky'
+        Assert-Status (Invoke-Api POST ('/api/expected-orders/' + $id + '/close') -Token $tok) @(200) 'dong'
+        Assert-Problem (Invoke-Api POST '/api/receipts' -Token $tok -Body (New-ReceiptBody $s 5 $id)) 409 'EXPECTED_ORDER_CLOSED' 'da dong'
+        Assert-Equal $before (Get-DbScalar $mv) 'so cai'
+        Assert-Equal 0 (Get-Order $id).receivedQty 'receivedQty'
+    }
+
+    Test-Case 'expected orders: dao phieu nhap tru lai receivedQty' {
+        $s = New-OSku
+        $id = New-Order $s 100
+        $tok = (Get-Actor 'MANAGER').Token
+        $r = Invoke-Api POST '/api/receipts' -Token $tok -Body (New-ReceiptBody $s 30 $id)
+        Assert-Status $r @(201) 'nhap'
+        $rev = Invoke-Api POST '/api/reversals' -Token $tok -Body @{ requestId = [guid]::NewGuid().ToString(); documentId = $r.Body.id; reason = 'nhap nham' }
+        Assert-Status $rev @(201) 'yeu cau dao'
+        $ok = Invoke-Api POST ('/api/reversals/' + $rev.Body.id + '/approve') -Token (Get-OwnerToken) -Body @{ requestId = [guid]::NewGuid().ToString(); reason = 'da doi chieu' }
+        Assert-Status $ok @(200) 'duyet dao'
+        Assert-Equal 0 (Get-Order $id).receivedQty 'sau dao'
+    }
 }

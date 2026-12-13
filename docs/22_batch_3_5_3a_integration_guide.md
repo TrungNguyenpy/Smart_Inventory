@@ -114,7 +114,7 @@ Lần chạy sau patch 1 (chủ dự án, runId 20261213-151757-7185): **787/787
 
 - [x] `.\ops\Test-All.ps1` 787/787 PASS; chủ dự án xác nhận 13/12/2026.
 - [x] Khóa hash V4 (`MigrationLockTest`, `Verify-MigrationHashes.ps1`, `Migration.Tests.ps1`, `preflight.ps1`).
-- [ ] `.\ops\Test-All.ps1` sau khi khóa hash (kỳ vọng 788: thêm 1 test hash V4; `MinUnitTests` 567). Chưa chạy.
-- [ ] Commit, push, CI xanh.
+- [x] `.\ops\Test-All.ps1` sau khi khóa hash: 788/788 PASS (runId 20261213-154607-98aa; `MinUnitTests` 567).
+- [x] Commit `5af69e8`, push, CI xanh.
 
 Chưa làm (3.5.3b): `expectedOrderId` trong API nhập kho.

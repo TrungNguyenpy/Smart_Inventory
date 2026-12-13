@@ -35,7 +35,8 @@ class InboundSupport(private val jdbc: JdbcClient) {
     /**
      * @param lockSkus true: khóa SKU theo id tăng dần (`FOR NO KEY UPDATE`, cùng chế độ với `post_document`) TRƯỚC mọi lần đọc tồn/lô.
      * Thứ tự lỗi: 422 VALIDATION_FAILED (SKU không có, đơn vị không thuộc SKU, hạn sai dạng, quy đổi không nguyên) -> 422 SKU_INACTIVE
-     * -> 422 LOT_EXPIRED.
+     * -> 422 LOT_EXPIRED
+     * -> 422 EXPECTED_ORDER_MISMATCH -> 409 EXPECTED_ORDER_CLOSED.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     fun resolve(cmd: InboundCommand, occurredAt: OffsetDateTime, lockSkus: Boolean): Resolved {
@@ -78,6 +79,7 @@ class InboundSupport(private val jdbc: JdbcClient) {
         if (expired.isNotEmpty()) {
             throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "LOT_EXPIRED", "Lô đã hết hạn", "Không nhận lô đã hết hạn (hàng hết hạn chỉ được hủy).", expired)
         }
+        checkExpectedOrders(cmd.lines, lockSkus)
         val out = Resolved(resolved, occurredAt, eventDate)
         try {
             out.totalBySku()
@@ -86,6 +88,36 @@ class InboundSupport(private val jdbc: JdbcClient) {
         }
         return out
     }
+
+    /**
+     * Đơn đặt được gắn (3.5.3b). Khi ghi sổ ([lock]) khóa dòng đơn theo id tăng dần SAU khóa SKU, nên lệnh đóng đơn chạy song song
+     * phải chờ, và ngược lại lệnh nhập chờ rồi đọc trạng thái mới nhất. Nhận dư được phép (E1); không so `occurred_at` với đơn (E2).
+     */
+    private fun checkExpectedOrders(lines: List<InboundLine>, lock: Boolean) {
+        val ids = lines.mapNotNull { it.expectedOrderId }.distinct().sorted()
+        if (ids.isEmpty()) return
+        val sql = "SELECT id, sku_id, status FROM expected_orders WHERE id IN (:ids) ORDER BY id" + if (lock) " FOR NO KEY UPDATE" else ""
+        val orders = jdbc.sql(sql).param("ids", ids)
+            .query { rs, _ -> OrderRow(rs.getLong("id"), rs.getLong("sku_id"), rs.getString("status")) }
+            .list().associateBy { it.id }
+        val mismatch = ArrayList<FieldViolation>()
+        val closed = ArrayList<FieldViolation>()
+        for (l in lines) {
+            val id = l.expectedOrderId ?: continue
+            val field = "lines[${l.index}].expectedOrderId"
+            val order = orders[id]
+            if (order == null || order.skuId != l.skuId) mismatch.add(FieldViolation(field, "đơn đặt không tồn tại hoặc không thuộc SKU của dòng"))
+            else if (order.status != "OPEN") closed.add(FieldViolation(field, "đơn đặt đã đóng"))
+        }
+        if (mismatch.isNotEmpty()) {
+            throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "EXPECTED_ORDER_MISMATCH", "Đơn đặt không khớp", "Dòng nhập gắn đơn đặt không hợp lệ.", mismatch)
+        }
+        if (closed.isNotEmpty()) {
+            throw ApiException(HttpStatus.CONFLICT, "EXPECTED_ORDER_CLOSED", "Đơn đặt đã đóng", "Không gắn được dòng nhập vào đơn đã đóng.", closed)
+        }
+    }
+
+    private class OrderRow(val id: Long, val skuId: Long, val status: String)
 
     /** SKU có số lượng nhập vượt 3 lần trung vị các lần nhập trước (BA mục 3.1). Rỗng nếu không có gì cần xác nhận. */
     @Transactional(propagation = Propagation.MANDATORY)

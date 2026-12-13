@@ -18,6 +18,7 @@ class InboundLineRequest {
     var lotCode: String? = null
     var expiryDate: String? = null
     var unitCost: BigDecimal? = null
+    var expectedOrderId: Long? = null
 }
 
 class InboundRequest {
@@ -48,6 +49,12 @@ object InboundRequestParser {
         val occurred = parseOccurredAt(req.occurredAt, v)
         val note = parseNote(req.note, v)
         val lines = parseLines(req.lines, v, withLot = true)
+        // E4: tồn đầu kỳ không nhận đơn đặt. Preview luôn là phiếu nhập.
+        if (type == InboundType.OPENING) {
+            req.lines?.take(MAX_LINES)?.forEachIndexed { i, r ->
+                if (r.expectedOrderId != null) v.add(FieldViolation("lines[$i].expectedOrderId", "chỉ phiếu nhập được gắn đơn đặt"))
+            }
+        }
         if (v.isNotEmpty()) throw Problems.validation(v)
         return InboundCommand(type, rid, occurred, note, req.confirmLargeQuantity == true, lines)
     }
@@ -135,8 +142,10 @@ object InboundRequestParser {
                     v.add(FieldViolation("$p.expiryDate", "phải có dạng yyyy-MM-dd")); ok = false
                 }
             }
+            val orderId = r.expectedOrderId
+            if (orderId != null && orderId < 1) { v.add(FieldViolation("$p.expectedOrderId", "phải là số nguyên dương")); ok = false }
             if (ok) {
-                out.add(InboundLine(i, r.skuId!!, r.unitId!!, qty!!, lotCode, expiry, cost))
+                out.add(InboundLine(i, r.skuId!!, r.unitId!!, qty!!, lotCode, expiry, cost, orderId))
             }
         }
         return out

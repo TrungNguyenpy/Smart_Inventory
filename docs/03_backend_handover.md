@@ -1,6 +1,6 @@
 # Smart Inventory — Bàn giao sang giai đoạn 03: Backend
 
-Ngày: 06/12/2026 (bản gốc); cập nhật 11/12/2026 cho 3.3. Giai đoạn 02: COMPLETED. Giai đoạn 03: ĐANG THỰC HIỆN (3.1, 3.2, 3.3.1-3.3 COMPLETED gồm 3.3.4 (11/12/2026); 3.4 COMPLETED gồm 3.4.4 (12/12/2026, baseline 702; xem docs/19); 3.5 đang thực hiện, 3.5.1 COMPLETED (12/12/2026, baseline 719), 3.5.2 COMPLETED (13/12/2026, baseline 756); 3.5.3a COMPLETED (13/12/2026, baseline 787); xem PROJECT_PROGRESS.md).
+Ngày: 06/12/2026 (bản gốc); cập nhật 11/12/2026 cho 3.3. Giai đoạn 02: COMPLETED. Giai đoạn 03: ĐANG THỰC HIỆN (3.1, 3.2, 3.3.1-3.3 COMPLETED gồm 3.3.4 (11/12/2026); 3.4 COMPLETED gồm 3.4.4 (12/12/2026, baseline 702; xem docs/19); 3.5 đang thực hiện, 3.5.1 COMPLETED (12/12/2026, baseline 719), 3.5.2 COMPLETED (13/12/2026, baseline 756); 3.5.3a COMPLETED (13/12/2026, baseline 788), 3.5.3b COMPLETED (13/12/2026, baseline 808); xem PROJECT_PROGRESS.md).
 
 ## Đầu vào đã khóa
 - Nghiệp vụ và phạm vi V1/V2: `01_business_analysis.md`.

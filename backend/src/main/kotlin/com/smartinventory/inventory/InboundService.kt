@@ -22,7 +22,7 @@ private class LotPlan(val skuId: Long, val lotCode: String?, val spec: LotSpec, 
  *
  * Thứ tự trong transaction (docs/04 mục 11 và 17):
  *  1. khóa tư vấn theo request_id; 2. đọc lại actor (đã chờ khóa) và kiểm tra quyền; 3. tra khóa idempotency (gửi lại: actor + loại + hash);
- *  4. khóa SKU theo id tăng dần rồi kiểm tra dữ liệu; 5. lô, xác nhận số lượng bất thường; 6. INSERT phiếu, lô, dòng;
+ *  4. khóa SKU theo id tăng dần, rồi các đơn đặt được gắn (3.5.3b), rồi kiểm tra dữ liệu; 5. lô, xác nhận số lượng bất thường; 6. INSERT phiếu, lô, dòng;
  *  7. `post_document`; 8. đọc lại phiếu để trả về.
  * Bao ngoài: retry toàn bộ transaction khi 40P01. Lớp này KHÔNG có @Transactional ở mức lớp để mỗi lần thử là một transaction mới.
  */
@@ -95,11 +95,11 @@ class InboundService(
                     .query { rs, _ -> rs.getLong(1) }.single()
             }
             jdbc.sql(
-                "INSERT INTO document_lines(document_id, sku_id, lot_id, unit_id, entered_qty, factor_snapshot, base_qty) " +
-                    "VALUES (:doc, :sku, :lot, :unit, :qty, :factor, :base)",
+                "INSERT INTO document_lines(document_id, sku_id, lot_id, unit_id, entered_qty, factor_snapshot, base_qty, expected_order_id) " +
+                    "VALUES (:doc, :sku, :lot, :unit, :qty, :factor, :base, CAST(:order AS bigint))",
             )
                 .param("doc", docId).param("sku", rl.sku.id).param("lot", plan.lotId!!).param("unit", rl.line.unitId)
-                .param("qty", rl.line.enteredQty).param("factor", rl.factor).param("base", rl.baseQty)
+                .param("qty", rl.line.enteredQty).param("factor", rl.factor).param("base", rl.baseQty).param("order", rl.line.expectedOrderId)
                 .update()
         }
 
@@ -186,6 +186,7 @@ class PreviewLine(
     /** Ví dụ "12 thung = 144.000 ml": luôn hiển thị để người nhập kiểm tra đơn vị (BA mục 3.1). */
     val display: String,
     val expiryDate: String?,
+    val expectedOrderId: Long?,
 )
 
 class ReceiptPreview(
@@ -211,7 +212,7 @@ class InboundPreviewService(private val jdbc: JdbcClient, private val support: I
             PreviewLine(
                 it.line.index, it.sku.id, it.sku.code, it.line.unitId, it.unitCode, QuantityMath.normalize(it.line.enteredQty), it.factor, it.baseQty,
                 it.sku.baseUnit, "${QuantityMath.plain(it.line.enteredQty)} ${it.unitCode} = ${grouped(it.baseQty)} ${it.sku.baseUnit}",
-                it.line.expiryDate?.toString(),
+                it.line.expiryDate?.toString(), it.line.expectedOrderId,
             )
         }
         val warnings = resolved.lines.mapNotNull {

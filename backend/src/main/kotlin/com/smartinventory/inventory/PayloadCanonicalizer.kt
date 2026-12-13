@@ -30,6 +30,8 @@ object PayloadCanonicalizer {
             sb.append(",\"lotCode\":").append(l.lotCode?.let { str(it) } ?: "null")
             sb.append(",\"expiryDate\":").append(l.expiryDate?.toString()?.let { str(it) } ?: "null")
             sb.append(",\"unitCost\":").append(l.unitCost?.let { str(QuantityMath.plain(it)) } ?: "null")
+            // Chỉ thêm khi có giá trị: request không gắn đơn giữ nguyên chuỗi (và hash) như trước 3.5.3b.
+            l.expectedOrderId?.let { sb.append(",\"expectedOrderId\":").append(it) }
             sb.append('}')
         }
         sb.append("]}")
