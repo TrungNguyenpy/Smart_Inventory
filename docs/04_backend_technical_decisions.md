@@ -771,3 +771,25 @@ Chủ dự án duyệt E1-E4. Chi tiết: `docs/23_batch_3_5_3b_integration_guid
 - `received_qty` chỉ do hàm `post_document` cộng và trừ; ứng dụng không `UPDATE` trực tiếp.
 - `payload_hash` chỉ chứa `expectedOrderId` khi dòng có gắn đơn, nên request cũ giữ nguyên hash.
 - Gửi lại cùng `requestId` được xử lý trước khi kiểm tra trạng thái đơn.
+
+## 31. Đợt 3.5.4: Nhật ký và import CSV (13/12/2026)
+
+Nguồn: kế hoạch 3.5 duyệt 12/12/2026 và F1-F7 duyệt 13/12/2026.
+
+### 31.1 Đã chốt trong kế hoạch 3.5
+- `GET /api/audit-logs?from&to&actorId&action&entityType&entityId&page&size`, chỉ OWNER, MANAGER.
+- `POST /api/imports/skus[/preview]` (chỉ tạo mới, tối đa 500 dòng; gửi lại nhận `SKU_CODE_TAKEN`) và `POST /api/imports/openings[/preview]` (tối đa 200 dòng, một phiếu OPENING, idempotent theo `requestId`). Chỉ OWNER, MANAGER.
+- File UTF-8, preview rồi ghi, sai một dòng thì không ghi gì. Không export CSV, không migration.
+
+### 31.2 Quyết định F1-F7
+- F1: chia 3.5.4a (nhật ký) và 3.5.4b (import CSV).
+- F2: `from`, `to` là ngày Việt Nam, tính cả hai đầu; sắp `created_at DESC, id DESC`; `action`, `entityType` khớp đúng giá trị đã lưu.
+- F3: upload multipart, tối đa 1 MB, UTF-8 có hoặc không BOM, tự nhận dấu `,` hoặc `;` theo dòng tiêu đề.
+- F4: số thập phân dùng dấu chấm; ngày `YYYY-MM-DD` hoặc `dd/MM/yyyy`.
+- F5: cột danh mục gồm trường SKU, `supplierName` (NCC phải có sẵn), tối đa hai đơn vị quy đổi (`unit1Code`, `unit1Factor`, `unit2Code`, `unit2Factor`).
+- F6: ô chữ bắt đầu bằng `= + - @` là lỗi dòng.
+- F7: cột tồn đầu `skuCode, unitCode, quantity, lotCode, expiryDate, unitCost`; quy tắc ghi sổ như `POST /api/openings`.
+
+### 31.3 Đợt 3.5.4a (COMPLETED, Test-All 824/824 PASS)
+- Nhật ký chỉ đọc, không có API ghi, sửa, xóa. Phản hồi trả đúng giá trị đã lưu; `detail` là đối tượng JSON.
+- Không thêm index. Đo trên PostgreSQL 16 với 100.004 dòng: các truy vấn lọc 31-64 ms, trang cuối (999, size 100) 99 ms. Số đo lấy trong môi trường của trợ lý, không phải máy triển khai. Nếu chậm khi dữ liệu lớn hơn thì trình V5 để duyệt.

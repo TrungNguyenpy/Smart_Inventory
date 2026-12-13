@@ -123,6 +123,35 @@ SELECT count(*) FROM audit_log WHERE detail::text ~* '(password|passwd|secret|to
         Assert-Equal 0 ([int](Get-DbScalar ('SELECT count(*) FROM audit_log WHERE action NOT IN ' + $actions))) 'action la'
     }
 
+    Test-Case 'audit API: OWNER va MANAGER xem duoc, STAFF 403, khong token 401' {
+        Assert-Status (Invoke-Api GET '/api/audit-logs' -Token (Get-OwnerToken)) @(200) 'OWNER'
+        Assert-Status (Invoke-Api GET '/api/audit-logs' -Token (Get-Actor 'MANAGER').Token) @(200) 'MANAGER'
+        Assert-Problem (Invoke-Api GET '/api/audit-logs' -Token (Get-Actor 'STAFF').Token) 403 'FORBIDDEN' 'STAFF'
+        Assert-Problem (Invoke-Api GET '/api/audit-logs') 401 'UNAUTHENTICATED' 'khong token'
+    }
+
+    Test-Case 'audit API: loc theo doi tuong tra dung dong CREATE cua NCC, detail la doi tuong JSON' {
+        $s = New-TestSupplier -LeadTimeDays 4
+        $r = Invoke-Api GET ('/api/audit-logs?entityType=SUPPLIER&action=CREATE&entityId=' + $s.Id) -Token (Get-OwnerToken)
+        Assert-Status $r @(200) 'loc'
+        Assert-Equal 1 $r.Body.totalItems 'totalItems'
+        $item = $r.Body.items[0]
+        Assert-Equal 'CREATE' $item.action 'action'
+        Assert-Equal 'SUPPLIER' $item.entityType 'entityType'
+        Assert-Equal $s.Id $item.entityId 'entityId'
+        Assert-Equal $s.Name $item.detail.name 'detail.name'
+        Assert-True ($item.actor.id -gt 0) 'actor.id'
+    }
+
+    Test-Case 'audit API: phan trang size=1 va tham so sai 422' {
+        $r = Invoke-Api GET '/api/audit-logs?size=1' -Token (Get-OwnerToken)
+        Assert-Status $r @(200) 'size=1'
+        Assert-Equal 1 @($r.Body.items).Count 'so dong'
+        Assert-Equal $r.Body.totalItems $r.Body.totalPages 'totalPages'
+        Assert-Problem (Invoke-Api GET '/api/audit-logs?size=101' -Token (Get-OwnerToken)) 422 'VALIDATION_FAILED' 'size'
+        Assert-Problem (Invoke-Api GET '/api/audit-logs?from=2026-12-02&to=2026-12-01' -Token (Get-OwnerToken)) 422 'VALIDATION_FAILED' 'from sau to'
+    }
+
     Test-Case 'quyen DB cua ung dung: khong UPDATE/DELETE audit_log, khong sua don vi, khong xoa SKU, khong ghi locations' -NeedsDb {
         $cases = @(
             @{ What = 'UPDATE audit_log'; Sql = "UPDATE audit_log SET action = 'X';" },

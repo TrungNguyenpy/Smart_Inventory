@@ -58,6 +58,8 @@ class SecurityConfig {
                 it.requestMatchers("/api/replenishment/**").hasAnyRole("OWNER", "MANAGER")
                 // Đơn đã đặt (3.5.3a): xem cho mọi vai trò; tạo, dời ngày, đóng chỉ OWNER, MANAGER.
                 it.requestMatchers(HttpMethod.POST, "/api/expected-orders", "/api/expected-orders/**").hasAnyRole("OWNER", "MANAGER")
+                // Nhật ký thao tác (3.5.4a): chỉ OWNER, MANAGER (BA mục 2).
+                it.requestMatchers("/api/audit-logs", "/api/audit-logs/**").hasAnyRole("OWNER", "MANAGER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)
