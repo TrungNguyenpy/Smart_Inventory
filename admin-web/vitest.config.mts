@@ -16,5 +16,9 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.{ts,tsx}"],
     setupFiles: ["tests/unit/setup.ts"],
     restoreMocks: true,
+    // `ops/Test-Web.ps1` đặt biến này để đưa từng test vào báo cáo chung.
+    reporters: process.env.UNIT_JUNIT_FILE
+      ? ["default", ["junit", { outputFile: process.env.UNIT_JUNIT_FILE }]]
+      : ["default"],
   },
 });
