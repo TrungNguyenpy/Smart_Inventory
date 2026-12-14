@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { LoginForm } from "@/components/auth/login-form";
+import { SessionProvider } from "@/components/session/session-provider";
 import { hardNavigate } from "@/lib/navigate";
 
 vi.mock("@/lib/navigate", () => ({ hardNavigate: vi.fn() }));
@@ -38,7 +39,7 @@ describe("LoginForm", () => {
   });
 
   it("đăng nhập đúng thì tải lại trang chủ", async () => {
-    fetchMock.mockResolvedValue(Response.json({ user: {} }));
+    fetchMock.mockResolvedValue(Response.json({ user: { id: 7 } }));
     render(<LoginForm />);
     type("Tên đăng nhập", "owner");
     type("Mật khẩu", "mat-khau-du-dai");
@@ -68,7 +69,11 @@ describe("ChangePasswordForm", () => {
   const me = () => Response.json({ id: 7, username: "owner", fullName: "Chủ kho", role: "OWNER" });
 
   async function open() {
-    render(<ChangePasswordForm />);
+    render(
+      <SessionProvider>
+        <ChangePasswordForm />
+      </SessionProvider>,
+    );
     await screen.findByLabelText("Mật khẩu hiện tại");
     type("Mật khẩu hiện tại", "mat-khau-cu-123");
     type("Mật khẩu mới", "mat-khau-moi-123");
@@ -92,6 +97,14 @@ describe("ChangePasswordForm", () => {
     await open();
     await submit("Đổi mật khẩu");
     expect(screen.getByText("quá ngắn")).toBeTruthy();
+  });
+
+  it("hết phiên: hiện hộp đăng nhập lại, không để dòng lỗi trong form", async () => {
+    fetchMock.mockResolvedValueOnce(me()).mockResolvedValueOnce(problem(401, { code: "UNAUTHENTICATED", detail: "Phiên đã hết." }));
+    await open();
+    await submit("Đổi mật khẩu");
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(screen.queryByText("Phiên đã hết.")).toBeNull();
   });
 
   it("không gửi khi nhập lại không khớp", async () => {

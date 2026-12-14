@@ -1,0 +1,71 @@
+import type { Role } from "@/lib/auth";
+
+/** `batch` có giá trị nghĩa là chưa triển khai: hiện mờ kèm số đợt, không bấm được. */
+export type NavItem = { label: string; href: string; roles?: Role[]; batch?: string };
+export type NavGroup = { title: string | null; items: NavItem[] };
+
+const MANAGE: Role[] = ["OWNER", "MANAGER"];
+
+/** Theo bảng phân quyền `docs/29` mục 4. Ẩn menu chỉ để tiện dùng; Backend vẫn kiểm quyền. */
+const GROUPS: NavGroup[] = [
+  { title: null, items: [{ label: "Tổng quan", href: "/" }] },
+  {
+    title: "Tra cứu",
+    items: [
+      { label: "Cảnh báo", href: "/alerts", batch: "4.2" },
+      { label: "Tồn kho", href: "/inventory", batch: "4.2" },
+      { label: "Chứng từ", href: "/documents", batch: "4.2" },
+    ],
+  },
+  {
+    title: "Ghi kho",
+    items: [
+      { label: "Nhập kho", href: "/receipts/new", batch: "4.4" },
+      { label: "Xuất kho", href: "/issues/new", batch: "4.4" },
+      { label: "Hủy hàng", href: "/wastes/new", batch: "4.4" },
+      { label: "Tồn đầu", href: "/openings/new", roles: MANAGE, batch: "4.4" },
+      { label: "Kiểm kê", href: "/stocktakes", batch: "4.5" },
+      { label: "Đảo phiếu", href: "/reversals", roles: MANAGE, batch: "4.5" },
+    ],
+  },
+  {
+    title: "Mua hàng",
+    items: [
+      { label: "Gợi ý nhập", href: "/replenishment", roles: MANAGE, batch: "4.6" },
+      { label: "Đơn đã đặt", href: "/expected-orders", batch: "4.6" },
+    ],
+  },
+  {
+    title: "Danh mục",
+    items: [
+      { label: "SKU", href: "/skus", batch: "4.3" },
+      { label: "Nhà cung cấp", href: "/suppliers", batch: "4.3" },
+      { label: "Import CSV", href: "/imports", roles: MANAGE, batch: "4.7" },
+    ],
+  },
+  {
+    title: "Quản trị",
+    items: [
+      { label: "Người dùng", href: "/users", roles: ["OWNER"], batch: "4.3" },
+      { label: "Nhật ký", href: "/audit-logs", roles: MANAGE, batch: "4.6" },
+    ],
+  },
+];
+
+export function navFor(role: Role): NavGroup[] {
+  return GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.roles || item.roles.includes(role)) })).filter(
+    (group) => group.items.length > 0,
+  );
+}
+
+/** Trang đã triển khai nhưng không nằm trên menu. */
+const EXTRA: Record<string, string[]> = { "/account/password": ["Tài khoản", "Đổi mật khẩu"] };
+
+export function breadcrumbsFor(pathname: string): string[] {
+  if (EXTRA[pathname]) return EXTRA[pathname];
+  for (const group of GROUPS) {
+    const item = group.items.find((entry) => entry.href === pathname);
+    if (item) return group.title ? [group.title, item.label] : [item.label];
+  }
+  return ["Không tìm thấy"];
+}

@@ -6,15 +6,13 @@ import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { apiFetch, asApiError } from "@/lib/api";
-import { hardNavigate } from "@/lib/navigate";
 import type { ApiError } from "@/lib/problem";
 import { formatCountdown, useCountdown } from "@/lib/use-countdown";
-import { useCurrentUser } from "./use-current-user";
+import { useSession } from "@/components/session/session-provider";
 
 export function ChangePasswordForm() {
-  const { user, error: loadError, retry } = useCurrentUser();
+  const { user } = useSession();
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   const [mismatch, setMismatch] = useState(false);
@@ -23,7 +21,7 @@ export function ChangePasswordForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || pending || remaining > 0) return;
+    if (pending || remaining > 0) return;
     const element = event.currentTarget;
     const form = new FormData(element);
     setDone(false);
@@ -43,22 +41,12 @@ export function ChangePasswordForm() {
       setDone(true);
     } catch (caught) {
       const failure = asApiError(caught);
-      if (failure.status === 401) return hardNavigate("/login");
-      setError(failure);
+      // Hết phiên: hộp đăng nhập lại tự hiện, form giữ nguyên, không để lại dòng lỗi cũ.
+      if (failure.code !== "UNAUTHENTICATED") setError(failure);
       if (failure.code === "LOGIN_THROTTLED" && failure.retryAfterSeconds) start(failure.retryAfterSeconds);
     }
     setPending(false);
   }
-
-  if (loadError) {
-    return (
-      <div className="grid gap-3">
-        <ErrorAlert error={loadError} />
-        <Button onClick={retry}>Thử lại</Button>
-      </div>
-    );
-  }
-  if (!user) return <Skeleton className="w-40" />;
 
   const wrongCurrent = error?.code === "INVALID_CURRENT_PASSWORD" ? error.detail : error?.fieldError("currentPassword");
 

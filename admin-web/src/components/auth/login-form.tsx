@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { apiFetch, asApiError } from "@/lib/api";
 import { hardNavigate } from "@/lib/navigate";
 import type { ApiError } from "@/lib/problem";
+import { announceSession } from "@/lib/session-channel";
 import { formatCountdown, useCountdown } from "@/lib/use-countdown";
 
 export function LoginForm() {
@@ -22,10 +23,11 @@ export function LoginForm() {
     setPending(true);
     setError(null);
     try {
-      await apiFetch("/bff/session/login", {
+      const result = await apiFetch<{ user: { id: number } }>("/bff/session/login", {
         method: "POST",
         json: { username: form.get("username"), password: form.get("password") },
       });
+      announceSession({ type: "login", userId: result.user.id });
       hardNavigate("/");
     } catch (caught) {
       const failure = asApiError(caught);

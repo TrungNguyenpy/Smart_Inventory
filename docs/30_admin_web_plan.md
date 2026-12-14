@@ -48,6 +48,11 @@ Yêu cầu UI/UX: dashboard chuyên nghiệp, nhất quán; sidebar, header, bre
 - `requestId`: payload không đổi thì giữ; đổi sau khi bị Backend từ chối thì sinh mới; đổi khi chưa rõ kết quả thì cảnh báo, yêu cầu kiểm tra Chứng từ. `CONFIRMATION_REQUIRED`: giữ `requestId`, gửi lại với `confirmLargeQuantity: true`.
 - Bảng và bộ lọc chỉ kiểm bằng unit test; dùng dữ liệu thật từ 4.2.
 
+### Chốt khi nghiệm thu 4.1c (14/12/2026)
+- Hết phiên thì giữ nháp; đăng xuất chủ động thì xóa nháp của tài khoản đó trên tab đang đăng xuất, có hỏi trước.
+- Màn "Người dùng" thuộc đợt 4.3.
+- Hộp đăng nhập lại chỉ nhận đúng tài khoản cũ.
+
 ### 4.4 trở đi
 - Ô nhập số theo vi-VN (dấu phẩy thập phân) phải đổi sang dạng Backend nhận, giữ dạng chuỗi, không qua số thực. Kiểm tra lại Backend nhận chuỗi cho trường số thập phân trước khi dùng.
 - `formatQuantity` chỉ để hiển thị.
