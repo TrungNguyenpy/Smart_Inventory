@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1a COMPLETED; 4.1b chưa bắt đầu (kế hoạch ở `docs/30`) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1a COMPLETED; 4.1b đã bàn giao, CHỜ NGHIỆM THU (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -280,7 +280,7 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 4.1a | Khung dự án, design token, component cơ bản, định dạng vi-VN, CI tĩnh | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 35 test web; commit `0170062`; `Web CI` #1 và `CI` #29 xanh). Hướng dẫn: `docs/31` |
-| 4.1b | Proxy, phiên, CSRF, đăng nhập | CHƯA BẮT ĐẦU |
+| 4.1b | Proxy, phiên, CSRF, đăng nhập | CHỜ NGHIỆM THU (`docs/32`). Trợ lý đã chạy trên Linux: 79 test web, build, thử Chrome với Backend giả lập PASS. Backend thật, Windows, Web CI: CHƯA CHẠY |
 | 4.1c | App shell, menu, bảng, bộ lọc, nháp | CHƯA BẮT ĐẦU |
 | 4.1d | Playwright, script tổng hợp, CI E2E | CHƯA BẮT ĐẦU |
 

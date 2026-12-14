@@ -17,7 +17,7 @@ Node.js **24.24.0** (npm đi kèm). `.npmrc` bật `engine-strict`, bản Node k
 git status --short                 # phải trống
 git pull
 git log -1 --format=%h             # f192638
-Expand-Archive -Path "$HOME\Downloads\smart-inventory-4.1a.zip" -DestinationPath . -Force
+Expand-Archive -Path ".\smart-inventory-4.1a.zip" -DestinationPath . -Force
 git status --short
 
 node -v                            # v24.24.0
