@@ -1,6 +1,6 @@
 # Smart Inventory — 32. Đợt 4.1b: proxy, phiên đăng nhập, CSRF
 
-Trạng thái: **CHỜ NGHIỆM THU** (bàn giao 14/12/2026, gốc commit `de8c56a`).
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 14/12/2026; commit `649560f`).
 
 ## 1. Đã làm
 - Proxy `/api/*`: chỉ 59 endpoint của `docs/28` (đủ 60 trừ đăng nhập; test đối chiếu với tài liệu). `/bff/session/login`, `/bff/session/logout`.
@@ -41,7 +41,7 @@ Backend chạy ở cửa sổ khác, từ thư mục gốc: `.\ops\Start-Backend
 Mở đúng `http://localhost:3000`. Muốn vào qua địa chỉ khác (LAN) thì thêm vào `APP_ORIGINS`, rồi chạy `npm run build; npm start`. Ở `npm run dev`, địa chỉ khác `localhost` (kể cả `127.0.0.1`) bị Next.js chặn tài nguyên dev: bấm Đăng nhập không có phản ứng.
 
 ## 4. Tạo tài khoản MANAGER và STAFF để thử
-Chỉ cần nếu chưa có. Gọi API thật, mật khẩu nhập tay, không lưu ra file.
+Chỉ cần nếu chưa có. Gọi API thật, mật khẩu nhập tay, không lưu ra file. Dán khai báo hàm trước, rồi dán từng lệnh có nhập mật khẩu một.
 ```powershell
 $api = "http://127.0.0.1:8081"
 function Read-Plain($prompt) { [System.Net.NetworkCredential]::new("", (Read-Host $prompt -AsSecureString)).Password }
@@ -59,9 +59,9 @@ Remove-Variable login, h
 ## 5. Checklist nghiệm thu (Backend thật)
 - [ ] Lệnh ở mục 3 đều qua; `Web CI` và `CI` xanh sau khi push.
 - [ ] OWNER, MANAGER, STAFF đăng nhập được, hiện đúng tên và vai trò.
-- [ ] DevTools: cookie `si_session` có `HttpOnly`; `document.cookie` không thấy nó; phản hồi `login` không có `accessToken`.
+- [ ] DevTools: cookie `si_session` có `HttpOnly`; `document.cookie` không thấy nó. Gọi `/bff/session/login` bằng PowerShell (kèm header `Origin: http://localhost:3000`): nội dung trả về không có `accessToken`.
 - [ ] Sai Origin: `curl.exe -i -X POST http://localhost:3000/bff/session/login -H "Origin: http://evil.example"` trả `403`, `ORIGIN_NOT_ALLOWED`.
-- [ ] Nhập sai 5 lần với tên `thu-429`: hiện đếm ngược. (Khởi động lại Backend để xóa bộ đếm.)
+- [ ] Nhập sai với tên `thu-429`: 5 lần đầu báo sai, lần thứ 6 hiện đếm ngược. (Khởi động lại Backend để xóa bộ đếm.)
 - [ ] Đổi mật khẩu `staff1`: mật khẩu cũ bị từ chối, mới đăng nhập được.
 - [ ] Đăng xuất rồi mở `/`: về màn đăng nhập.
 - [ ] Tab A đăng nhập OWNER, mở trang đổi mật khẩu. Tab B vào `/login`, đăng nhập STAFF. Gửi form ở tab A: báo đã đổi tài khoản, không đổi gì.
