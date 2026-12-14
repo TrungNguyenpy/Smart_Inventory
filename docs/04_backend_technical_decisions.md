@@ -819,7 +819,8 @@ Nguồn: kế hoạch 3.5 duyệt 12/12/2026 và F1-F7 duyệt 13/12/2026.
 - Ma trận quyền được kiểm tự động (`RoleMatrixIT`): thêm endpoint mà không khai quyền thì test đỏ. Phải cập nhật bảng khi thêm API.
 
 
-## 33. Đợt 3.5.5b: tài liệu đóng Backend (14/12/2026, chờ nghiệm thu)
+## 33. Đợt 3.5.5b: tài liệu đóng Backend (14/12/2026, COMPLETED)
 
 - H5 (duyệt 14/12/2026): file "CSV (Comma delimited)" mất dấu thành `?` không bị chặn ở Backend. Admin Web tự đọc file, hiện bảng và cảnh báo trước khi ghi, vì API xem trước không trả nội dung dòng (`docs/29` mục 7).
 - Hợp đồng API chính thức gộp ở `docs/28`; bàn giao Admin Web ở `docs/29`; nghiệm thu 3.5 ở `docs/27`.
+- Chủ dự án nghiệm thu 3.5.5b và đóng giai đoạn 03 Backend ngày 14/12/2026. Mọi thay đổi Backend sau này phải báo nguyên nhân, đề xuất và được duyệt trước.

@@ -1,6 +1,6 @@
 # Smart Inventory — 27. Giai đoạn 3.5 (Inventory Intelligence): nghiệm thu và đóng Backend
 
-Ngày: 14/12/2026. Trạng thái: **3.5.1 đến 3.5.5a đã được chủ dự án nghiệm thu; 3.5.5b (tài liệu) ĐÃ GIAO, CHỜ NGHIỆM THU.** Giai đoạn 3.5 và giai đoạn 03 Backend chỉ đóng khi chủ dự án xác nhận. Baseline: **859 test**.
+Ngày: 14/12/2026. Trạng thái: **giai đoạn 3.5 COMPLETED và giai đoạn 03 Backend COMPLETED**, chủ dự án xác nhận 14/12/2026 ("Nghiệm thu 3.5.5b, đóng Backend"). Baseline: **859 test**.
 
 ## 1. Kết quả theo đợt (chủ dự án chạy `ops\Test-All.ps1` trên Windows 10)
 
@@ -73,9 +73,9 @@ H5 (14/12/2026): file mất dấu thành `?` không chặn ở Backend; Admin We
 Kết quả đối chiếu: **không thấy mục V1 nào thiếu ở tầng Backend.** Đây là đối chiếu theo danh sách mục 1 và tên test, không phải rà từng câu của BA. Cột `source_type`, `source_ref` chừa cho QR_Order đã có trong schema; V1 không làm API tích hợp. Hạng mục V2 không được triển khai.
 
 ## 8. Checklist nghiệm thu 3.5.5b
-- [ ] Đọc `docs/27`, `docs/28`, `docs/29`; không thấy điểm sai với cách hệ thống đang chạy.
-- [ ] Đồng ý giới hạn ở mục 6.
-- [ ] Đồng ý đóng giai đoạn 3.5 và giai đoạn 03 Backend.
-- [ ] CI xanh cho commit tài liệu.
+- [x] Đọc `docs/27`, `docs/28`, `docs/29`; không thấy điểm sai với cách hệ thống đang chạy.
+- [x] Đồng ý giới hạn ở mục 6.
+- [x] Đồng ý đóng giai đoạn 3.5 và giai đoạn 03 Backend.
+- [ ] CI xanh cho commit tài liệu `25578d1` (chưa được ghi nhận khi đóng).
 
 3.5.5b không đổi mã, test hay migration, nên không cần chạy lại `Test-All`.
