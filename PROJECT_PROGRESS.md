@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2 chưa bắt đầu (kế hoạch ở `docs/30`) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho ĐÃ BÀN GIAO, CHỜ NGHIỆM THU; 4.2b, 4.2c chưa bắt đầu (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -284,7 +284,13 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | 4.1c | App shell, menu, bảng, bộ lọc, nháp | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 116 test web). Đã thấy chạy trên Windows với tài khoản OWNER. Lúc ghi nhận, code chưa có trên GitHub nên `Web CI`/`CI` chưa kiểm. Bảng, bộ lọc, nháp chưa gắn vào màn nào. Hướng dẫn: `docs/33` |
 | 4.1d | Playwright, script tổng hợp, CI E2E | COMPLETED (chủ dự án nghiệm thu 14/12/2026; commit `995e8d1`). `Test-Full.ps1` trên Windows PASS: Backend 859/859, Admin Web 149/149 mục (gồm 116 unit test, 19 test đầu-cuối); `CI` #34 và `Web CI` #6 xanh. Hướng dẫn: `docs/34` |
 
+| 4.2a | Tồn kho: theo SKU, theo lô, chi tiết SKU, FEFO, sổ cái (chỉ đọc) | ĐÃ BÀN GIAO, CHỜ NGHIỆM THU. Trợ lý chạy trên Linux: lint, typecheck, 131 unit test, build PASS; 10 test đầu-cuối PASS với Backend giả lập. Backend thật, `Test-Full.ps1`, Windows, CI: NOT RUN. Hướng dẫn: `docs/35` |
+
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
+
+**Trạng thái kiểm sau nghiệm thu 4.1 (ghi khi bắt đầu 4.2a):** repo chưa có kết quả xác nhận cho hai bản sửa cuối (`WasteGuardsIT`, `.env.local` UTF-8) và trợ lý không đọc được kết quả CI của `21cdf0a`. Một lần `Test-Full.ps1` PASS và `CI`, `Web CI` xanh ở lần đẩy 4.2a sẽ xác nhận `WasteGuardsIT`; phần UTF-8 kiểm riêng theo `docs/34` mục 9.
+
+**Lỗi 4.1c chờ duyệt sửa:** ô tìm kiếm mất dấu cách cuối khi ngừng gõ (`docs/35` mục 7).
 
 Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.
 

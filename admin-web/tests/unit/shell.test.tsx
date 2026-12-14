@@ -20,13 +20,21 @@ describe("menu theo vai trò", () => {
 
   it("mục chưa triển khai không phải link và có chú thích", () => {
     render(<SidebarNav role="OWNER" pathname="/" />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan"]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Tồn kho"]);
     const item = screen.getAllByTitle("Chưa triển khai, dự kiến đợt 4.2")[0]!;
     expect(item.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("trang chi tiết SKU vẫn đánh dấu mục Tồn kho", () => {
+    render(<SidebarNav role="STAFF" pathname="/inventory/12" />);
+    expect(screen.getByRole("link", { name: "Tồn kho" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Tổng quan" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("breadcrumb theo đường dẫn", () => {
     expect(breadcrumbsFor("/")).toEqual(["Tổng quan"]);
     expect(breadcrumbsFor("/account/password")).toEqual(["Tài khoản", "Đổi mật khẩu"]);
+    expect(breadcrumbsFor("/inventory")).toEqual(["Tra cứu", "Tồn kho"]);
+    expect(breadcrumbsFor("/inventory/12")).toEqual(["Tra cứu", "Tồn kho", "Chi tiết SKU"]);
   });
 });

@@ -57,6 +57,16 @@ Yêu cầu UI/UX: dashboard chuyên nghiệp, nhất quán; sidebar, header, bre
 - Ô nhập số theo vi-VN (dấu phẩy thập phân) phải đổi sang dạng Backend nhận, giữ dạng chuỗi, không qua số thực. Kiểm tra lại Backend nhận chuỗi cho trường số thập phân trước khi dùng.
 - `formatQuantity` chỉ để hiển thị.
 
+### Chốt cho 4.2 (chủ dự án duyệt 14/12/2026)
+Toàn bộ 4.2 chỉ đọc. Chia 4.2a Tồn kho, 4.2b Chứng từ, 4.2c Cảnh báo và Tổng quan; nghiệm thu từng đợt.
+
+1. Tổng quan hiển thị số cảnh báo theo từng loại, bấm vào mở danh sách đã lọc. STAFF không thấy Cần đặt hàng.
+2. Không làm hủy phiếu nháp trong 4.2, để 4.5.
+3. Số lượng theo đơn vị gốc, không tự quy đổi. Dòng chứng từ hiện cả số lượng nhập và số lượng quy đổi.
+4. Không có trang sổ cái toàn kho; sổ cái nằm trong chi tiết SKU và chi tiết chứng từ.
+
+Chấp nhận giới hạn API: không sắp xếp theo cột; nhóm hàng lọc bằng tên chính xác (không phân biệt hoa thường); lọc người tạo bằng cách bấm tên trên dòng; không realtime, dùng nút Làm mới.
+
 ## 4. Giới hạn đã chấp nhận (C3) và checklist trước production
 
 Backend lấy IP từ `remoteAddr`, nên qua proxy mọi người dùng web chung một IP:

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Role } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { focusRing } from "@/components/ui/styles";
-import { navFor } from "./nav";
+import { isWithin, navFor } from "./nav";
 
 const item = "flex min-h-control items-center justify-between gap-2 rounded-control px-2 pointer-coarse:min-h-11";
 
@@ -24,8 +24,8 @@ export function SidebarNav({ role, pathname, onNavigate }: { role: Role; pathnam
                   <Link
                     href={entry.href}
                     onClick={onNavigate}
-                    aria-current={pathname === entry.href ? "page" : undefined}
-                    className={cn(item, focusRing, pathname === entry.href ? "bg-accent-soft font-medium text-accent" : "hover:bg-subtle")}
+                    aria-current={isWithin(pathname, entry.href) ? "page" : undefined}
+                    className={cn(item, focusRing, isWithin(pathname, entry.href) ? "bg-accent-soft font-medium text-accent" : "hover:bg-subtle")}
                   >
                     {entry.label}
                   </Link>
