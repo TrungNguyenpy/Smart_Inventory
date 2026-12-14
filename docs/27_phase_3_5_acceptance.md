@@ -76,6 +76,6 @@ Kết quả đối chiếu: **không thấy mục V1 nào thiếu ở tầng Bac
 - [x] Đọc `docs/27`, `docs/28`, `docs/29`; không thấy điểm sai với cách hệ thống đang chạy.
 - [x] Đồng ý giới hạn ở mục 6.
 - [x] Đồng ý đóng giai đoạn 3.5 và giai đoạn 03 Backend.
-- [ ] CI xanh cho commit tài liệu `25578d1` (chưa được ghi nhận khi đóng).
+- [x] CI xanh cho commit tài liệu `25578d1` và commit đóng giai đoạn `6c30e25` (chủ dự án xác nhận 14/12/2026, CI #26 và #27).
 
 3.5.5b không đổi mã, test hay migration, nên không cần chạy lại `Test-All`.
