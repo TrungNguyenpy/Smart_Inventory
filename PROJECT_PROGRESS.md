@@ -284,13 +284,15 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | 4.1c | App shell, menu, bảng, bộ lọc, nháp | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 116 test web). Đã thấy chạy trên Windows với tài khoản OWNER. Lúc ghi nhận, code chưa có trên GitHub nên `Web CI`/`CI` chưa kiểm. Bảng, bộ lọc, nháp chưa gắn vào màn nào. Hướng dẫn: `docs/33` |
 | 4.1d | Playwright, script tổng hợp, CI E2E | COMPLETED (chủ dự án nghiệm thu 14/12/2026; commit `995e8d1`). `Test-Full.ps1` trên Windows PASS: Backend 859/859, Admin Web 149/149 mục (gồm 116 unit test, 19 test đầu-cuối); `CI` #34 và `Web CI` #6 xanh. Hướng dẫn: `docs/34` |
 
-| 4.2a | Tồn kho: theo SKU, theo lô, chi tiết SKU, FEFO, sổ cái (chỉ đọc) | ĐÃ BÀN GIAO, CHỜ NGHIỆM THU. Trợ lý chạy trên Linux: lint, typecheck, 131 unit test, build PASS; 10 test đầu-cuối PASS với Backend giả lập. Backend thật, `Test-Full.ps1`, Windows, CI: NOT RUN. Hướng dẫn: `docs/35` |
+| 4.2a | Tồn kho: theo SKU, theo lô, chi tiết SKU, FEFO, sổ cái (chỉ đọc); baseline test web; sửa ô tìm kiếm 4.1c | ĐÃ BÀN GIAO, CHỜ NGHIỆM THU (màn hình ở `69f28aa`, gói bổ sung áp lên trên). Trợ lý chạy trên Linux: lint, typecheck, 132 unit test, build PASS; 10 test E2E PASS với Backend giả lập. Script PowerShell, Backend thật, `Test-Full.ps1`, Windows, CI của gói bổ sung: NOT RUN. Hướng dẫn: `docs/35` |
 
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
 
-**Trạng thái kiểm sau nghiệm thu 4.1 (ghi khi bắt đầu 4.2a):** repo chưa có kết quả xác nhận cho hai bản sửa cuối (`WasteGuardsIT`, `.env.local` UTF-8) và trợ lý không đọc được kết quả CI của `21cdf0a`. Một lần `Test-Full.ps1` PASS và `CI`, `Web CI` xanh ở lần đẩy 4.2a sẽ xác nhận `WasteGuardsIT`; phần UTF-8 kiểm riêng theo `docs/34` mục 9.
+**Quy trình kiểm thử** áp dụng từ 4.2: `docs/36` (chủ dự án duyệt 14/12/2026). Baseline test web từ 4.2a: 132 unit, 25 E2E.
 
-**Lỗi 4.1c chờ duyệt sửa:** ô tìm kiếm mất dấu cách cuối khi ngừng gõ (`docs/35` mục 7).
+**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261214-210351` (đợt 4.1d, commit `995e8d1`; Backend 859/859, Admin Web 149/149). Lượt mới của 4.2a: CHỜ XÁC NHẬN (commit, kết quả, thư mục báo cáo).
+
+**Còn chờ xác nhận của 4.1:** hai bản sửa sau nghiệm thu (`WasteGuardsIT`: xác nhận bằng `Test-Full.ps1`; đọc `.env.local` UTF-8: kiểm riêng theo `docs/34` mục 9).
 
 Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.
 

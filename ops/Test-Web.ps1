@@ -9,6 +9,9 @@
    3. Tao PostgreSQL dung mot lan + Backend cong ngau nhien (ops\tests\E2eEnv.ps1), chay Playwright voi ban build cua web.
    4. Don dep, xuat ops\reports\<runId>\test-report.json + junit.xml.
 
+ So test unit va E2E thuc chay phai dat muc toi thieu trong ops\web-test-baseline.json, khong FAIL, khong SKIP.
+ -E2eOnly va -Jar danh cho CI: khong dung de nghiem thu (docs\36).
+
  Khong dung smartinv_dev, .env.local hay OWNER that. Bi mat sinh ngau nhien, khong qua tham so dong lenh.
  Trinh duyet: chay "npx playwright install chromium" mot lan trong admin-web, hoac dung -BrowserChannel msedge / chrome.
  Dung "npm run dev" truoc khi chay (npm ci khong ghi de duoc file dang mo).
@@ -39,6 +42,8 @@ $testsDir = Join-Path $opsRoot 'tests'
 . (Join-Path $testsDir 'TestKit.ps1')
 . (Join-Path $testsDir 'BuildStamp.ps1')
 . (Join-Path $testsDir 'E2eEnv.ps1')
+. (Join-Path $testsDir 'WebBaseline.ps1')
+$baselineFile = Join-Path $opsRoot 'web-test-baseline.json'
 
 # Dua tung test trong file junit (vitest, Playwright) vao bao cao chung.
 function Import-JUnitResults {
@@ -141,6 +146,10 @@ try {
                 try { Invoke-Native -Exe $npm -Arguments @('test') -What 'npm test' | Out-Host } finally { Restore-ScopedEnv }
             }
             Import-JUnitResults $unitXml 'Web-Unit'
+            $global:SiKit.CurrentSuite = 'Web-Baseline'
+            Test-Case 'so test unit thuc chay dat baseline' {
+                Assert-WebBaseline 'unit' $unitXml (Read-WebBaseline $baselineFile).MinUnitTests
+            }
             $global:SiKit.CurrentSuite = 'Web-Static'
         }
         Test-Case 'npm run build' { Invoke-Native -Exe $npm -Arguments @('run', 'build') -What 'npm run build' | Out-Host }
@@ -172,6 +181,10 @@ try {
             try { Invoke-Native -Exe $npm -Arguments @('run', 'test:e2e') -What 'npm run test:e2e' | Out-Host } finally { Restore-ScopedEnv }
         }
         Import-JUnitResults $e2eXml 'Web-E2E'
+        $global:SiKit.CurrentSuite = 'Web-Baseline'
+        Test-Case 'so test E2E thuc chay dat baseline' {
+            Assert-WebBaseline 'E2E' $e2eXml (Read-WebBaseline $baselineFile).MinE2eTests
+        }
     } finally {
         Pop-Location
     }

@@ -37,10 +37,10 @@ export function SearchInput({ label, value, onChange, shortcut = true }: SearchI
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // URL đổi từ bên ngoài (Back, Xóa lọc) thì ô theo URL.
+  // URL đổi từ bên ngoài (Back, Xóa lọc) thì ô theo URL. Chính ô này vừa ghi (đã cắt khoảng trắng) thì giữ nguyên chữ đang gõ.
   if (value !== seen) {
     setSeen(value);
-    setText(value);
+    if (value !== text.trim()) setText(value);
   }
 
   useEffect(() => {

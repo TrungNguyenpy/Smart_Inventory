@@ -89,3 +89,18 @@ describe("bộ lọc", () => {
     expect(onChange).toHaveBeenLastCalledWith("");
   });
 });
+
+describe("ô tìm kiếm khi URL cập nhật", () => {
+  it("giữ dấu cách đang gõ, vẫn theo URL khi đổi từ bên ngoài", () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const view = render(<SearchInput label="Tìm" value="" onChange={onChange} />);
+    const input = screen.getByLabelText<HTMLInputElement>("Tìm");
+    fireEvent.change(input, { target: { value: "sữa " } });
+    act(() => vi.advanceTimersByTime(300));
+    view.rerender(<SearchInput label="Tìm" value="sữa" onChange={onChange} />);
+    expect(input.value).toBe("sữa ");
+    view.rerender(<SearchInput label="Tìm" value="" onChange={onChange} />);
+    expect(input.value).toBe("");
+  });
+});
