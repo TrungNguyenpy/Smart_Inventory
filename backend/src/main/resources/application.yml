@@ -23,6 +23,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Hibernate chỉ kiểm tra, không tự sinh schema
+  servlet:
+    multipart:
+      # Import CSV (3.5.4b, F3): file tối đa 1 MB; cả request cho phép thêm phần cho các trường đi kèm
+      max-file-size: 1MB
+      max-request-size: 1100KB
   web:
     resources:
       add-mappings: false

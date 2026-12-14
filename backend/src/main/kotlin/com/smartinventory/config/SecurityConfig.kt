@@ -60,6 +60,8 @@ class SecurityConfig {
                 it.requestMatchers(HttpMethod.POST, "/api/expected-orders", "/api/expected-orders/**").hasAnyRole("OWNER", "MANAGER")
                 // Nhật ký thao tác (3.5.4a): chỉ OWNER, MANAGER (BA mục 2).
                 it.requestMatchers("/api/audit-logs", "/api/audit-logs/**").hasAnyRole("OWNER", "MANAGER")
+                // Import CSV (3.5.4b): danh mục và tồn đầu, kể cả xem trước, chỉ OWNER, MANAGER.
+                it.requestMatchers("/api/imports", "/api/imports/**").hasAnyRole("OWNER", "MANAGER")
                 it.anyRequest().authenticated()
             }
             .addFilterBefore(BearerAuthenticationFilter(jwtService, currentUsers), UsernamePasswordAuthenticationFilter::class.java)

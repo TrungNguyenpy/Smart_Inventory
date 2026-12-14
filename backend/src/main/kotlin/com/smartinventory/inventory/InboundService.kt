@@ -36,18 +36,24 @@ class InboundService(
     private val reader: DocumentReader,
 ) {
 
-    fun submit(actor: AuthenticatedUser, type: InboundType, req: InboundRequest): CommandOutcome {
+    fun submit(actor: AuthenticatedUser, type: InboundType, req: InboundRequest): CommandOutcome = submitChecked(actor, type, req) { _, _ -> }
+
+    /**
+     * Như [submit] nhưng chạy thêm [check] trong cùng transaction ghi, SAU idempotency (gửi lại không bị kiểm) và TRƯỚC khi
+     * đọc hay ghi dữ liệu kho. [check] ném lỗi để hủy toàn bộ; dùng cho import tồn đầu.
+     */
+    fun submitChecked(actor: AuthenticatedUser, type: InboundType, req: InboundRequest, check: (InboundCommand, Role) -> Unit): CommandOutcome {
         val cmd = InboundRequestParser.parse(type, req)
         val hash = PayloadCanonicalizer.hash(cmd)
         return try {
-            retry.run { execute(actor.id, cmd, hash) }
+            retry.run { execute(actor.id, cmd, hash, check) }
         } catch (e: Exception) {
             // Phòng thủ: khóa request_id đã chặn trường hợp này; nếu vẫn gặp SI409 thì rollback đã xong, chạy lại một lần để đọc kết quả đã lưu.
-            if (SqlStates.has(e, SqlStates.IDEMPOTENCY)) retry.run { execute(actor.id, cmd, hash) } else throw e
+            if (SqlStates.has(e, SqlStates.IDEMPOTENCY)) retry.run { execute(actor.id, cmd, hash, check) } else throw e
         }
     }
 
-    private fun execute(actorId: Long, cmd: InboundCommand, hash: String): CommandOutcome {
+    private fun execute(actorId: Long, cmd: InboundCommand, hash: String, check: (InboundCommand, Role) -> Unit): CommandOutcome {
         val requestId = checkNotNull(cmd.requestId)
         idem.lock(requestId)
         val me = actors.reload(actorId)
@@ -58,6 +64,8 @@ class InboundService(
             val docId = idem.verify(stored, me.id, cmd.type, hash)
             return CommandOutcome(requireNotNull(reader.find(docId, me.role)), true)
         }
+
+        check(cmd, me.role)
 
         val occurred: OffsetDateTime = cmd.occurredAt
             ?: jdbc.sql("SELECT clock_timestamp()").query { rs, _ -> rs.getObject(1, OffsetDateTime::class.java) }.single()

@@ -122,6 +122,7 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             404 -> "NOT_FOUND"
             405 -> "METHOD_NOT_ALLOWED"
             406 -> "NOT_ACCEPTABLE"
+            413 -> "FILE_TOO_LARGE"
             422 -> "VALIDATION_FAILED"
             415 -> "UNSUPPORTED_MEDIA_TYPE"
             else -> "HTTP_$status"

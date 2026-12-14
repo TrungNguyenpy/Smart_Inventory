@@ -59,6 +59,8 @@ object InboundRequestParser {
         return InboundCommand(type, rid, occurred, note, req.confirmLargeQuantity == true, lines)
     }
 
+    fun isValidLotCode(code: String): Boolean = code.length <= MAX_LOT_CODE && LOT_CODE.matches(code)
+
     fun parsePreview(req: PreviewRequest): InboundCommand {
         val v = ArrayList<FieldViolation>()
         val occurred = parseOccurredAt(req.occurredAt, v)
@@ -81,7 +83,7 @@ object InboundRequestParser {
     }
 
     /** ISO-8601 bắt buộc có múi giờ (offset hoặc Z). Quy về UTC, cắt đến micro giây (độ chính xác của timestamptz). */
-    private fun parseOccurredAt(raw: String?, v: MutableList<FieldViolation>): OffsetDateTime? {
+    fun parseOccurredAt(raw: String?, v: MutableList<FieldViolation>): OffsetDateTime? {
         if (raw == null) return null
         return try {
             OffsetDateTime.parse(raw.trim()).withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)
@@ -124,7 +126,7 @@ object InboundRequestParser {
             var cost: BigDecimal? = null
             if (withLot) {
                 lotCode = r.lotCode?.trim()?.ifEmpty { null }
-                if (lotCode != null && (lotCode.length > MAX_LOT_CODE || !LOT_CODE.matches(lotCode))) {
+                if (lotCode != null && !isValidLotCode(lotCode)) {
                     v.add(FieldViolation("$p.lotCode", "1-$MAX_LOT_CODE ký tự chữ, số, '.', '_', '/', '-', khoảng trắng; bắt đầu bằng chữ hoặc số")); ok = false
                 }
                 cost = r.unitCost

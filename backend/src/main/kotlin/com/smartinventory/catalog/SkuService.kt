@@ -32,6 +32,15 @@ object SkuPolicy {
     /** Mã đơn vị: cắt khoảng trắng, chữ thường. */
     fun normalizeUnitCode(raw: String): String = raw.trim().lowercase(Locale.ROOT)
     fun isValidUnitCode(normalized: String): Boolean = UNIT_CODE.matches(normalized)
+
+    /** Lỗi của một đơn vị quy đổi (mã đã chuẩn hóa). Dùng chung cho thêm đơn vị và import CSV. */
+    fun unitViolations(code: String, factor: Long?): List<FieldViolation> {
+        val bad = ArrayList<FieldViolation>()
+        if (!isValidUnitCode(code)) bad.add(FieldViolation("code", "1-20 ký tự chữ, số, '.', '_', '-' hoặc khoảng trắng, bắt đầu bằng chữ hoặc số"))
+        if (factor == null) bad.add(FieldViolation("factor", "bắt buộc"))
+        else if (factor < 2) bad.add(FieldViolation("factor", "phải >= 2 (hệ số 1 đã dành cho đơn vị gốc)"))
+        return bad
+    }
 }
 
 /**
@@ -113,12 +122,7 @@ class SkuService(
         val expiryWarnDays = req.expiryWarnDays ?: 7
         val category = req.category?.trim()?.ifEmpty { null }
 
-        val bad = ArrayList<FieldViolation>()
-        if (!SkuPolicy.isValidSkuCode(code)) bad.add(FieldViolation("code", "2-40 ký tự A-Z, 0-9, '.', '_', '-', bắt đầu bằng chữ hoặc số"))
-        if (baseUnit !in SkuPolicy.BASE_UNITS) bad.add(FieldViolation("baseUnit", "phải là g, ml hoặc piece"))
-        if (req.trackExpiry == null) bad.add(FieldViolation("trackExpiry", "bắt buộc"))
-        bad.addAll(validateCommon(name, category, minStock, req.leadTimeDays, reviewDays, safetyDays, expiryWarnDays, req.shelfLifeDays, req.manualDailyUsage, req.orderPackQty, req.moqQty))
-        bad.addAll(checkSupplier(req.supplierId, null))
+        val bad = violationsForNew(req)
         if (bad.isNotEmpty()) throw Problems.validation(bad)
         if (skus.findByCode(code) != null) throw Problems.conflict("SKU_CODE_TAKEN", "Mã SKU đã tồn tại", "Mã SKU này đã được sử dụng.")
 
@@ -148,6 +152,28 @@ class SkuService(
 
         audit.record(actor.id, AuditAction.CREATE, AuditEntity.SKU, id, mapOf("code" to code, "baseUnit" to baseUnit, "trackExpiry" to e.trackExpiry))
         return get(id)
+    }
+
+    /**
+     * Kiểm tra hình thức và tham chiếu của một SKU mới: không ghi gì, không kiểm trùng mã. Dùng chung cho [create] và import CSV.
+     */
+    @Transactional(readOnly = true)
+    fun violationsForNew(req: CreateSkuRequest): List<FieldViolation> {
+        val code = SkuPolicy.normalizeSkuCode(req.code.orEmpty())
+        val name = req.name.orEmpty().trim()
+        val category = req.category?.trim()?.ifEmpty { null }
+        val bad = ArrayList<FieldViolation>()
+        if (!SkuPolicy.isValidSkuCode(code)) bad.add(FieldViolation("code", "2-40 ký tự A-Z, 0-9, '.', '_', '-', bắt đầu bằng chữ hoặc số"))
+        if (req.baseUnit.orEmpty() !in SkuPolicy.BASE_UNITS) bad.add(FieldViolation("baseUnit", "phải là g, ml hoặc piece"))
+        if (req.trackExpiry == null) bad.add(FieldViolation("trackExpiry", "bắt buộc"))
+        bad.addAll(
+            validateCommon(
+                name, category, req.minStock ?: 0L, req.leadTimeDays, req.reviewDays ?: 7, req.safetyDays ?: 2, req.expiryWarnDays ?: 7,
+                req.shelfLifeDays, req.manualDailyUsage, req.orderPackQty, req.moqQty,
+            ),
+        )
+        bad.addAll(checkSupplier(req.supplierId, null))
+        return bad
     }
 
     @Transactional
@@ -199,11 +225,8 @@ class SkuService(
     @Transactional
     fun addUnit(actor: AuthenticatedUser, id: Long, req: AddUnitRequest): SkuDetail {
         val code = SkuPolicy.normalizeUnitCode(req.code.orEmpty())
-        val bad = ArrayList<FieldViolation>()
-        if (!SkuPolicy.isValidUnitCode(code)) bad.add(FieldViolation("code", "1-20 ký tự chữ, số, '.', '_', '-' hoặc khoảng trắng, bắt đầu bằng chữ hoặc số"))
         val factor = req.factor
-        if (factor == null) bad.add(FieldViolation("factor", "bắt buộc"))
-        else if (factor < 2) bad.add(FieldViolation("factor", "phải >= 2 (hệ số 1 đã dành cho đơn vị gốc)"))
+        val bad = SkuPolicy.unitViolations(code, factor)
         if (bad.isNotEmpty()) throw Problems.validation(bad)
 
         if (!skus.existsById(id)) throw Problems.notFound("SKU")

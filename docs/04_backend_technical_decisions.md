@@ -793,3 +793,13 @@ Nguồn: kế hoạch 3.5 duyệt 12/12/2026 và F1-F7 duyệt 13/12/2026.
 ### 31.3 Đợt 3.5.4a (COMPLETED, Test-All 824/824 PASS)
 - Nhật ký chỉ đọc, không có API ghi, sửa, xóa. Phản hồi trả đúng giá trị đã lưu; `detail` là đối tượng JSON.
 - Không thêm index. Đo trên PostgreSQL 16 với 100.004 dòng: các truy vấn lọc 31-64 ms, trang cuối (999, size 100) 99 ms. Số đo lấy trong môi trường của trợ lý, không phải máy triển khai. Nếu chậm khi dữ liệu lớn hơn thì trình V5 để duyệt.
+
+### 31.4 Đợt 3.5.4b (COMPLETED, Test-All 846/846 PASS): quyết định G1-G3 (13/12/2026)
+- G1: import tồn đầu từ chối SKU đã có phiếu OPENING đã ghi sổ và chưa bị đảo (409 `OPENING_EXISTS`). Kiểm trong transaction ghi, sau idempotency, khi đã khóa SKU, nên gửi lại cùng `requestId` vẫn trả phiếu cũ và hai import song song không cùng lọt. `POST /api/openings` giữ D7 (không giới hạn).
+- G2: `unitCode` trống là lỗi dòng.
+- G3: cột lạ hoặc lặp thì từ chối cả file; cột không bắt buộc được bỏ; `trackExpiry` chỉ `true`/`false` (không phân biệt hoa thường).
+- Preview trả 200 kèm lỗi theo dòng; ghi file có lỗi thì không ghi gì (422, hoặc 409 khi mọi lỗi đều là xung đột với dữ liệu đã có).
+- Danh mục đi qua `SkuService.create` và `addUnit` trong một transaction, nên audit như tạo tay. Không thêm action audit riêng cho import.
+- Chi tiết API và định dạng file: `docs/25_batch_3_5_4b_integration_guide.md`.
+- Nghiệm thu 13/12/2026 (runId 20261213-202910-9e74), chủ dự án đồng ý giữ nguyên các quy tắc nghiệp vụ đã triển khai. Đợt 3.5.4 COMPLETED; baseline 846.
+- Chuyển sang checklist 3.5.5, không chặn nghiệm thu: CSV UTF-8 lưu từ Excel thật; hiệu năng import 500 SKU qua JPA.
