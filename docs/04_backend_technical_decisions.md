@@ -812,3 +812,9 @@ Nguồn: kế hoạch 3.5 duyệt 12/12/2026 và F1-F7 duyệt 13/12/2026.
 - Giới hạn 1 MB tính theo byte, nên file UTF-16 chứa được khoảng một nửa số ký tự. 500 dòng SKU thông thường vẫn dưới giới hạn.
 - Còn lại: file "CSV (Comma delimited)" mà mọi chữ có dấu đã thành `?` vẫn là file hợp lệ và sẽ được ghi nếu người dùng không xem lại bản xem trước. Chưa xử lý.
 \n
+
+## 32. Đợt 3.5.5a: kiểm thử tích hợp (COMPLETED, Test-All 859/859, 14/12/2026)
+
+- H1: chia 3.5.5a (kiểm thử) và 3.5.5b (tài liệu đóng Backend). H2: import 500 SKU xem trước dưới 3 giây, ghi dưới 30 giây. H3: `AuditFailureRollbackIT` thêm kiểm tra context, chỉ trong test. H4: mục 31.5.
+- Ma trận quyền được kiểm tự động (`RoleMatrixIT`): thêm endpoint mà không khai quyền thì test đỏ. Phải cập nhật bảng khi thêm API.
+

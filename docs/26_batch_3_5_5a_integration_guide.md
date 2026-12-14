@@ -1,6 +1,6 @@
 # Đợt 3.5.5a: Kiểm thử tích hợp 3.5
 
-Trạng thái: **đã giao, CHỜ NGHIỆM THU**. Kiểm thử, công cụ, tài liệu, và một thay đổi mã production được duyệt riêng (H4: `CsvReader` nhận "Unicode Text" của Excel, `docs/04` mục 31.5). Không sửa V1-V4, không có V5, không thêm thư viện.
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 14/12/2026). Kiểm thử, công cụ, tài liệu, và một thay đổi mã production được duyệt riêng (H4: `CsvReader` nhận "Unicode Text" của Excel, `docs/04` mục 31.5). Không sửa V1-V4, không có V5, không thêm thư viện.
 
 ## 1. Đã thêm
 
@@ -22,7 +22,7 @@ Trạng thái: **đã giao, CHỜ NGHIỆM THU**. Kiểm thử, công cụ, tài
 .\ops\Test-All.ps1
 ```
 
-Lần chạy trước khi có H4: 856/856 PASS (runId 20261214-104941-1417). Sau H4 dự kiến: Gradle 622, suite Unit 628, E2E 231, tổng **859** (chưa chạy).
+Kết quả nghiệm thu: **859/859 PASS** (Gradle 622, suite Unit 628, E2E 231; runId 20261214-112251-41c8).
 Số đo hiệu năng in ra màn hình và nằm trong `ops\reports\<runId>\perf-smoke.json` (khóa `phase35`).
 
 ## 3. Kiểm file lưu từ Excel
@@ -40,17 +40,20 @@ $env:SI_EXCEL_DIR = 'C:\temp\excel-check'
 Remove-Item Env:SI_EXCEL_DIR
 ```
 
-Suite kiểm cả việc tên tiếng Việt được lưu đúng. Nếu bị từ chối ở `expiryDate`, Excel đã đổi ngày theo vùng của máy (ví dụ `12/31/2027`). Đặt định dạng ô `yyyy-mm-dd` (Format Cells > Custom) rồi lưu lại; hệ thống cố ý không đoán thứ tự ngày/tháng.
+Suite kiểm cả việc tên tiếng Việt được lưu đúng. Kết quả 14/12/2026: 12/12 PASS (runId 20261214-114957-5ab5).
 
-## 4. Đã kiểm và chưa kiểm trong môi trường của trợ lý
+**Ngày hạn:** khi mở file CSV, Excel đổi `2027-12-31` sang định dạng ngày của máy, và import từ chối. Trước khi lưu: chọn cả cột `expiryDate`, **Ctrl+1 > Custom**, gõ `yyyy-mm-dd`. Hệ thống cố ý không đoán thứ tự ngày/tháng.
 
-- Đã kiểm: biên dịch kiểu các file Kotlin mới bằng Kotlin 2.0.21 với stub cho Spring và JUnit; câu SQL bất biến mới chạy được trên PostgreSQL 16.
-- **Chưa kiểm**: Gradle build, mọi test mới, toàn bộ script PowerShell, file lưu từ Excel thật, số đo hiệu năng.
+## 4. Môi trường đã kiểm
+
+- Chủ dự án (Windows 10): toàn bộ Gradle, E2E, PowerShell, hiệu năng và file lưu từ Excel thật.
+- Trợ lý: chỉ biên dịch kiểu bằng stub, chạy `ImportParserTest` (11/11) và câu SQL bất biến trên PostgreSQL 16.
 
 ## 5. Checklist nghiệm thu
 
-- [ ] `Test-All.ps1` PASS 100%, 0 FAIL, 0 SKIP.
-- [ ] 846 test cũ vẫn còn.
-- [ ] Gửi số đo đọc 3.5 và import 500 SKU.
-- [ ] Suite `ExcelCsv` PASS, hoặc gửi lỗi.
-- [ ] CI xanh, GitHub Context đã đồng bộ.
+- [x] `Test-All.ps1` PASS 100%, 0 FAIL, 0 SKIP.
+- [x] 846 test cũ vẫn còn.
+- [x] Số đo đọc 3.5 và import 500 SKU trong ngưỡng.
+- [x] Suite `ExcelCsv` PASS.
+- [x] Đã push `main` (commit `4d71ad3`).
+- [x] Chủ dự án xác nhận nghiệm thu.

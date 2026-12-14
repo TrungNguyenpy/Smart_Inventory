@@ -36,6 +36,7 @@ Lỗi khi ghi (RFC 9457, `errors[]` có thêm `row`):
 ## 2. Định dạng file
 
 - UTF-8, có hoặc không BOM (Excel: lưu kiểu "CSV UTF-8"), hoặc UTF-16 có BOM (Excel: "Unicode Text", đuôi `.txt`; thêm ở 3.5.5a, H4). Dấu phân cách `,`, `;` hoặc tab, tự nhận theo dòng tiêu đề.\n- Không dùng "CSV (Comma delimited)" cho dữ liệu tiếng Việt: kiểu này có thể thay chữ có dấu bằng `?`.
+- Excel đổi ngày theo vùng của máy: trước khi lưu, đặt định dạng cột `expiryDate` là `yyyy-mm-dd` (Ctrl+1 > Custom).
 - Tên cột khớp không phân biệt hoa thường; cột lạ hoặc lặp thì từ chối cả file; cột không bắt buộc được phép bỏ. Dòng trống và cột trống ở cuối được bỏ qua.
 - Số thập phân dùng dấu chấm, không có dấu phân cách nghìn. Ngày `yyyy-MM-dd` hoặc `dd/MM/yyyy` (đủ hai chữ số ngày, tháng).
 - Ô chữ bắt đầu bằng `= + - @` là lỗi.
@@ -111,7 +112,7 @@ Kết quả nghiệm thu 846 PASS (baseline mới): Gradle 613, suite Unit 619, 
 
 Chủ dự án chạy trên Windows: `.\ops\Test-All.ps1` 846/846 PASS, 0 FAIL, 0 SKIP, exit code 0 (runId 20261213-202910-9e74). Gồm Gradle 613, suite Unit 619, `Imports` 6/6, `Audit` 17/17, Migration 4/4, Performance 7/7, Invariants 15/15, Cleanup 2/2. `ImportApiIT`, upload multipart, Spring Security, repository JPA và lỗi 413 đã được kiểm trong lần chạy này.
 
-**Chưa kiểm** (chuyển sang checklist 3.5.5): CSV UTF-8 lưu từ Excel thật; hiệu năng import 500 SKU qua JPA.
+**Đã kiểm sau ở 3.5.5a** (`docs/26`): file lưu từ Excel thật ("Unicode Text") và hiệu năng import 500 SKU.
 
 ## 7. Checklist nghiệm thu
 
