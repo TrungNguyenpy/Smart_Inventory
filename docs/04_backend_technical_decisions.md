@@ -818,3 +818,8 @@ Nguồn: kế hoạch 3.5 duyệt 12/12/2026 và F1-F7 duyệt 13/12/2026.
 - H1: chia 3.5.5a (kiểm thử) và 3.5.5b (tài liệu đóng Backend). H2: import 500 SKU xem trước dưới 3 giây, ghi dưới 30 giây. H3: `AuditFailureRollbackIT` thêm kiểm tra context, chỉ trong test. H4: mục 31.5.
 - Ma trận quyền được kiểm tự động (`RoleMatrixIT`): thêm endpoint mà không khai quyền thì test đỏ. Phải cập nhật bảng khi thêm API.
 
+
+## 33. Đợt 3.5.5b: tài liệu đóng Backend (14/12/2026, chờ nghiệm thu)
+
+- H5 (duyệt 14/12/2026): file "CSV (Comma delimited)" mất dấu thành `?` không bị chặn ở Backend. Admin Web tự đọc file, hiện bảng và cảnh báo trước khi ghi, vì API xem trước không trả nội dung dòng (`docs/29` mục 7).
+- Hợp đồng API chính thức gộp ở `docs/28`; bàn giao Admin Web ở `docs/29`; nghiệm thu 3.5 ở `docs/27`.
