@@ -89,11 +89,12 @@ Chạy lọc như vậy làm dấu build không còn khớp (suy ra từ mã, ch
 ## 7. Lần Test-Full PASS gần nhất
 | Mục | Giá trị |
 |---|---|
-| Thư mục báo cáo | `ops\reports\full-20261214-210351` (theo `docs/34` mục 7) |
-| Commit | `995e8d1` (commit tạo sau lượt chạy) |
-| Kết quả | Backend 859/859, Admin Web 149/149 |
+| Thư mục báo cáo | `ops\reports\full-20261214-225039` |
+| Commit (baseline so sánh) | `09b8bfc` |
+| Kết quả | Backend 859/859, Admin Web 173/173 (132 unit, 25 E2E, 16 hạ tầng); FAIL 0, SKIP 0 |
+| GitHub Actions cùng commit | `CI` #37, `Web CI` #9: xanh |
 
-Lượt này chạy trước hai bản sửa sau nghiệm thu 4.1d, nên lần nghiệm thu 4.2a phải dùng `Test-Full.ps1`. Cập nhật bảng này sau khi chủ dự án xác nhận lượt mới.
+Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi ngày 14/12/2026.
 
 ## 8. Cải tiến
 | # | Nội dung | Quyết định 14/12/2026 |

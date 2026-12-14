@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho ĐÃ BÀN GIAO, CHỜ NGHIỆM THU; 4.2b, 4.2c chưa bắt đầu (kế hoạch ở `docs/30`) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho COMPLETED (chủ dự án nghiệm thu 14/12/2026); 4.2b Chứng từ CHỜ DUYỆT KẾ HOẠCH (`docs/37`), chưa viết code; 4.2c chưa bắt đầu (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -284,15 +284,15 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | 4.1c | App shell, menu, bảng, bộ lọc, nháp | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 116 test web). Đã thấy chạy trên Windows với tài khoản OWNER. Lúc ghi nhận, code chưa có trên GitHub nên `Web CI`/`CI` chưa kiểm. Bảng, bộ lọc, nháp chưa gắn vào màn nào. Hướng dẫn: `docs/33` |
 | 4.1d | Playwright, script tổng hợp, CI E2E | COMPLETED (chủ dự án nghiệm thu 14/12/2026; commit `995e8d1`). `Test-Full.ps1` trên Windows PASS: Backend 859/859, Admin Web 149/149 mục (gồm 116 unit test, 19 test đầu-cuối); `CI` #34 và `Web CI` #6 xanh. Hướng dẫn: `docs/34` |
 
-| 4.2a | Tồn kho: theo SKU, theo lô, chi tiết SKU, FEFO, sổ cái (chỉ đọc); baseline test web; sửa ô tìm kiếm 4.1c | ĐÃ BÀN GIAO, CHỜ NGHIỆM THU (màn hình ở `69f28aa`, gói bổ sung áp lên trên). Trợ lý chạy trên Linux: lint, typecheck, 132 unit test, build PASS; 10 test E2E PASS với Backend giả lập. Script PowerShell, Backend thật, `Test-Full.ps1`, Windows, CI của gói bổ sung: NOT RUN. Hướng dẫn: `docs/35` |
+| 4.2a | Tồn kho: theo SKU, theo lô, chi tiết SKU, FEFO, sổ cái (chỉ đọc); baseline test web; sửa ô tìm kiếm 4.1c | COMPLETED (chủ dự án nghiệm thu 14/12/2026). Commit `09b8bfc`; `Test-Full.ps1` PASS (Backend 859/859, Admin Web 173/173); `CI`, `Web CI` xanh; chủ dự án kiểm trực tiếp trên `smartinv_dev` với dữ liệu mẫu tạo qua API. Hướng dẫn: `docs/35` |
 
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
 
 **Quy trình kiểm thử** áp dụng từ 4.2: `docs/36` (chủ dự án duyệt 14/12/2026). Baseline test web từ 4.2a: 132 unit, 25 E2E.
 
-**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261214-210351` (đợt 4.1d, commit `995e8d1`; Backend 859/859, Admin Web 149/149). Lượt mới của 4.2a: CHỜ XÁC NHẬN (commit, kết quả, thư mục báo cáo).
+**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261214-225039` (commit `09b8bfc`; Backend 859/859, Admin Web 173/173, FAIL 0, SKIP 0); `CI` #37 và `Web CI` #9 xanh trên cùng commit.
 
-**Còn chờ xác nhận của 4.1:** hai bản sửa sau nghiệm thu (`WasteGuardsIT`: xác nhận bằng `Test-Full.ps1`; đọc `.env.local` UTF-8: kiểm riêng theo `docs/34` mục 9).
+**Hai bản sửa sau nghiệm thu 4.1:** đã xác nhận 14/12/2026 (`WasteGuardsIT` PASS trong lượt `Test-Full` trên; đọc `.env.local` UTF-8 kiểm riêng theo `docs/34` mục 9, in `True`).
 
 Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.
 

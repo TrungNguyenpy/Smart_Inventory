@@ -1,6 +1,6 @@
 # Smart Inventory — 35. Đợt 4.2a: tra cứu Tồn kho
 
-Trạng thái: **ĐÃ BÀN GIAO, CHỜ NGHIỆM THU**. Phần màn hình ở commit `69f28aa`; gói bổ sung (baseline test, sửa ô tìm kiếm, tài liệu) áp lên commit đó.
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 14/12/2026). Commit `09b8bfc` (màn hình ở `69f28aa`, cộng baseline test, sửa ô tìm kiếm, tài liệu). `Test-Full.ps1` và GitHub Actions: `docs/36` mục 7. Mục 3-5 bên dưới là ghi chép lúc bàn giao.
 
 ## 1. Đã làm
 - `/inventory`: tab **Theo SKU** (tìm mã/tên, nhóm hàng, trạng thái SKU, chỉ dưới tối thiểu, gồm SKU hết tồn) và tab **Theo lô** toàn kho (trạng thái hạn, khoảng hạn, gồm lô đã hết hàng).
@@ -80,12 +80,13 @@ FAIL thì gửi lại thư mục báo cáo hoặc nguyên văn lỗi; chưa push
 - Ô chọn ngày hiển thị theo ngôn ngữ trình duyệt. Ngày trong bảng luôn là dd/MM/yyyy.
 - Trạng thái "Hết hạn" chỉ kiểm bằng unit test: API không cho nhập lô đã hết hạn.
 
-## 7. Tiêu chí nghiệm thu
-- [ ] `WebBaseline.SelfTest.ps1` PASS.
-- [ ] `Test-Full.ps1` PASS trên Windows; ghi commit và thư mục báo cáo.
-- [ ] Kiểm UTF-8 in `True`.
-- [ ] `CI` và `Web CI` xanh trên đúng commit đó.
-- [ ] OWNER/MANAGER: xem được danh sách SKU, tab Theo lô, chi tiết SKU, lô FEFO, sổ cái; thấy giá nhập.
-- [ ] STAFF: không thấy cột giá nhập; response trong DevTools có `unitCost: null`.
-- [ ] Lọc, chuyển trang, tải lại và Back giữ đúng trạng thái; gõ "sữa tươi" có ngừng giữa chừng vẫn giữ dấu cách.
-- [ ] Số tồn khớp dữ liệu thật; tablet dọc và bàn phím dùng được.
+## 7. Kết quả nghiệm thu (14/12/2026)
+- [x] `Test-Full.ps1` PASS trên Windows: commit `09b8bfc`, `full-20261214-225039`.
+- [x] `CI` và `Web CI` xanh trên đúng commit đó.
+- [x] Kiểm UTF-8 in `True`.
+
+Chủ dự án kiểm trực tiếp trên `smartinv_dev` và xác nhận đúng: danh sách theo SKU; `DEMO-SUA` tồn 12.500 ml; số lượng hai lô và thứ tự FEFO; cận hạn và dưới tối thiểu; chi tiết SKU và sổ cái; bộ lọc SKU hết tồn; giữ dấu cách khi tìm; phân quyền hiển thị giá nhập.
+
+Chủ dự án không nêu riêng kết quả thử tay trên tablet dọc và bàn phím.
+
+`smartinv_dev` hiện có dữ liệu mẫu tạo qua API: SKU `DEMO-SUA`, `DEMO-RONG` (sổ cái không xóa được).
