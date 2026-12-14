@@ -310,6 +310,48 @@ Register-Suite -Name 'Performance' -Kind 'Api' -Order 88 -Description 'Smoke hie
         $S.Dataset = Get-StDataset
     } -NeedsDb
 
+    # ---------------------------------------------------------------- 3.5.5a: cac API doc cua 3.5 va import 500 SKU
+
+    Test-Case '3.5: canh bao, goi y nhap, don da dat, nhat ky - doc < 3 giay tren du lieu da nap' {
+        $tok = (Get-Actor 'MANAGER').Token
+        $paths = [ordered]@{
+            'alerts (size=100)'                = '/api/alerts?size=100'
+            'replenishment (size=100)'         = '/api/replenishment/suggestions?size=100'
+            'replenishment detail'             = ('/api/replenishment/suggestions/' + $S.Skus[0].Id)
+            'expected-orders (size=100)'       = '/api/expected-orders?size=100'
+            'audit-logs (size=100)'            = '/api/audit-logs?size=100'
+            'audit-logs action=POST'           = '/api/audit-logs?action=POST&size=100'
+        }
+        $S.Reads35Dataset = @{ skus = [long](Get-DbScalar 'SELECT count(*) FROM skus'); auditRows = [long](Get-DbScalar 'SELECT count(*) FROM audit_log') }
+        $S.Reads35 = Measure-Reads $tok $paths
+    } -NeedsDb
+
+    Test-Case '3.5: import 500 SKU qua API - xem truoc < 3 giay, ghi < 30 giay' {
+        $tok = (Get-Actor 'MANAGER').Token
+        $p = (New-UniqueName 'im5').ToUpperInvariant()
+        $sb = New-Object System.Text.StringBuilder
+        [void]$sb.Append("code,name,category,baseUnit,trackExpiry,minStock,unit1Code,unit1Factor`n")
+        for ($i = 1; $i -le 500; $i++) { [void]$sb.Append("$p-$i,SKU import $i,perf,ml,false,100,thung,12000`n") }
+        $csv = $sb.ToString()
+        Assert-Status (Invoke-Upload '/api/imports/skus/preview' $csv $tok) @(200) 'warm-up xem truoc'
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $pre = Invoke-Upload '/api/imports/skus/preview' $csv $tok
+        $sw.Stop()
+        $previewMs = [int]$sw.ElapsedMilliseconds
+        Assert-Status $pre @(200) 'xem truoc'
+        Assert-True ($pre.Body.valid -eq $true) 'file hop le'
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $r = Invoke-Upload '/api/imports/skus' $csv $tok
+        $sw.Stop()
+        $commitMs = [int]$sw.ElapsedMilliseconds
+        Assert-Status $r @(201) 'ghi'
+        Assert-Equal 500 $r.Body.created 'so SKU tao'
+        $S.Import500 = @{ previewMs = $previewMs; commitMs = $commitMs }
+        Write-Host ('       import 500 SKU: xem truoc ' + $previewMs + ' ms, ghi ' + $commitMs + ' ms')
+        Assert-True ($previewMs -lt 3000) ('xem truoc mat ' + $previewMs + ' ms')
+        Assert-True ($commitMs -lt 30000) ('ghi mat ' + $commitMs + ' ms')
+    } -NeedsDb
+
     Test-Case 'ghi so do va moi truong chay (perf-smoke.json trong thu muc bao cao)' {
         $pg = Get-DbScalar 'SELECT version()'
         $env = [ordered]@{
@@ -320,6 +362,7 @@ Register-Suite -Name 'Performance' -Kind 'Api' -Order 88 -Description 'Smoke hie
             scale       = [ordered]@{ skus = $Scale.Skus; receiptDocs = $Scale.ReceiptDocs; issueDocs = $Scale.IssueDocs; wasteDocs = $Scale.WasteDocs; documentsTotal = $S.Docs; movementsTotal = $S.Movements; lotsTotal = $S.LotCount }
             environment = [ordered]@{ os = [string][Environment]::OSVersion.VersionString; powershell = $PSVersionTable.PSVersion.ToString(); logicalCpus = [Environment]::ProcessorCount; postgres = $pg }
             results     = $S.Report
+            phase35     = [ordered]@{ dataset = $S.Reads35Dataset; reads = $S.Reads35; import500Skus = $S.Import500 }
             stocktakes  = [ordered]@{
                 method = 'Tao: 1 lan tao+huy lam warm-up roi do 3 lan tao that (huy cac lan truoc). Doc: warm-up 3 lan, do 7 lan. Duyet: warm-up bang mot dot nho da duyet, sau do duyet that MOT lan moi dot (khong replay); duyet khong lap lai duoc vi dot POSTED.'
                 dataset = $S.Dataset

@@ -95,4 +95,16 @@ Register-Suite -Name 'Imports' -Kind 'Api' -Order 87 -Description 'Import CSV: p
         $csv = "skuCode,unitCode,quantity`n" + (' ' * (1024 * 1024 + 10))
         Assert-Problem (Invoke-Upload '/api/imports/openings/preview' $csv (Get-Actor 'MANAGER').Token) 413 'FILE_TOO_LARGE' 'file lon'
     }
+
+    Test-Case 'import: Unicode Text cua Excel (UTF-16, phan cach tab) ghi dung ten tieng Viet (H4)' -NeedsDb {
+        $tok = (Get-Actor 'MANAGER').Token
+        $p = New-Prefix 'imu'
+        $name = 'S' + [char]0x1EEF + 'a t' + [char]0x01B0 + [char]0x01A1 + 'i'
+        $text = "code`tname`tbaseUnit`ttrackExpiry`r`n$p-A`t$name`tml`tfalse`r`n"
+        $bytes = [byte[]](@([Text.Encoding]::Unicode.GetPreamble()) + @([Text.Encoding]::Unicode.GetBytes($text)))
+        $r = Invoke-Upload '/api/imports/skus' '' $tok -Bytes $bytes
+        Assert-Status $r @(201) 'ghi'
+        $hex = -join ([Text.Encoding]::UTF8.GetBytes($name) | ForEach-Object { $_.ToString('x2') })
+        Assert-Equal $hex (Get-DbScalar ("SELECT encode(convert_to(name, 'UTF8'), 'hex') FROM skus WHERE code = '" + $p + "-A'")) 'ten luu dung'
+    }
 }

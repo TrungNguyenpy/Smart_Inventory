@@ -104,6 +104,10 @@ object LedgerInvariants {
             "SELECT count(*) FROM v_daily_consumption v FULL JOIN (SELECT m.location_id, m.sku_id, CAST((m.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date) AS usage_date, " +
             "-sum(m.qty_delta) AS qty FROM stock_movements m JOIN documents d ON d.id = m.document_id WHERE d.doc_type = 'ISSUE' AND d.status = 'POSTED' GROUP BY 1, 2, 3) x " +
             "ON x.location_id = v.location_id AND x.sku_id = v.sku_id AND x.usage_date = v.usage_date WHERE v.qty IS DISTINCT FROM x.qty",
+        // 3.5.5a: số đã nhận của đơn đã đặt = tổng dòng phiếu NHẬP còn hiệu lực (đã ghi, chưa đảo) gắn đơn đó.
+        "expected_order_received_equals_posted_receipts" to
+            "SELECT count(*) FROM expected_orders e WHERE e.received_qty <> (SELECT coalesce(sum(l.base_qty), 0) FROM document_lines l " +
+            "JOIN documents d ON d.id = l.document_id WHERE l.expected_order_id = e.id AND d.doc_type = 'RECEIPT' AND d.status = 'POSTED')",
     )
 
     /** Sổ đăng ký phiếu kiểm kê dựng bằng SQL trực tiếp (chỉ có ở database test). Bảng được tạo khi cần; ứng dụng không dùng và không có quyền. */

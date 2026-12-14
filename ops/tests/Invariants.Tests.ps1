@@ -78,6 +78,10 @@ Register-Suite -Name 'Invariants' -Kind 'Api' -Order 89 -Description 'Bat bien s
         Assert-ZeroRows "SELECT count(*) FROM v_daily_consumption v FULL JOIN (SELECT m.location_id, m.sku_id, CAST((m.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date) AS usage_date, -sum(m.qty_delta) AS qty FROM stock_movements m JOIN documents d ON d.id = m.document_id WHERE d.doc_type = 'ISSUE' AND d.status = 'POSTED' GROUP BY 1, 2, 3) x ON x.location_id = v.location_id AND x.sku_id = v.sku_id AND x.usage_date = v.usage_date WHERE v.qty IS DISTINCT FROM x.qty" 'tieu thu theo ngay lech'
     } -NeedsDb
 
+    Test-Case 'don da dat (3.5.5a): received_qty = tong dong phieu NHAP con hieu luc (POSTED, chua dao) gan don' {
+        Assert-ZeroRows "SELECT count(*) FROM expected_orders e WHERE e.received_qty <> (SELECT coalesce(sum(l.base_qty), 0) FROM document_lines l JOIN documents d ON d.id = l.document_id WHERE l.expected_order_id = e.id AND d.doc_type = 'RECEIPT' AND d.status = 'POSTED')" 'received_qty lech'
+    } -NeedsDb
+
     Test-Case 'tong /api/inventory/stock (qua API, moi trang) = tong stock_balances' {
         $tok = (Get-Actor 'MANAGER').Token
         $sum = [long]0

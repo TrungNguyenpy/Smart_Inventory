@@ -803,3 +803,12 @@ Nguồn: kế hoạch 3.5 duyệt 12/12/2026 và F1-F7 duyệt 13/12/2026.
 - Chi tiết API và định dạng file: `docs/25_batch_3_5_4b_integration_guide.md`.
 - Nghiệm thu 13/12/2026 (runId 20261213-202910-9e74), chủ dự án đồng ý giữ nguyên các quy tắc nghiệp vụ đã triển khai. Đợt 3.5.4 COMPLETED; baseline 846.
 - Chuyển sang checklist 3.5.5, không chặn nghiệm thu: CSV UTF-8 lưu từ Excel thật; hiệu năng import 500 SKU qua JPA.
+
+### 31.5 H4: nhận "Unicode Text" của Excel (14/12/2026, đợt 3.5.5a)
+
+- Phát hiện khi kiểm thật: bản Excel trên máy chủ dự án không có kiểu "CSV UTF-8". "CSV (Comma delimited)" có thể làm mất dấu tiếng Việt.
+- Chủ dự án chọn phương án A: import nhận thêm UTF-16 CÓ BOM và dấu phân cách tab. Sửa F3; chỉ đổi `CsvReader`, không thêm thư viện, không migration.
+- UTF-16 không có BOM vẫn bị từ chối. File UTF-8 phân cách `,` hoặc `;` xử lý như trước; thay đổi duy nhất với UTF-8 là file phân cách tab nay cũng đọc được.
+- Giới hạn 1 MB tính theo byte, nên file UTF-16 chứa được khoảng một nửa số ký tự. 500 dòng SKU thông thường vẫn dưới giới hạn.
+- Còn lại: file "CSV (Comma delimited)" mà mọi chữ có dấu đã thành `?` vẫn là file hợp lệ và sẽ được ghi nếu người dùng không xem lại bản xem trước. Chưa xử lý.
+\n

@@ -8,6 +8,7 @@ import com.smartinventory.support.appProperties
 import com.smartinventory.support.json
 import com.smartinventory.support.jsonLong
 import com.smartinventory.support.scalarLong
+import com.smartinventory.support.uploadCsv
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -21,7 +22,10 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
-/** Idempotency chéo hai chiều giữa đơn đã đặt và MỌI nghiệp vụ dùng requestId (kể cả chạy đồng thời). */
+/**
+ * Idempotency chéo hai chiều giữa đơn đã đặt và MỌI nghiệp vụ dùng requestId (kể cả chạy đồng thời).
+ * 3.5.5a bổ sung import tồn đầu với cùng danh sách nghiệp vụ và với đơn đã đặt.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ExpectedOrderIdempotencyIT {
     companion object {
@@ -161,6 +165,60 @@ class ExpectedOrderIdempotencyIT {
                 assertEquals(1, results.count { ok(it) }, "${op.name}: ${results.map { "${it.statusCode()} ${it.body()}" }}")
                 assertConflict(results.single { !ok(it) }, op.name)
                 assertEquals(1L, uses(rid), op.name)
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun importOpening(s: TestSku, rid: UUID, token: String = f.token("MANAGER")): HttpResponse<String> =
+        uploadCsv(port, "/api/imports/openings", "skuCode,unitCode,quantity\n${s.code},ml,100\n", token, mapOf("requestId" to rid.toString()))
+
+    private fun otherOperations(): List<Operation> = operations() + Operation("expected order") {
+        val s = ib.sku()
+        ({ rid -> order(s, rid) })
+    }
+
+    @Test
+    fun `a requestId used by any other operation cannot import opening stock`() {
+        for (op in otherOperations()) {
+            val rid = UUID.randomUUID()
+            val first = op.prepare()(rid)
+            check(ok(first)) { "${op.name}: ${first.statusCode()} ${first.body()}" }
+            val s = ib.sku(trackExpiry = false)
+            assertConflict(importOpening(s, rid), op.name)
+            assertEquals(0L, ib.balance(s), op.name)
+        }
+    }
+
+    @Test
+    fun `a requestId used by an opening import cannot run any other operation`() {
+        for (op in otherOperations()) {
+            val run = op.prepare()
+            val rid = UUID.randomUUID()
+            val first = importOpening(ib.sku(trackExpiry = false), rid)
+            assertEquals(201, first.statusCode(), first.body())
+            assertConflict(run(rid), op.name)
+            assertEquals(1L, uses(rid), op.name)
+        }
+    }
+
+    @Test
+    fun `an opening import and an order racing on one requestId - exactly one wins`() {
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val token = f.token("MANAGER")
+            repeat(5) { round ->
+                val imported = ib.sku(trackExpiry = false)
+                val ordered = ib.sku()
+                val rid = UUID.randomUUID()
+                val gate = CyclicBarrier(2)
+                val a = pool.submit<HttpResponse<String>> { gate.await(); importOpening(imported, rid, token) }
+                val b = pool.submit<HttpResponse<String>> { gate.await(); order(ordered, rid, token) }
+                val results = listOf(a.get(60, TimeUnit.SECONDS), b.get(60, TimeUnit.SECONDS))
+                assertEquals(1, results.count { ok(it) }, "vòng $round: ${results.map { "${it.statusCode()} ${it.body()}" }}")
+                assertConflict(results.single { !ok(it) }, "vòng $round")
+                assertEquals(1L, uses(rid), "vòng $round")
             }
         } finally {
             pool.shutdownNow()

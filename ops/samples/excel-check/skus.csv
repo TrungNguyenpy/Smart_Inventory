@@ -1,0 +1,3 @@
+﻿code,name,category,baseUnit,trackExpiry,minStock,unit1Code,unit1Factor
+EXCEL-SUA,Sữa tươi (loại 1),Sữa,ml,true,5000,thung,12000
+EXCEL-DUONG,"Đường, mía",,g,false,,bao,50000

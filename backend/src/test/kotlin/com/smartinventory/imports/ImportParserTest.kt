@@ -42,6 +42,29 @@ class ImportParserTest {
         assertEquals(3, records[2].row)
     }
 
+    private fun unicodeText(s: String, bigEndian: Boolean = false): ByteArray =
+        if (bigEndian) byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + s.toByteArray(Charsets.UTF_16BE)
+        else byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + s.toByteArray(Charsets.UTF_16LE)
+
+    @Test
+    fun `Unicode Text cua Excel (UTF-16 co BOM, phan cach tab) giu dung tieng Viet`() {
+        val text = "code\tname\tbaseUnit\ttrackExpiry\r\nA1\t\"Đường, mía\"\tg\tFALSE\r\nB2\tSữa tươi (loại 1)\tml\tTRUE\r\n"
+        for (bigEndian in listOf(false, true)) {
+            val rows = ImportParser.catalog(unicodeText(text, bigEndian))
+            assertEquals(listOf("Đường, mía", "Sữa tươi (loại 1)"), rows.map { it.name })
+            assertEquals(listOf(2, 3), rows.map { it.row })
+            assertTrue(rows.all { it.findings.isEmpty() })
+        }
+    }
+
+    @Test
+    fun `UTF-16 hong bi tu choi va tab trong o khong doi dau phan cach cua file phay`() {
+        val broken = unicodeText("skuCode\tunitCode") + byteArrayOf(0x41)
+        assertTrue(fileError { ImportParser.openings(broken) }.contains("UTF-8"))
+        val records = CsvReader.parse("a,b,c\n1\t2,3,4\n")
+        assertEquals(listOf("1\t2", "3", "4"), records[1].fields)
+    }
+
     @Test
     fun `file hong bi tu choi ca file`() {
         assertTrue(fileError { ImportParser.openings(bytes("skuCode,unitCode,quantity\n\"A1,ml,1\n")) }.contains("thiếu dấu nháy"))

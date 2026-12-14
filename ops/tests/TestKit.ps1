@@ -344,12 +344,13 @@ function Invoke-Api {
 # Gui nhieu yeu cau gan nhu dong thoi (de kiem tra tranh chap). Calls: mang hashtable @{Method;Path;Token;Body}.
 # Upload multipart (import CSV): truong 'file' kem cac truong chu.
 function Invoke-Upload {
-    param([string]$Path, [string]$Csv, [string]$Token, [hashtable]$Fields = @{})
+    param([string]$Path, [string]$Csv, [string]$Token, [hashtable]$Fields = @{}, [byte[]]$Bytes = $null)
     $req = New-ApiRequest -Method 'POST' -Path $Path -Token $Token -Body $null -RawBody '' -ContentType 'application/json' -Headers $null
     $content = New-Object System.Net.Http.MultipartFormDataContent
     foreach ($k in $Fields.Keys) { $content.Add((New-Object System.Net.Http.StringContent -ArgumentList @([string]$Fields[$k])), [string]$k) }
-    $bytes = [Text.Encoding]::UTF8.GetBytes($Csv)
-    $part = New-Object System.Net.Http.ByteArrayContent -ArgumentList (, $bytes)
+    # -Bytes: gui dung tung byte cua file that (BOM, CRLF, bang ma) thay vi ma hoa lai chuoi $Csv
+    if ($null -eq $Bytes) { $Bytes = [Text.Encoding]::UTF8.GetBytes($Csv) }
+    $part = New-Object System.Net.Http.ByteArrayContent -ArgumentList (, $Bytes)
     $part.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse('text/csv')
     $content.Add($part, 'file', 'import.csv')
     $req.Content = $content

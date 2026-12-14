@@ -35,7 +35,7 @@ Lỗi khi ghi (RFC 9457, `errors[]` có thêm `row`):
 
 ## 2. Định dạng file
 
-- UTF-8, có hoặc không BOM (Excel: lưu kiểu "CSV UTF-8"). Dấu phân cách `,` hoặc `;`, tự nhận theo dòng tiêu đề.
+- UTF-8, có hoặc không BOM (Excel: lưu kiểu "CSV UTF-8"), hoặc UTF-16 có BOM (Excel: "Unicode Text", đuôi `.txt`; thêm ở 3.5.5a, H4). Dấu phân cách `,`, `;` hoặc tab, tự nhận theo dòng tiêu đề.\n- Không dùng "CSV (Comma delimited)" cho dữ liệu tiếng Việt: kiểu này có thể thay chữ có dấu bằng `?`.
 - Tên cột khớp không phân biệt hoa thường; cột lạ hoặc lặp thì từ chối cả file; cột không bắt buộc được phép bỏ. Dòng trống và cột trống ở cuối được bỏ qua.
 - Số thập phân dùng dấu chấm, không có dấu phân cách nghìn. Ngày `yyyy-MM-dd` hoặc `dd/MM/yyyy` (đủ hai chữ số ngày, tháng).
 - Ô chữ bắt đầu bằng `= + - @` là lỗi.

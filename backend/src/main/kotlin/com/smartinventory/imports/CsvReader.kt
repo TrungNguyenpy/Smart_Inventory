@@ -2,6 +2,7 @@ package com.smartinventory.imports
 
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 
@@ -14,28 +15,41 @@ class CsvRecord(val row: Int, val fields: List<String>) {
 class CsvFormatException(message: String) : RuntimeException(message)
 
 /**
- * Đọc CSV theo F3: UTF-8 (có hoặc không BOM), dấu phân cách `,` hoặc `;` tự nhận theo dòng tiêu đề, dấu nháy kép kiểu RFC 4180
+ * Đọc CSV theo F3 và H4: UTF-8 (có hoặc không BOM) hoặc UTF-16 CÓ BOM ("Unicode Text" của Excel, cho bản Excel không có
+ * "CSV UTF-8"); dấu phân cách `,`, `;` hoặc tab tự nhận theo dòng tiêu đề, dấu nháy kép kiểu RFC 4180
  * (`""` là một dấu nháy; dấu phân cách và xuống dòng được phép nằm trong ô có nháy). Lớp thuần, không phụ thuộc Spring.
  */
 object CsvReader {
     fun decode(bytes: ByteArray): String {
-        val decoder = StandardCharsets.UTF_8.newDecoder()
+        val decoder = charsetOf(bytes).newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
         val text = try {
             decoder.decode(ByteBuffer.wrap(bytes)).toString()
         } catch (e: CharacterCodingException) {
-            throw CsvFormatException("file phải là UTF-8 (trong Excel chọn kiểu lưu \"CSV UTF-8\")")
+            throw CsvFormatException("file phải là UTF-8 hoặc Unicode Text (trong Excel chọn kiểu lưu \"CSV UTF-8\" hoặc \"Unicode Text\")")
         }
         if (text.indexOf('\u0000') >= 0) throw CsvFormatException("file không phải văn bản CSV UTF-8")
         return text.removePrefix("﻿")
     }
 
-    /** Đếm `,` và `;` ngoài dấu nháy trên bản ghi đầu; chọn dấu xuất hiện nhiều hơn, không có dấu nào (một cột) thì dùng `,`. */
+    /** UTF-16 chỉ được nhận khi có BOM (FF FE hoặc FE FF); mọi trường hợp khác đọc nghiêm ngặt là UTF-8. */
+    private fun charsetOf(bytes: ByteArray): Charset {
+        if (bytes.size >= 2) {
+            val first = bytes[0].toInt() and 0xFF
+            val second = bytes[1].toInt() and 0xFF
+            if (first == 0xFF && second == 0xFE) return StandardCharsets.UTF_16LE
+            if (first == 0xFE && second == 0xFF) return StandardCharsets.UTF_16BE
+        }
+        return StandardCharsets.UTF_8
+    }
+
+    /** Đếm `,`, `;` và tab ngoài dấu nháy trên bản ghi đầu; chọn dấu xuất hiện nhiều nhất, không có dấu nào (một cột) thì dùng `,`. */
     fun detectDelimiter(text: String): Char {
         var quoted = false
         var commas = 0
         var semicolons = 0
+        var tabs = 0
         for (c in text) {
             if (c == '"') {
                 quoted = !quoted
@@ -43,9 +57,14 @@ object CsvReader {
                 if (c == '\r' || c == '\n') break
                 if (c == ',') commas++
                 if (c == ';') semicolons++
+                if (c == '\t') tabs++
             }
         }
-        return if (semicolons > commas) ';' else ','
+        return when {
+            tabs > commas && tabs > semicolons -> '\t'
+            semicolons > commas -> ';'
+            else -> ','
+        }
     }
 
     fun parse(text: String): List<CsvRecord> {
