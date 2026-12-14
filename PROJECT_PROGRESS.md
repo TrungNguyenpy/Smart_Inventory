@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1a COMPLETED; 4.1b COMPLETED; 4.1c COMPLETED; 4.1d CHỜ NGHIỆM THU (kế hoạch ở `docs/30`) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2 chưa bắt đầu (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -282,12 +282,12 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | 4.1a | Khung dự án, design token, component cơ bản, định dạng vi-VN, CI tĩnh | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 35 test web; commit `0170062`; `Web CI` #1 và `CI` #29 xanh). Hướng dẫn: `docs/31` |
 | 4.1b | Proxy, phiên, CSRF, đăng nhập | COMPLETED (chủ dự án nghiệm thu 14/12/2026; commit `649560f`; 79 test web). Chủ dự án đăng nhập OWNER được với Backend thật trên Windows. Trợ lý chưa kiểm được kết quả `Web CI`/`CI` của commit này. Hướng dẫn: `docs/32` |
 | 4.1c | App shell, menu, bảng, bộ lọc, nháp | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 116 test web). Đã thấy chạy trên Windows với tài khoản OWNER. Lúc ghi nhận, code chưa có trên GitHub nên `Web CI`/`CI` chưa kiểm. Bảng, bộ lọc, nháp chưa gắn vào màn nào. Hướng dẫn: `docs/33` |
-| 4.1d | Playwright, script tổng hợp, CI E2E | CHỜ NGHIỆM THU. 19 test đầu-cuối, `ops/Test-Web.ps1`, `ops/Test-Full.ps1`, job `e2e`. Trợ lý mới chạy với Backend giả lập; Backend thật, script PowerShell, CI và Windows chưa chạy. Hướng dẫn: `docs/34` |
+| 4.1d | Playwright, script tổng hợp, CI E2E | COMPLETED (chủ dự án nghiệm thu 14/12/2026; commit `995e8d1`). `Test-Full.ps1` trên Windows PASS: Backend 859/859, Admin Web 149/149 mục (gồm 116 unit test, 19 test đầu-cuối); `CI` #34 và `Web CI` #6 xanh. Hướng dẫn: `docs/34` |
 
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
 
 Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.
 
-**Vấn đề còn mở (test Backend chập chờn):** `WasteGuardsIT`, ca `an actor demoted while waiting can still waste and loses cost visibility`, từng FAILED trên CI (dòng 134); chạy lại thì xanh, không đổi mã. Nguyên nhân nghi ngờ (chưa chứng minh): test tìm chuỗi `9191` trong toàn bộ JSON nên có thể trùng ngẫu nhiên với mã SKU hoặc mốc thời gian, cùng kiểu lỗi đã gặp ở 3.3.1. Đề xuất chỉ sửa test (kiểm đúng trường `unitCost`), chờ chủ dự án duyệt.
+**Đã sửa, chờ chủ dự án kiểm (test Backend chập chờn):** `WasteGuardsIT`, ca `an actor demoted while waiting can still waste and loses cost visibility`, từng FAILED trên CI (dòng 134); chạy lại thì xanh, không đổi mã. Nguyên nhân nghi ngờ (chưa chứng minh): test tìm chuỗi `9191` trong toàn bộ JSON nên có thể trùng ngẫu nhiên với mã SKU hoặc mốc thời gian, cùng kiểu lỗi đã gặp ở 3.3.1. Chủ dự án duyệt 14/12/2026: chỉ sửa ca test này để kiểm đúng trường `unitCost`; mã chạy thật không đổi. Một số test khác vẫn tìm chuỗi số trong toàn bộ JSON theo cùng kiểu (chưa sửa).
 
-**Vấn đề còn mở (mã hóa `.env.local`):** `Import-EnvLocal` trong `ops\Common.ps1` đọc file không chỉ định UTF-8, nên trên Windows PowerShell 5.1 giá trị có dấu bị hỏng (đã gặp: họ tên OWNER bootstrap). Đề xuất thêm `-Encoding UTF8` vào `Get-Content`, chờ chủ dự án duyệt. Tạm thời chỉ dùng giá trị không dấu trong `.env.local`.
+**Đã sửa, chờ chủ dự án kiểm (mã hóa `.env.local`):** `Import-EnvLocal` trong `ops\Common.ps1` đọc file không chỉ định UTF-8, nên trên Windows PowerShell 5.1 giá trị có dấu bị hỏng (đã gặp: họ tên OWNER bootstrap). Chủ dự án duyệt 14/12/2026: đã thêm `-Encoding UTF8` vào `Get-Content`. Lưu `.env.local` bằng UTF-8. Giá trị đã ghi vào database trước đây không tự đổi.

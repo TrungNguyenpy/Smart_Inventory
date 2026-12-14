@@ -25,7 +25,7 @@ function Import-EnvLocal {
     if (-not (Test-Path $Path)) {
         throw "Khong thay $Path. Sao chep .env.local.example thanh .env.local roi dien gia tri (file nay khong duoc commit)."
     }
-    foreach ($line in Get-Content -Path $Path) {
+    foreach ($line in Get-Content -Path $Path -Encoding UTF8) {
         $t = $line.Trim()
         if ($t.Length -eq 0 -or $t.StartsWith('#')) { continue }
         $i = $t.IndexOf('=')

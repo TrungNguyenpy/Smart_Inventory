@@ -131,7 +131,9 @@ class WasteGuardsIT {
             f.http.send("POST", "/api/wastes", w.body(w.line(s, 10, a), rid = rid), token)
         }
         assertEquals(201, r.statusCode(), r.body())
-        assertFalse(r.body().contains("9191"))
+        // Kiểm đúng trường giá: tìm "9191" trong cả JSON có thể trùng ngẫu nhiên với mốc thời gian hoặc mã sinh ra.
+        val costs = Regex("\"unitCost\":([^,}]+)").findAll(r.body()).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("null"), costs, r.body())
         assertEquals(90L, ib.balance(s))
     }
 
