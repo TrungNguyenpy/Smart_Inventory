@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | CHƯA BẮT ĐẦU |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1a đã bàn giao, CHỜ NGHIỆM THU (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -272,3 +272,18 @@ Giai đoạn 03 tiếp tục trong đoạn chat riêng. Đọc theo thứ tự: 
 - Chỉ tài liệu: `docs/27` (nghiệm thu 3.5 và đối chiếu BA V1), `docs/28` (hợp đồng 60 endpoint), `docs/29` (bàn giao Admin Web). Không đổi mã, test, migration; baseline giữ 859.
 - H5: không chặn file mất dấu ở Backend. API xem trước import không trả nội dung dòng, nên Admin Web phải tự đọc file để hiện và cảnh báo (`docs/29` mục 7).
 - Đối chiếu BA V1: không thấy mục nào thiếu ở tầng Backend (`docs/27` mục 7). Chủ dự án xác nhận đóng giai đoạn 3.5 và 03 (14/12/2026); commit tài liệu `25578d1`.
+
+## Giai đoạn 04 — Admin Web (14/12/2026)
+
+Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_plan.md` (chủ dự án duyệt 14/12/2026).
+
+| Đợt | Nội dung | Trạng thái |
+|---|---|---|
+| 4.1a | Khung dự án, design token, component cơ bản, định dạng vi-VN, CI tĩnh | CHỜ NGHIỆM THU (`docs/31`). Trợ lý đã chạy trên Linux: ci, lint, typecheck, 35 test, build PASS. Windows và Web CI: CHƯA CHẠY |
+| 4.1b | Proxy, phiên, CSRF, đăng nhập | CHƯA BẮT ĐẦU |
+| 4.1c | App shell, menu, bảng, bộ lọc, nháp | CHƯA BẮT ĐẦU |
+| 4.1d | Playwright, script tổng hợp, CI E2E | CHƯA BẮT ĐẦU |
+
+Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
+
+Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.

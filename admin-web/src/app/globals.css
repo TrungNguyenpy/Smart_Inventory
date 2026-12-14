@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* Design token: nguon duy nhat cho mau, chu, bo goc, do cao. Component chi dung token, khong ghi ma mau truc tiep. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-canvas: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-subtle: #f0f1f3;
+  --color-line: #e3e5e8;
+  --color-line-strong: #c9ced6;
+  --color-ink: #17191c;
+  --color-muted: #5c6470;
+  --color-accent: #2257d6;
+  --color-accent-hover: #1b47b3;
+  --color-accent-soft: #e9effc;
+  --color-danger: #c0262d;
+  --color-danger-hover: #9f1d24;
+  --color-danger-soft: #fdecec;
+  --color-warning: #8a5800;
+  --color-warning-soft: #fdf3dc;
+  --color-success: #1d6b3f;
+  --color-success-soft: #e6f4ec;
+  --color-overlay: rgb(23 25 28 / 0.4);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --radius-control: 6px;
+  --radius-panel: 8px;
+
+  --spacing-control-sm: 28px;
+  --spacing-control: 34px;
+  --spacing-row: 36px;
+
+  --shadow-overlay: 0 8px 24px rgb(23 25 28 / 0.14);
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+}
