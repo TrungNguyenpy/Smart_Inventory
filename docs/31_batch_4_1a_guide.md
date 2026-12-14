@@ -1,6 +1,6 @@
 # Smart Inventory — 31. Đợt 4.1a: Admin Web khung dự án
 
-Trạng thái: **CHỜ NGHIỆM THU** (bàn giao 14/12/2026, gốc commit `f192638`).
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 14/12/2026; commit `0170062`; `Web CI` #1 và `CI` #29 xanh). Mục 4 giữ kết quả tại thời điểm bàn giao.
 
 ## 1. Phạm vi
 Khung Next.js trong `admin-web/`, khóa phiên bản, design token, component cơ bản (Button, Input, Select, Field, Badge, Spinner, Skeleton, Dialog, ConfirmDialog), định dạng vi-VN, unit test, workflow `Web CI`. Chưa có đăng nhập, proxy, app shell, bảng. Không đổi Backend, database, migration, `ci.yml`, script `ops`.
@@ -49,10 +49,10 @@ Nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` thay `npm`. ZIP ghi đè `.gi
 | Test Backend (859) | NOT RUN (đợt này không đổi Backend) |
 
 ## 5. Tiêu chí nghiệm thu
-- [ ] `npm ci`, lint, typecheck, test, build qua trên Windows.
-- [ ] `npm run dev` mở được trang chủ tiếng Việt.
-- [ ] `package-lock.json` được commit và không đổi sau `npm ci`.
-- [ ] `Web CI` và `CI` (Backend) đều xanh sau khi push.
+- [x] `npm ci`, lint, typecheck, test, build qua trên Windows.
+- [x] `npm run dev` mở được trang chủ tiếng Việt.
+- [x] `package-lock.json` được commit và không đổi sau `npm ci`.
+- [x] `Web CI` và `CI` (Backend) đều xanh sau khi push.
 
 ## 6. Ghi chú
 - ESLint 9.39.5 đã hết hỗ trợ (npm in cảnh báo). Giữ vì plugin trong `eslint-config-next` chưa khai báo hỗ trợ ESLint 10. Chỉ dùng khi phát triển.

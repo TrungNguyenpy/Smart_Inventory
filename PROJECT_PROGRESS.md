@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1a đã bàn giao, CHỜ NGHIỆM THU (kế hoạch ở `docs/30`) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1a COMPLETED; 4.1b chưa bắt đầu (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -279,7 +279,7 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
-| 4.1a | Khung dự án, design token, component cơ bản, định dạng vi-VN, CI tĩnh | CHỜ NGHIỆM THU (`docs/31`). Trợ lý đã chạy trên Linux: ci, lint, typecheck, 35 test, build PASS. Windows và Web CI: CHƯA CHẠY |
+| 4.1a | Khung dự án, design token, component cơ bản, định dạng vi-VN, CI tĩnh | COMPLETED (chủ dự án nghiệm thu 14/12/2026; 35 test web; commit `0170062`; `Web CI` #1 và `CI` #29 xanh). Hướng dẫn: `docs/31` |
 | 4.1b | Proxy, phiên, CSRF, đăng nhập | CHƯA BẮT ĐẦU |
 | 4.1c | App shell, menu, bảng, bộ lọc, nháp | CHƯA BẮT ĐẦU |
 | 4.1d | Playwright, script tổng hợp, CI E2E | CHƯA BẮT ĐẦU |
@@ -287,3 +287,5 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
 
 Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.
+
+**Vấn đề còn mở (test Backend chập chờn):** `WasteGuardsIT`, ca `an actor demoted while waiting can still waste and loses cost visibility`, từng FAILED trên CI (dòng 134); chạy lại thì xanh, không đổi mã. Nguyên nhân nghi ngờ (chưa chứng minh): test tìm chuỗi `9191` trong toàn bộ JSON nên có thể trùng ngẫu nhiên với mã SKU hoặc mốc thời gian, cùng kiểu lỗi đã gặp ở 3.3.1. Đề xuất chỉ sửa test (kiểm đúng trường `unitCost`), chờ chủ dự án duyệt.
