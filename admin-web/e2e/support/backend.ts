@@ -194,7 +194,7 @@ export async function seedDocuments(): Promise<SeededDocuments> {
   const openCount = async (skuId: number) =>
     idOf(await call("POST", "/api/stocktakes", owner, { requestId: randomUUID(), reason: "Kiểm kê thử", skuIds: [skuId] }));
   const stocktakeId = await openCount(sku.id);
-  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=200`, owner)).json()) as {
+  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=100`, owner)).json()) as {
     lines: { items: { lot: { id: number; code: string }; currentQty: number }[] };
   };
   for (const line of view.lines.items) {
