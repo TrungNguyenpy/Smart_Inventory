@@ -67,7 +67,7 @@ Toàn bộ 4.2 chỉ đọc. Chia 4.2a Tồn kho, 4.2b Chứng từ, 4.2c Cảnh
 
 Chấp nhận giới hạn API: không sắp xếp theo cột; nhóm hàng lọc bằng tên chính xác (không phân biệt hoa thường); lọc người tạo bằng cách bấm tên trên dòng; không realtime, dùng nút Làm mới.
 
-Tiến độ: 4.2a COMPLETED (14/12/2026). 4.2b đã bàn giao, chờ nghiệm thu (`docs/37`, `docs/38`).
+Tiến độ: 4.2a COMPLETED (14/12/2026); 4.2b COMPLETED (15/12/2026, `docs/37`, `docs/38`). Còn 4.2c.
 
 ### Quy trình kiểm thử từ 4.2 (chủ dự án duyệt 14/12/2026)
 Toàn văn ở `docs/36_testing_process.md`. Tóm tắt: đợt nhỏ nghiệm thu bằng `Test-Web.ps1` trên Windows cùng `CI`, `Web CI` xanh trên đúng commit; `Test-Full.ps1` khi có thay đổi Backend hoặc toàn hệ thống (so với lần `Test-Full` PASS gần nhất), cuối giai đoạn lớn, nghiệm thu Phase 4 và trước phát hành. Số test web có mức tối thiểu trong `ops/web-test-baseline.json`.

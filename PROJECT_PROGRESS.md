@@ -7,7 +7,7 @@ Cập nhật: 14/12/2026 (3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLE
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho COMPLETED (chủ dự án nghiệm thu 14/12/2026); 4.2b Chứng từ ĐÃ BÀN GIAO, CHỜ NGHIỆM THU; 4.2c chưa bắt đầu (kế hoạch ở `docs/30`) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho COMPLETED (chủ dự án nghiệm thu 14/12/2026); 4.2b Chứng từ COMPLETED (15/12/2026); 4.2c chưa bắt đầu (kế hoạch ở `docs/30`) |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -285,7 +285,7 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | 4.1d | Playwright, script tổng hợp, CI E2E | COMPLETED (chủ dự án nghiệm thu 14/12/2026; commit `995e8d1`). `Test-Full.ps1` trên Windows PASS: Backend 859/859, Admin Web 149/149 mục (gồm 116 unit test, 19 test đầu-cuối); `CI` #34 và `Web CI` #6 xanh. Hướng dẫn: `docs/34` |
 
 | 4.2a | Tồn kho: theo SKU, theo lô, chi tiết SKU, FEFO, sổ cái (chỉ đọc); baseline test web; sửa ô tìm kiếm 4.1c | COMPLETED (chủ dự án nghiệm thu 14/12/2026). Commit `09b8bfc`; `Test-Full.ps1` PASS (Backend 859/859, Admin Web 173/173); `CI`, `Web CI` xanh; chủ dự án kiểm trực tiếp trên `smartinv_dev` với dữ liệu mẫu tạo qua API. Hướng dẫn: `docs/35` |
-| 4.2b | Chứng từ: danh sách, chi tiết theo loại phiếu, liên kết với SKU và sổ cái (chỉ đọc) | ĐÃ BÀN GIAO, CHỜ NGHIỆM THU (duyệt kế hoạch 14/12/2026, `docs/37`). Trợ lý chạy trên Linux: lint, typecheck, 152 unit test, build PASS; 21 test E2E PASS với Backend giả lập. Backend thật, `Test-Web.ps1`, Windows, CI: NOT RUN. Hướng dẫn: `docs/38` |
+| 4.2b | Chứng từ: danh sách, chi tiết theo loại phiếu, liên kết với SKU và sổ cái (chỉ đọc) | COMPLETED (chủ dự án nghiệm thu 15/12/2026). Commit `aac9965`; `Test-Web.ps1` PASS 204/204 (`ops\reports\20261215-153219-e548`); `CI` #40 và `Web CI` #12 xanh. Commit `3671312` có lỗi dữ liệu mẫu E2E (`size=200`, Web CI #11 đỏ), đã sửa ở `aac9965`. Hướng dẫn: `docs/38` |
 
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
 

@@ -1,6 +1,6 @@
 # Smart Inventory — 38. Đợt 4.2b: tra cứu Chứng từ
 
-Trạng thái: **ĐÃ BÀN GIAO, CHỜ NGHIỆM THU**. Kế hoạch đã duyệt: `docs/37`. Áp lên commit `5cb8f57`.
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 15/12/2026). Nghiệm thu ở commit `aac9965`: `Test-Web.ps1` PASS 204/204, `CI` #40 và `Web CI` #12 xanh. Mục 3-5 là ghi chép lúc bàn giao.
 
 ## 1. Đã làm
 - `/documents`: lọc loại, trạng thái, khoảng ngày; lọc SKU, lô, người tạo khi đi từ liên kết; bộ lọc và trang trên URL.
