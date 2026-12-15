@@ -68,7 +68,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.2a | 132 | 25 | Test tồn kho và test hồi quy ô tìm kiếm; bắt đầu áp baseline | 14/12/2026 |
 | 4.2b | 152 | 36 | Thêm 20 unit và 11 E2E cho Chứng từ | 14/12/2026 (kế hoạch 4.2b) |
 | 4.2c | 172 | 44 | Thêm 20 unit và 8 E2E cho Cảnh báo và Tổng quan (đã nghiệm thu 4.2c) | 15/12/2026 (kế hoạch 4.2c) |
-| 4.3a | 252 | 55 | Thêm 80 unit và 11 E2E cho nền tảng form và Nhà cung cấp (đã nghiệm thu 4.3a, commit `c950dda`) | 15/12/2026 (nghiệm thu 4.3a) |
+| 4.3a | 252 | 55 | Thêm 80 unit và 11 E2E cho nền tảng form và Nhà cung cấp (đã nghiệm thu 4.3a: mã ở commit `c950dda`; bằng chứng `Test-Web.ps1` PASS trên commit `4be858f`, working tree sạch, báo cáo `ops/reports/20261215-224545-16bd`) | 15/12/2026 (nghiệm thu 4.3a) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
