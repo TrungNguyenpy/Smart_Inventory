@@ -1,6 +1,6 @@
 # Smart Inventory — 40. Đợt 4.2c: Cảnh báo và Tổng quan
 
-Trạng thái: **ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU** (chưa COMPLETED). Gốc: `285e648` (HEAD của `main` lúc bắt đầu, đã đối chiếu với `origin/main`). Kế hoạch đã duyệt: `docs/39` (Q1-Q7 theo đề xuất).
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 15/12/2026). Commit `323215e`; `Test-Full.ps1` PASS (`ops\reports\full-20261215-164036`): Backend 859/859, Admin Web 232/232 (Web unit 173 mục = 172 test + `npm test`; E2E 47 mục = 44 test + 3 hạ tầng); `CI` #42 và `Web CI` #14 xanh. Mục 4-6 là ghi chép lúc bàn giao. Gốc: `285e648` (HEAD của `main` lúc bắt đầu, đã đối chiếu với `origin/main`). Kế hoạch đã duyệt: `docs/39` (Q1-Q7 theo đề xuất).
 
 ## 1. Yêu cầu bổ sung của chủ dự án (15/12/2026) và cách đáp ứng
 | Yêu cầu | Cách làm |

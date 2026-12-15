@@ -67,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.1d | 116 | 19 | Số test khi nghiệm thu 4.1 (chưa có cơ chế baseline) | |
 | 4.2a | 132 | 25 | Test tồn kho và test hồi quy ô tìm kiếm; bắt đầu áp baseline | 14/12/2026 |
 | 4.2b | 152 | 36 | Thêm 20 unit và 11 E2E cho Chứng từ | 14/12/2026 (kế hoạch 4.2b) |
-| 4.2c | 172 | 44 | Thêm 20 unit và 8 E2E cho Cảnh báo và Tổng quan (nâng khi nghiệm thu 4.2c) | 15/12/2026 (kế hoạch 4.2c) |
+| 4.2c | 172 | 44 | Thêm 20 unit và 8 E2E cho Cảnh báo và Tổng quan (đã nghiệm thu 4.2c) | 15/12/2026 (kế hoạch 4.2c) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
