@@ -100,17 +100,38 @@ Chạy lọc như vậy làm dấu build không còn khớp (suy ra từ mã, ch
 ## 7. Lần Test-Full PASS gần nhất
 | Mục | Giá trị |
 |---|---|
-| Thư mục báo cáo | `ops\reports\full-20261214-225039` |
-| Commit (baseline so sánh) | `09b8bfc` |
-| Kết quả | Backend 859/859, Admin Web 173/173 (132 unit, 25 E2E, 16 hạ tầng); FAIL 0, SKIP 0 |
-| GitHub Actions cùng commit | `CI` #37, `Web CI` #9: xanh |
+| Thư mục báo cáo | `ops\reports\full-20261215-164036` |
+| Commit (baseline so sánh) | `323215e` (4.2c) |
+| Kết quả | Backend 859/859, Admin Web 232/232 (172 unit + 1 mục `npm test`, 44 E2E + 3 mục hạ tầng, 12 mục khác); FAIL 0, SKIP 0 |
+| GitHub Actions cùng commit | `CI` #42, `Web CI` #14: xanh |
 
-Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi ngày 14/12/2026.
+Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi ngày 15/12/2026. Lần trước: `full-20261214-225039`, commit `09b8bfc` (4.2a), Admin Web 173/173. Đợt bảo trì `-Spec` (`docs/41`) đổi `ops/Test-Web.ps1` nên cần một lần `Test-Full` mới; khi chủ dự án nghiệm thu, mục này đổi sang commit của đợt đó.
 
 ## 8. Cải tiến
 | # | Nội dung | Quyết định 14/12/2026 |
 |---|---|---|
 | A | Baseline số test trong `Test-Web.ps1` | Duyệt, làm trong 4.2a (mục 4) |
-| B | `-Spec` chạy riêng file E2E khi phát triển; kết quả ghi `PARTIAL`, không dùng nghiệm thu | Duyệt nguyên tắc; làm sau khi nghiệm thu 4.2a |
+| B | `-Spec` chạy riêng file E2E khi phát triển; kết quả ghi `PARTIAL`, không dùng nghiệm thu | Duyệt nguyên tắc 14/12/2026; chủ dự án duyệt triển khai 15/12/2026 thành đợt bảo trì công cụ kiểm thử riêng (trước 4.3). Đã triển khai, chờ nghiệm thu (`docs/41`). Mục 9 |
 | C | CI hủy lượt cũ của pull request | Tạm hoãn |
 | D | CI bỏ job Backend theo phạm vi thay đổi | Không làm; giữ nguyên `CI` và `Web CI` |
+
+## 9. Chế độ `-Spec` của `Test-Web.ps1` (cải tiến B)
+Dùng khi đang sửa hoặc viết một file E2E và muốn lặp lại nhanh với Backend thật:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\ops\Test-Web.ps1 -Spec documents.spec.ts
+```
+
+| Quy tắc | Nội dung |
+|---|---|
+| Kết quả | Luôn là **PARTIAL**. Dòng cuối ghi `PARTIAL PASS` hoặc `PARTIAL FAIL`; `test-report.json` có `info.partial = true`, `spec`, `specTestsRun`, `specPassed`, `specFailed`, `specSkipped`, `commit`, `commitDirty` |
+| Không dùng để | Nghiệm thu đợt nào, nâng `ops/web-test-baseline.json`, thay `Test-Web.ps1` đầy đủ hoặc `Test-Full.ps1`, hay báo "PASS" trong `PROJECT_PROGRESS.md` |
+| Nhận | Tên file `*.spec.ts` nằm trực tiếp trong `admin-web\e2e` (có thể kèm tiền tố `e2e/`). Không nhận đường dẫn khác, thư mục con, ký tự lạ, file không có `test(...)` |
+| Kiểm tra trước | Tham số sai thì dừng ngay, mã thoát 1, trước khi dùng Docker hay Backend. Không bao giờ tự chuyển sang chạy đầy đủ |
+| Chạy gì | Kiểm môi trường, jar Backend, `npm ci` (trừ khi `-SkipInstall`), `build`, rồi chỉ file đã chọn. Không chạy lint, typecheck, unit test, không kiểm baseline |
+| Database | Vẫn là PostgreSQL dùng một lần, không dùng `smartinv_dev` |
+| Thất bại | Mã thoát 1 khi: không chạy được test nào ("No tests found"), có test không thuộc file đã chọn, có FAIL, có SKIP, hoặc bước hạ tầng lỗi |
+| Không ghép | Không ghép với `-E2eOnly` (lỗi). Có thể ghép với `-SkipInstall`, `-Jar`, `-BrowserChannel`, `-ReportRoot` |
+| Không đổi | Khi không truyền `-Spec`, `Test-Web.ps1` chạy y như trước. `Test-Full.ps1`, `Test-All.ps1`, workflow không đổi |
+
+Tự kiểm (không cần Docker, Java, Node): `powershell -ExecutionPolicy Bypass -File .\ops\tests\WebSpec.SelfTest.ps1`.
