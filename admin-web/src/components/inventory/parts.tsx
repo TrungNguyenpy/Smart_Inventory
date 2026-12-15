@@ -71,3 +71,16 @@ export function DateRangeHint({ from, to }: { from: string; to: string }) {
 export function Field({ wide, children }: { wide?: boolean; children: ReactNode }) {
   return <div className={wide ? "w-64 max-w-full" : "max-w-full"}>{children}</div>;
 }
+
+export function Facts({ label, items }: { label: string; items: [string, ReactNode][] }) {
+  return (
+    <dl aria-label={label} className="flex flex-wrap gap-x-8 gap-y-2 rounded-panel border border-line bg-surface px-3 py-2">
+      {items.map(([term, value]) => (
+        <div key={term}>
+          <dt className="text-xs text-muted">{term}</dt>
+          <dd className="font-medium tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

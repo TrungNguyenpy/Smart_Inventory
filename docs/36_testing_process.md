@@ -33,8 +33,17 @@ git status --short
 | Có thay đổi ở | Cần chạy |
 |---|---|
 | Chỉ `admin-web/`, tài liệu khác `docs/28` | `Test-Web.ps1` |
-| `backend/`, `ops/`, `.gitattributes`, `docs/28_api_contract.md` | `Test-Full.ps1` |
+| `backend/`, `ops/` (trừ ngoại lệ dưới), `.gitattributes`, `docs/28_api_contract.md` | `Test-Full.ps1` |
 | `.github/` | Xem kết quả GitHub Actions (script local không chạy workflow) |
+
+**Ngoại lệ (chủ dự án duyệt 14/12/2026):** được nghiệm thu bằng `Test-Web.ps1` nếu thay đổi duy nhất trong `ops/` là **tăng số** `minUnitTests`, `minE2eTests` trong `ops/web-test-baseline.json`. Không áp dụng khi đổi cấu trúc file, giảm số, hoặc sửa logic kiểm thử. Kiểm bằng mắt: lệnh dưới chỉ được hiện đúng một file và các dòng số tăng.
+
+```powershell
+git diff <baseline> -- ops
+git status --short -- ops
+```
+
+`CI` và `Web CI` giữ nguyên. Mốc so sánh vẫn là lần `Test-Full` PASS gần nhất.
 
 `Test-Web.ps1` không build Backend: nó dùng jar có sẵn và kiểm dấu build (hash mã Backend, jar, kết quả JUnit). Lệch thì dừng ở mục `jar Backend hop le`. Nó cũng không kiểm hash migration.
 
@@ -57,15 +66,16 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 |---|---|---|---|---|
 | 4.1d | 116 | 19 | Số test khi nghiệm thu 4.1 (chưa có cơ chế baseline) | |
 | 4.2a | 132 | 25 | Test tồn kho và test hồi quy ô tìm kiếm; bắt đầu áp baseline | 14/12/2026 |
+| 4.2b | 152 | 36 | Thêm 20 unit và 11 E2E cho Chứng từ | 14/12/2026 (kế hoạch 4.2b) |
 
 ## 5. Cách đếm
-| Thuật ngữ | Nghĩa | Tại 4.2a |
+| Thuật ngữ | Nghĩa | Tại 4.2b |
 |---|---|---|
-| Test case | Một test trong mã | Gradle 622; web unit 132; web E2E 25 |
-| Mục kiểm tra | Một dòng trong báo cáo script, gồm cả bước hạ tầng | `Test-All` 859; `Test-Web` 173 |
+| Test case | Một test trong mã | Gradle 622; web unit 152; web E2E 36 |
+| Mục kiểm tra | Một dòng trong báo cáo script, gồm cả bước hạ tầng | `Test-All` 859; `Test-Web` 204 |
 | Thực chạy | Test case đã chạy trong một lượt cụ thể | Ghi theo từng báo cáo |
 
-`Test-Web` 173 mục = 132 unit + 25 E2E + 16 mục hạ tầng (gồm 2 mục baseline). 859 mục của `Test-All` đã bao gồm 622 test Gradle, không cộng thêm.
+`Test-Web` 204 mục = 152 unit + 36 E2E + 16 mục hạ tầng (gồm 2 mục baseline). 859 mục của `Test-All` đã bao gồm 622 test Gradle, không cộng thêm.
 
 Ghi kết quả kèm: commit, nơi chạy (Windows, CI, môi trường trợ lý), Backend thật hay giả lập, thư mục báo cáo. Kết quả với Backend giả lập không tính là PASS của E2E.
 

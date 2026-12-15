@@ -162,11 +162,11 @@ describe("sổ cái và chi tiết SKU", () => {
     nav.query = "view=ledger&type=ISSUE";
     backend({ "/api/inventory/movements": paged([movement]) });
     show(<MovementList skuId={7} baseUnit="ml" />);
-    const row = (await screen.findByText("#41")).closest("tr")!;
+    const row = (await screen.findByText("-1.500")).closest("tr")!;
     expect(requests[0]).toBe("/api/inventory/movements?skuId=7&type=ISSUE&page=0");
     expect(within(row).getByText("-1.500")).toBeTruthy();
     expect(within(row).getAllByText("14/12/2026 10:05")).toHaveLength(2);
-    expect(within(row).queryByRole("link")).toBeNull();
+    expect(within(row).getByRole("link", { name: "#41" }).getAttribute("href")).toBe("/documents/41");
   });
 
   it("số tổng lấy từ Backend, đơn vị quy đổi chỉ để tham khảo", async () => {
@@ -177,6 +177,7 @@ describe("sổ cái và chi tiết SKU", () => {
     expect(screen.getByText("1 thung = 12.000 ml")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Lô (FEFO)" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Sổ cái" }).getAttribute("href")).toBe("/inventory/7?view=ledger");
+    expect(screen.getByRole("link", { name: "Chứng từ của SKU này" }).getAttribute("href")).toBe("/documents?skuId=7");
   });
 
   it("SKU không tồn tại hiện lỗi", async () => {

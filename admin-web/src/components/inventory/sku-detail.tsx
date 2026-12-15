@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { apiFetch, asApiError } from "@/lib/api";
@@ -11,20 +10,7 @@ import { baseUnitLabel, formatWithUnit } from "@/lib/format";
 import { fetchSkuStock, INVENTORY_KEY, type Sku } from "@/lib/inventory";
 import { LotList } from "./lot-list";
 import { MovementList } from "./movement-list";
-import { RefreshButton, SubNav } from "./parts";
-
-function Facts({ label, items }: { label: string; items: [string, ReactNode][] }) {
-  return (
-    <dl aria-label={label} className="flex flex-wrap gap-x-8 gap-y-2 rounded-panel border border-line bg-surface px-3 py-2">
-      {items.map(([term, value]) => (
-        <div key={term}>
-          <dt className="text-xs text-muted">{term}</dt>
-          <dd className="font-medium tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+import { Facts, RefreshButton, SubNav } from "./parts";
 
 export function SkuDetail({ skuId }: { skuId: number }) {
   const ledger = useSearchParams().get("view") === "ledger";
@@ -105,6 +91,12 @@ export function SkuDetail({ skuId }: { skuId: number }) {
         <LoadingState rows={2} />
       )}
 
+      <p className="text-[13px] text-muted">
+        <Link href={`/documents?skuId=${skuId}`} className="text-accent underline-offset-4 hover:underline">
+          Chứng từ của SKU này
+        </Link>{" "}
+        (không gồm phiếu kiểm kê và phiếu đảo)
+      </p>
       <SubNav
         label="Chi tiết SKU"
         items={[

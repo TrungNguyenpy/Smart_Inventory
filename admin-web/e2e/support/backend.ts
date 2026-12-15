@@ -119,3 +119,102 @@ export async function seedStock(): Promise<SeededStock> {
   });
   return { skuId: sku.id, code, name, emptyCode, category, receiptId };
 }
+
+async function tokenFor(account: Account): Promise<string> {
+  const response = await call("POST", "/api/auth/login", undefined, { username: account.username, password: account.password });
+  return ((await response.json()) as { accessToken: string }).accessToken;
+}
+
+async function idOf(response: Response): Promise<number> {
+  return ((await response.json()) as { id: number }).id;
+}
+
+export type SeededDocuments = {
+  skuId: number;
+  code: string;
+  receiptId: number;
+  issueId: number;
+  wasteId: number;
+  reversedReceiptId: number;
+  postedReversalId: number;
+  pendingReceiptId: number;
+  pendingReversalId: number;
+  cancelledReversalId: number;
+  stocktakeId: number;
+  openStocktakeId: number;
+};
+
+/**
+ * Đủ mọi loại phiếu, tạo qua API thật (database dùng một lần), mỗi lần gọi dùng SKU mới:
+ * nhập (lô N-1 cận hạn), xuất, hủy; đảo đã duyệt, đảo đang chờ, đảo đã hủy; kiểm kê đã duyệt và kiểm kê đang mở.
+ */
+export async function seedDocuments(): Promise<SeededDocuments> {
+  const owner = await asOwner();
+  const manager = await tokenFor(await createAccount("MANAGER"));
+  const staff = await tokenFor(await createAccount("STAFF"));
+  const tag = randomBytes(4).toString("hex").toUpperCase();
+
+  const createSku = async (code: string) => {
+    const response = await call("POST", "/api/skus", owner, { code, name: `Hàng ${code}`, baseUnit: "ml", trackExpiry: true });
+    const sku = (await response.json()) as { id: number; units: { id: number; factor: number }[] };
+    return { id: sku.id, unitId: sku.units.find((unit) => unit.factor === 1)!.id };
+  };
+  const receive = async (sku: { id: number; unitId: number }, lotCode: string, quantity: number, days = 60) =>
+    idOf(await call("POST", "/api/receipts", owner, {
+      requestId: randomUUID(),
+      confirmLargeQuantity: true,
+      lines: [{ skuId: sku.id, unitId: sku.unitId, enteredQty: quantity, lotCode, expiryDate: dateFromToday(days), unitCost: 29 }],
+    }));
+  const requestReversal = async (documentId: number) =>
+    idOf(await call("POST", "/api/reversals", manager, { requestId: randomUUID(), documentId, reason: "Nhập nhầm phiếu" }));
+
+  const code = `DOC-${tag}`;
+  const sku = await createSku(code);
+  const receiptId = await receive(sku, "N-1", 5000, 3);
+  const issueId = await idOf(await call("POST", "/api/issues", owner, {
+    requestId: randomUUID(),
+    lines: [{ skuId: sku.id, unitId: sku.unitId, enteredQty: 1000 }],
+  }));
+  const lots = (await (await call("GET", `/api/inventory/lots?skuId=${sku.id}`, owner)).json()) as { items: { lotId: number }[] };
+  const wasteId = await idOf(await call("POST", "/api/wastes", owner, {
+    requestId: randomUUID(),
+    reason: "Đổ vỡ khi bốc xếp",
+    lines: [{ skuId: sku.id, unitId: sku.unitId, enteredQty: 200, lotId: lots.items[0]!.lotId }],
+  }));
+
+  const reversedReceiptId = await receive(sku, "N-2", 3000);
+  const postedReversalId = await requestReversal(reversedReceiptId);
+  await call("POST", `/api/reversals/${postedReversalId}/approve`, owner, { requestId: randomUUID(), reason: "Đã đối chiếu" });
+  const pendingReceiptId = await receive(sku, "N-3", 1000);
+  const pendingReversalId = await requestReversal(pendingReceiptId);
+  const cancelledReversalId = await requestReversal(await receive(sku, "N-4", 500));
+  await call("POST", `/api/documents/${cancelledReversalId}/cancel`, manager, { reason: "Yêu cầu gửi nhầm" });
+
+  // Kiểm kê sau các lần đảo: đợt đã duyệt chặn đảo những phiếu ghi sổ trước lúc đếm.
+  const openCount = async (skuId: number) =>
+    idOf(await call("POST", "/api/stocktakes", owner, { requestId: randomUUID(), reason: "Kiểm kê thử", skuIds: [skuId] }));
+  const stocktakeId = await openCount(sku.id);
+  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=200`, owner)).json()) as {
+    lines: { items: { lot: { id: number; code: string }; currentQty: number }[] };
+  };
+  for (const line of view.lines.items) {
+    // Chỉ lô N-1 đếm thiếu 10 ml, nên phiếu kiểm kê có đúng một biến động.
+    await call("POST", `/api/stocktakes/${stocktakeId}/counts`, staff, {
+      requestId: randomUUID(),
+      lotId: line.lot.id,
+      unitId: sku.unitId,
+      enteredQty: line.lot.code === "N-1" ? line.currentQty - 10 : line.currentQty,
+      note: "Đếm thử nghiệm",
+    });
+  }
+  await call("POST", `/api/stocktakes/${stocktakeId}/approve`, owner, { requestId: randomUUID(), reason: "Chốt kiểm kê" });
+
+  const other = await createSku(`DOC-${tag}-B`);
+  await receive(other, "B-1", 100);
+  const openStocktakeId = await openCount(other.id);
+
+  return {
+    skuId: sku.id, code, receiptId, issueId, wasteId, reversedReceiptId, postedReversalId,
+    pendingReceiptId, pendingReversalId, cancelledReversalId, stocktakeId, openStocktakeId,
+  };
+}

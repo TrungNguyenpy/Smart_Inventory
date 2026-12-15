@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
 import { DataTable } from "@/components/data/data-table";
 import { DateFilter, FilterBar, FilterSelect } from "@/components/data/filter-bar";
 import { useListParams } from "@/components/data/use-list-params";
@@ -15,8 +16,15 @@ function movementColumns(unit: BaseUnit): ColumnDef<Movement>[] {
   return [
     { id: "occurredAt", header: "Thời điểm", cell: ({ row }) => formatDateTime(row.original.occurredAt) },
     { id: "docType", header: "Loại", cell: ({ row }) => DOC_TYPE_LABELS[row.original.docType] ?? row.original.docType },
-    // Liên kết sang chi tiết chứng từ thuộc đợt 4.2b.
-    { id: "document", header: "Chứng từ", cell: ({ row }) => `#${row.original.documentId}` },
+    {
+      id: "document",
+      header: "Chứng từ",
+      cell: ({ row }) => (
+        <Link href={`/documents/${row.original.documentId}`} className="text-accent underline-offset-4 hover:underline">
+          #{row.original.documentId}
+        </Link>
+      ),
+    },
     { accessorKey: "lotCode", header: "Mã lô" },
     {
       id: "qtyDelta",

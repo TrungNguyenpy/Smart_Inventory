@@ -14,7 +14,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: "Cảnh báo", href: "/alerts", batch: "4.2" },
       { label: "Tồn kho", href: "/inventory" },
-      { label: "Chứng từ", href: "/documents", batch: "4.2" },
+      { label: "Chứng từ", href: "/documents" },
     ],
   },
   {
@@ -69,6 +69,7 @@ export function isWithin(pathname: string, href: string): boolean {
 export function breadcrumbsFor(pathname: string): string[] {
   if (EXTRA[pathname]) return EXTRA[pathname];
   if (/^\/inventory\/\d+$/.test(pathname)) return ["Tra cứu", "Tồn kho", "Chi tiết SKU"];
+  if (/^\/documents\/\d+$/.test(pathname)) return ["Tra cứu", "Chứng từ", "Chi tiết phiếu"];
   for (const group of GROUPS) {
     const item = group.items.find((entry) => entry.href === pathname);
     if (item) return group.title ? [group.title, item.label] : [item.label];

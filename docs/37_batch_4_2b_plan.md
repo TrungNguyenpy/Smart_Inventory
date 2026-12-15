@@ -1,6 +1,6 @@
 # Smart Inventory — 37. Kế hoạch đợt 4.2b: Chứng từ (chỉ đọc)
 
-Trạng thái: **CHỜ CHỦ DỰ ÁN DUYỆT**. Chưa viết code. Lập ngày 14/12/2026 trên commit `09b8bfc`.
+Trạng thái: **ĐÃ DUYỆT** (14/12/2026, gồm Q1-Q7 theo đề xuất) và đã triển khai; bàn giao ở `docs/38`. Lập trên commit `09b8bfc`.
 
 ## 1. Phạm vi
 - `/documents`: danh sách phiếu. `/documents/{id}`: chi tiết phiếu.
