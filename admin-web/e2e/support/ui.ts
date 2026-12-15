@@ -19,3 +19,12 @@ export async function fillPasswordChange(page: Page, current: string, next: stri
   await page.getByLabel("Mật khẩu mới", { exact: true }).fill(next);
   await page.getByLabel("Nhập lại mật khẩu mới").fill(confirm);
 }
+
+/**
+ * Chờ Tổng quan tải xong số cảnh báo. Test đọc nội dung response phải chờ trước khi chuyển trang,
+ * nếu không response đang bay bị hủy và không còn đọc được nội dung (đợt 4.2c thêm các request này vào Tổng quan).
+ */
+export async function overviewLoaded(page: Page): Promise<void> {
+  await expect(page.getByRole("table", { name: "Số cảnh báo theo loại" })).toBeVisible();
+  await expect(page.getByRole("status", { name: /Đang tải/ })).toHaveCount(0);
+}

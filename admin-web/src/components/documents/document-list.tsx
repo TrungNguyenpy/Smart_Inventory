@@ -7,9 +7,8 @@ import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/data/data-table";
 import { DateFilter, FilterBar, FilterSelect } from "@/components/data/filter-bar";
 import { useListParams } from "@/components/data/use-list-params";
-import { DateRangeHint, Field, RefreshButton } from "@/components/inventory/parts";
+import { Chip, DateRangeHint, Field, RefreshButton } from "@/components/inventory/parts";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { apiFetch, asApiError } from "@/lib/api";
 import { DOC_STATUSES, hasOwnLines, STATUS_TONES, statusLabel, typeLabel, type DocumentListItem } from "@/lib/documents";
 import { EMPTY, formatDateTime, formatQuantity } from "@/lib/format";
@@ -69,14 +68,6 @@ function columns(onCreator: (id: number) => void): ColumnDef<DocumentListItem>[]
       ),
     },
   ];
-}
-
-function Chip({ label, name, onRemove }: { label: string; name: string; onRemove: () => void }) {
-  return (
-    <Button size="sm" aria-label={`Bỏ lọc ${label}`} onClick={onRemove}>
-      {label}: {name} <span aria-hidden="true">✕</span>
-    </Button>
-  );
 }
 
 /** Danh sách phiếu. Thứ tự "mới nhất trước" do Backend cố định. */

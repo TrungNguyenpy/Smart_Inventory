@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, ownerCredentials, seedDocuments, type SeededDocuments } from "./support/backend";
-import { signIn } from "./support/ui";
+import { overviewLoaded, signIn } from "./support/ui";
 
 /** Đợt 4.2b: tra cứu chứng từ. Chỉ đọc; dữ liệu được tạo qua API trước khi test. */
 let data: SeededDocuments;
@@ -156,6 +156,7 @@ test("kiểm kê đã duyệt và đang mở: tóm tắt và biến động đi�
 
 test("nhân viên xem chứng từ: không response nào chứa giá nhập", async ({ page }) => {
   await signIn(page, await createAccount("STAFF"));
+  await overviewLoaded(page);
   const costs: unknown[] = [];
   const pending: Promise<void>[] = [];
   page.on("response", (response) => {

@@ -58,6 +58,15 @@ export function SubNav({ label, items }: { label: string; items: { href: string;
   );
 }
 
+/** Nút bỏ một bộ lọc đang áp dụng (ví dụ SKU). */
+export function Chip({ label, name, onRemove }: { label: string; name: string; onRemove: () => void }) {
+  return (
+    <Button size="sm" aria-label={`Bỏ lọc ${label}`} onClick={onRemove}>
+      {label}: {name} <span aria-hidden="true">✕</span>
+    </Button>
+  );
+}
+
 export function DateRangeHint({ from, to }: { from: string; to: string }) {
   if (!from || !to || from <= to) return null;
   return (

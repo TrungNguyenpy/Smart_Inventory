@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createAccount, ownerCredentials, seedStock, type SeededStock } from "./support/backend";
-import { signIn } from "./support/ui";
+import { overviewLoaded, signIn } from "./support/ui";
 
 /** Đợt 4.2a: tra cứu tồn kho. Chỉ đọc; dữ liệu được tạo qua API trước khi test. */
 let data: SeededStock;
@@ -84,6 +84,7 @@ test("tab Theo lô: lọc trạng thái hạn và mở SKU", async ({ page }) =>
 
 test("nhân viên: không response nào chứa giá nhập", async ({ page }) => {
   await signIn(page, await createAccount("STAFF"));
+  await overviewLoaded(page);
   const costs: unknown[] = [];
   const pending: Promise<void>[] = [];
   page.on("response", (response) => {

@@ -12,7 +12,7 @@ const GROUPS: NavGroup[] = [
   {
     title: "Tra cứu",
     items: [
-      { label: "Cảnh báo", href: "/alerts", batch: "4.2" },
+      { label: "Cảnh báo", href: "/alerts" },
       { label: "Tồn kho", href: "/inventory" },
       { label: "Chứng từ", href: "/documents" },
     ],

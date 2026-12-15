@@ -218,3 +218,42 @@ export async function seedDocuments(): Promise<SeededDocuments> {
     pendingReceiptId, pendingReversalId, cancelledReversalId, stocktakeId, openStocktakeId,
   };
 }
+
+export type SeededAlerts = { category: string; tag: string; outId: number; lowId: number; nearId: number; riskId: number; reorderId: number; codes: Record<"out" | "low" | "near" | "risk" | "reorder", string> };
+
+/**
+ * Cảnh báo qua API thật (database dùng một lần), mỗi lần gọi dùng nhóm hàng mới. Mỗi SKU tạo đúng một loại:
+ * hết hàng, dưới tối thiểu, cận hạn, nguy cơ hết hạn (mức tiêu thụ tay 1.000/ngày, lô 100.000 hạn 30 ngày) và cần đặt hàng
+ * (mức tiêu thụ tay 1.000/ngày, giao hàng 3 ngày, tồn 2.000). Không tạo được loại hết hạn: API không nhận lô đã quá hạn
+ * và E2E không đổi được đồng hồ của Backend.
+ */
+export async function seedAlerts(): Promise<SeededAlerts> {
+  const token = await asOwner();
+  const tag = randomBytes(4).toString("hex").toUpperCase();
+  const category = `Cảnh báo ${tag}`;
+  const make = async (suffix: string, extra: Record<string, unknown>) => {
+    const response = await call("POST", "/api/skus", token, { code: `ALT-${tag}-${suffix}`, name: `Hàng ${suffix} ${tag}`, category, baseUnit: "ml", ...extra });
+    return (await response.json()) as { id: number; units: { id: number; factor: number }[] };
+  };
+  const out = await make("OUT", { trackExpiry: false, minStock: 1000 });
+  const low = await make("LOW", { trackExpiry: false, minStock: 50_000 });
+  const near = await make("NEAR", { trackExpiry: true, minStock: 0 });
+  const risk = await make("RISK", { trackExpiry: true, minStock: 0, manualDailyUsage: 1000, leadTimeDays: 3 });
+  const reorder = await make("REORDER", { trackExpiry: false, minStock: 0, manualDailyUsage: 1000, leadTimeDays: 3 });
+  const base = (sku: { units: { id: number; factor: number }[] }) => sku.units.find((unit) => unit.factor === 1)!.id;
+  await call("POST", "/api/receipts", token, {
+    requestId: randomUUID(),
+    confirmLargeQuantity: true,
+    lines: [
+      { skuId: low.id, unitId: base(low), enteredQty: 20_000, unitCost: 10 },
+      { skuId: near.id, unitId: base(near), enteredQty: 10_000, lotCode: "ALT-GAN", expiryDate: dateFromToday(3), unitCost: 10 },
+      { skuId: risk.id, unitId: base(risk), enteredQty: 100_000, lotCode: "ALT-XA", expiryDate: dateFromToday(30), unitCost: 10 },
+      { skuId: reorder.id, unitId: base(reorder), enteredQty: 2000, unitCost: 10 },
+    ],
+  });
+  const code = (suffix: string) => `ALT-${tag}-${suffix}`;
+  return {
+    category, tag, outId: out.id, lowId: low.id, nearId: near.id, riskId: risk.id, reorderId: reorder.id,
+    codes: { out: code("OUT"), low: code("LOW"), near: code("NEAR"), risk: code("RISK"), reorder: code("REORDER") },
+  };
+}

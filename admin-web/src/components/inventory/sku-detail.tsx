@@ -95,7 +95,10 @@ export function SkuDetail({ skuId }: { skuId: number }) {
         <Link href={`/documents?skuId=${skuId}`} className="text-accent underline-offset-4 hover:underline">
           Chứng từ của SKU này
         </Link>{" "}
-        (không gồm phiếu kiểm kê và phiếu đảo)
+        (không gồm phiếu kiểm kê và phiếu đảo) ·{" "}
+        <Link href={`/alerts?skuId=${skuId}`} className="text-accent underline-offset-4 hover:underline">
+          Cảnh báo của SKU này
+        </Link>
       </p>
       <SubNav
         label="Chi tiết SKU"
