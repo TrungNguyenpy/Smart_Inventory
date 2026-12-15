@@ -1,6 +1,6 @@
 # Smart Inventory — 44. Hướng dẫn tích hợp đợt 4.3a (Write Form Foundation & Supplier Management)
 
-Trạng thái: **ĐÃ BÀN GIAO 15/12/2026, CHỜ CHỦ DỰ ÁN NGHIỆM THU. Chưa COMPLETED.** Nền: `main` = `03c4ac6` (không có commit mới nào ở `backend`, `ops`, `.github`, `docs/28` kể từ `b5c4928`, lần `Test-Full` PASS gần nhất). Kế hoạch và quyết định đã duyệt: `docs/42`, quy ước: `docs/43`.
+Trạng thái: **COMPLETED, chủ dự án nghiệm thu 15/12/2026** (commit `c950dda`; `Test-Web.ps1` đầy đủ PASS, báo cáo `ops/reports/20261215-214249-70df`; `CI` và `Web CI` xanh). Nội dung dưới đây là bản bàn giao ban đầu, giữ nguyên làm hồ sơ; số liệu thực chạy trên Windows nằm ở dòng này và ở `PROJECT_PROGRESS.md`. Nền: `main` = `03c4ac6` (không có commit mới nào ở `backend`, `ops`, `.github`, `docs/28` kể từ `b5c4928`, lần `Test-Full` PASS gần nhất). Kế hoạch và quyết định đã duyệt: `docs/42`, quy ước: `docs/43`.
 
 Không sửa: Backend, migration V1-V4, database, API contract (`docs/28`), allowlist, proxy (`src/server/*`, `src/proxy.ts`), dependency (`package.json`, lockfile), CI, Web CI, `ops/*.ps1`. Chỉ `ops/web-test-baseline.json` đổi hai con số (mục 5).
 

@@ -1,6 +1,6 @@
 # Smart Inventory — 42. Kế hoạch Phase 4.3: Danh mục và Quản trị
 
-Trạng thái: **ĐÃ DUYỆT 15/12/2026** (lập cùng ngày trên `main` = `03c4ac6`), kèm các điều chỉnh ở mục 11.0. Chỉ 4.3a được triển khai trước, bàn giao ở `docs/44`; 4.3b-4.3e chờ nghiệm thu 4.3a. Đọc cùng `docs/43` (quy ước form và thao tác ghi, áp dụng từ 4.3), `docs/28` (hợp đồng API), `docs/29`, `docs/30`, `docs/36`.
+Trạng thái: **ĐÃ DUYỆT 15/12/2026; 4.3a COMPLETED 15/12/2026** (lập cùng ngày trên `main` = `03c4ac6`), kèm các điều chỉnh ở mục 11.0. Chỉ 4.3a được triển khai trước, bàn giao ở `docs/44`; 4.3b-4.3e chờ nghiệm thu 4.3a. Đọc cùng `docs/43` (quy ước form và thao tác ghi, áp dụng từ 4.3), `docs/28` (hợp đồng API), `docs/29`, `docs/30`, `docs/36`.
 
 Tài liệu này dựa trên **đọc mã nguồn và tài liệu**. Lượt lập kế hoạch này không chạy Backend, Gradle, npm, Playwright hay Docker; mọi nhận định về hành vi được ghi kèm nơi trong mã. Chưa kiểm được trạng thái GitHub Actions; `CI` #44 và `Web CI` #16 lấy từ `docs/36` mục 7.
 
