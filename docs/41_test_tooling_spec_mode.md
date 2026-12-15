@@ -1,6 +1,6 @@
 # Smart Inventory — 41. Bảo trì công cụ kiểm thử: chế độ `-Spec` (cải tiến B)
 
-Trạng thái: **ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU** (chưa COMPLETED). Gốc: `0ab8b09` (HEAD `main` lúc bắt đầu, "docs: accept 4.2c"). Đây là đợt bảo trì công cụ kiểm thử độc lập, không thuộc phạm vi nghiệp vụ Phase 4.3. Chủ dự án duyệt 15/12/2026.
+Trạng thái: **COMPLETED** (chủ dự án nghiệm thu 15/12/2026). Commit `b5c4928`; `Test-Full.ps1` PASS (`ops\reports\full-20261215-173637`): Backend 859/859, Admin Web 232/232; `CI` #44 và `Web CI` #16 xanh. Các mục 5 và 7 là ghi chép lúc bàn giao. Gốc: `0ab8b09` (HEAD `main` lúc bắt đầu, "docs: accept 4.2c"). Đây là đợt bảo trì công cụ kiểm thử độc lập, không thuộc phạm vi nghiệp vụ Phase 4.3. Chủ dự án duyệt 15/12/2026.
 
 ## 1. Đối chiếu yêu cầu
 | # | Yêu cầu | Cách làm |

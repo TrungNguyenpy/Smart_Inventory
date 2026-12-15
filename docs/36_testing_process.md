@@ -100,18 +100,18 @@ Chạy lọc như vậy làm dấu build không còn khớp (suy ra từ mã, ch
 ## 7. Lần Test-Full PASS gần nhất
 | Mục | Giá trị |
 |---|---|
-| Thư mục báo cáo | `ops\reports\full-20261215-164036` |
-| Commit (baseline so sánh) | `323215e` (4.2c) |
+| Thư mục báo cáo | `ops\reports\full-20261215-173637` |
+| Commit (baseline so sánh) | `b5c4928` (bảo trì `-Spec`) |
 | Kết quả | Backend 859/859, Admin Web 232/232 (172 unit + 1 mục `npm test`, 44 E2E + 3 mục hạ tầng, 12 mục khác); FAIL 0, SKIP 0 |
-| GitHub Actions cùng commit | `CI` #42, `Web CI` #14: xanh |
+| GitHub Actions cùng commit | `CI` #44, `Web CI` #16: xanh |
 
-Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi ngày 15/12/2026. Lần trước: `full-20261214-225039`, commit `09b8bfc` (4.2a), Admin Web 173/173. Đợt bảo trì `-Spec` (`docs/41`) đổi `ops/Test-Web.ps1` nên cần một lần `Test-Full` mới; khi chủ dự án nghiệm thu, mục này đổi sang commit của đợt đó.
+Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi ngày 15/12/2026. Lần trước: `full-20261215-164036`, commit `323215e` (4.2c), Backend 859/859, Admin Web 232/232.
 
 ## 8. Cải tiến
 | # | Nội dung | Quyết định 14/12/2026 |
 |---|---|---|
 | A | Baseline số test trong `Test-Web.ps1` | Duyệt, làm trong 4.2a (mục 4) |
-| B | `-Spec` chạy riêng file E2E khi phát triển; kết quả ghi `PARTIAL`, không dùng nghiệm thu | Duyệt nguyên tắc 14/12/2026; chủ dự án duyệt triển khai 15/12/2026 thành đợt bảo trì công cụ kiểm thử riêng (trước 4.3). Đã triển khai, chờ nghiệm thu (`docs/41`). Mục 9 |
+| B | `-Spec` chạy riêng file E2E khi phát triển; kết quả ghi `PARTIAL`, không dùng nghiệm thu | Duyệt nguyên tắc 14/12/2026; chủ dự án duyệt triển khai 15/12/2026 thành đợt bảo trì công cụ kiểm thử riêng (trước 4.3). COMPLETED, chủ dự án nghiệm thu 15/12/2026, commit `b5c4928` (`docs/41`). Mục 9 |
 | C | CI hủy lượt cũ của pull request | Tạm hoãn |
 | D | CI bỏ job Backend theo phạm vi thay đổi | Không làm; giữ nguyên `CI` và `Web CI` |
 
