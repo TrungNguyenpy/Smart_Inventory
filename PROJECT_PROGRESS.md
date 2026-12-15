@@ -1,13 +1,13 @@
 # Smart Inventory — PROJECT_PROGRESS
 
-Cập nhật: 15/12/2026 (bảo trì công cụ kiểm thử, cải tiến B `-Spec`: COMPLETED; 4.2c COMPLETED, giai đoạn 4.2 hoàn tất; 4.2b COMPLETED; 3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLETED; GIAI ĐOẠN 3.5 và GIAI ĐOẠN 03 BACKEND COMPLETED, baseline Test-All 859; giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 đang thực hiện: 3.5.1 Inventory Alerts COMPLETED, baseline Test-All 719; 3.5.2 Replenishment Suggestions COMPLETED, baseline Test-All 756; 3.5.3a Expected Orders Foundation & V4 COMPLETED, baseline Test-All 788; 3.5.3b COMPLETED, baseline Test-All 808; 3.5.4a COMPLETED, baseline Test-All 824; 3.5.4b Import CSV COMPLETED, baseline Test-All 846; 3.5.4 COMPLETED)
+Cập nhật: 15/12/2026 (Phase 4.3: kế hoạch đã duyệt, 4.3a bàn giao chờ nghiệm thu, `docs/42`-`docs/44`; bảo trì công cụ kiểm thử, cải tiến B `-Spec`: COMPLETED; 4.2c COMPLETED, giai đoạn 4.2 hoàn tất; 4.2b COMPLETED; 3.5.5a COMPLETED, baseline Test-All 859; 3.5.5b COMPLETED; GIAI ĐOẠN 3.5 và GIAI ĐOẠN 03 BACKEND COMPLETED, baseline Test-All 859; giai đoạn 3.3 COMPLETED, baseline 565 test; giai đoạn 3.4 Stocktake & Reversal: 3.4.1 Reversal & Document Lifecycle COMPLETED, baseline Test-All 601; 3.4.2 Stocktake Foundation & Counting COMPLETED, baseline Test-All 642; 3.4.3 Stocktake Approval & Posting COMPLETED, baseline Test-All 676; 3.4.4 Integration & Acceptance COMPLETED, baseline Test-All 702; giai đoạn 3.4 COMPLETED; 3.5 đang thực hiện: 3.5.1 Inventory Alerts COMPLETED, baseline Test-All 719; 3.5.2 Replenishment Suggestions COMPLETED, baseline Test-All 756; 3.5.3a Expected Orders Foundation & V4 COMPLETED, baseline Test-All 788; 3.5.3b COMPLETED, baseline Test-All 808; 3.5.4a COMPLETED, baseline Test-All 824; 3.5.4b Import CSV COMPLETED, baseline Test-All 846; 3.5.4 COMPLETED)
 
 | Giai đoạn | Trạng thái |
 |---|---|
 | 01 Business Analysis | COMPLETED (chủ dự án duyệt 05/12/2026) |
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
-| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho COMPLETED (chủ dự án nghiệm thu 14/12/2026); 4.2b Chứng từ COMPLETED (chủ dự án nghiệm thu 15/12/2026); 4.2c Cảnh báo và Tổng quan COMPLETED (chủ dự án nghiệm thu 15/12/2026; kế hoạch `docs/39`, hướng dẫn `docs/40`); giai đoạn 4.2 hoàn tất; đợt bảo trì công cụ kiểm thử (cải tiến B, `-Spec`) COMPLETED (chủ dự án nghiệm thu 15/12/2026), không thuộc phạm vi nghiệp vụ 4.3; chưa bắt đầu 4.3 (lập kế hoạch ở đoạn chat mới) |
+| 04 Admin Web | ĐANG THỰC HIỆN: 4.1 Admin Web Foundation COMPLETED (4.1a-4.1d, chủ dự án nghiệm thu 14/12/2026); 4.2a Tồn kho COMPLETED (chủ dự án nghiệm thu 14/12/2026); 4.2b Chứng từ COMPLETED (chủ dự án nghiệm thu 15/12/2026); 4.2c Cảnh báo và Tổng quan COMPLETED (chủ dự án nghiệm thu 15/12/2026; kế hoạch `docs/39`, hướng dẫn `docs/40`); giai đoạn 4.2 hoàn tất; đợt bảo trì công cụ kiểm thử (cải tiến B, `-Spec`) COMPLETED (chủ dự án nghiệm thu 15/12/2026), không thuộc phạm vi nghiệp vụ 4.3; 4.3 Danh mục và Quản trị: kế hoạch đã duyệt 15/12/2026 (`docs/42`, `docs/43`); 4.3a đã bàn giao, chờ nghiệm thu (`docs/44`); 4.3b-4.3e chưa làm |
 | 05 Mobile | CHƯA CHỐT |
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
@@ -202,7 +202,7 @@ Các cảnh báo biên dịch tồn đọng của 3.1 (cú pháp đọc property
 - Giai đoạn 3.4 COMPLETED (3.4.1 601, 3.4.2 642, 3.4.3 676, 3.4.4 702), chủ dự án xác nhận 12/12/2026.
 
 ## Việc nhỏ tồn đọng
-- Hai file `claude/PROJECT_PROGRESS.md` và `claude/03_backend_handover.md` trong Project Docs là bản cũ (06/12, trước 3.1); chủ dự án nên xóa hoặc đồng bộ để tránh nhầm với bản trong repo.
+- Đã xử lý: Project Docs hiện không còn file nào (kiểm 15/12/2026), nên không còn bản cũ của file này hay `03_backend_handover.md`. Bản trong repo là nguồn duy nhất.
 
 ## Chưa kiểm thử và giới hạn (giữ nguyên)
 Chi tiết ở `docs/02_database_design.md`, mục "Giới hạn" và "Chưa kiểm thử". Chính:
@@ -211,7 +211,7 @@ Chi tiết ở `docs/02_database_design.md`, mục "Giới hạn" và "Chưa ki�
 - Người có quyền SQL trực tiếp có thể cố ý vượt cờ và trigger; role ứng dụng được tách bằng `V3` (đã duyệt và nghiệm thu chạy thật).
 
 ## Bàn giao
-Sang giai đoạn 04 Admin Web (đoạn chat riêng; Backend đã đóng 14/12/2026): đọc file này, `docs/27_phase_3_5_acceptance.md`, `docs/28_api_contract.md`, `docs/29_admin_web_handover.md`, `docs/01_business_analysis.md`. Việc cần chốt đầu tiên: CORS (`docs/29` mục 3).
+Sang giai đoạn 04 Admin Web (đoạn chat riêng; Backend đã đóng 14/12/2026): đọc file này, `docs/27_phase_3_5_acceptance.md`, `docs/28_api_contract.md`, `docs/29_admin_web_handover.md`, `docs/01_business_analysis.md`. CORS đã chốt ở C1 (`docs/30`: Next.js làm proxy). Phase 4.3: đọc `docs/42` (kế hoạch, quyết định đã duyệt), `docs/43` (quy ước form) và `docs/44` (bàn giao 4.3a).
 
 Hướng dẫn bàn giao cũ của giai đoạn 03:
 Giai đoạn 03 tiếp tục trong đoạn chat riêng. Đọc theo thứ tự: file này, `docs/04_backend_technical_decisions.md`, `docs/03_backend_handover.md`, `docs/02_database_design.md`, `docs/01_business_analysis.md`, `V1__init.sql`, `V2__fix_approval_rules.sql`. Không đánh dấu COMPLETED khi chưa được chủ dự án xác nhận kết quả kiểm thử.
@@ -288,17 +288,22 @@ Kế hoạch, quyết định C1-C9 và lộ trình 4.1-4.7: `docs/30_admin_web_
 | 4.2b | Chứng từ: danh sách, chi tiết theo loại phiếu, liên kết với SKU và sổ cái (chỉ đọc) | COMPLETED (chủ dự án nghiệm thu 15/12/2026). Commit `aac9965`; `Test-Web.ps1` PASS 204/204 (`ops\reports\20261215-153219-e548`); `CI` #40 và `Web CI` #12 xanh. Commit `3671312` có lỗi dữ liệu mẫu E2E (`size=200`, Web CI #11 đỏ), đã sửa ở `aac9965`. Hướng dẫn: `docs/38` |
 | 4.2c | Cảnh báo (`/alerts`) và Tổng quan: số cảnh báo theo loại, bấm mở danh sách đã lọc (chỉ đọc) | COMPLETED (chủ dự án nghiệm thu 15/12/2026). Commit `323215e`; `Test-Full.ps1` PASS (`ops\reports\full-20261215-164036`): Backend 859/859, Admin Web 232/232 (173 unit gồm 172 test, 47 E2E gồm 44 test, FAIL 0, SKIP 0); `CI` #42 và `Web CI` #14 xanh. `EXPIRED` chỉ có unit test (không tạo được lô quá hạn với Backend thật). Hướng dẫn: `docs/40` |
 | Bảo trì B | Công cụ kiểm thử, không thuộc phạm vi nghiệp vụ Phase 4.3: `Test-Web.ps1 -Spec <file>` chạy riêng một file E2E với Backend thật, kết quả luôn PARTIAL | COMPLETED (chủ dự án nghiệm thu 15/12/2026). Commit `b5c4928`; `WebSpec.SelfTest.ps1` và `WebBaseline.SelfTest.ps1` PASS; `Test-Full.ps1` PASS (`ops\reports\full-20261215-173637`): Backend 859/859, Admin Web 232/232, FAIL 0, SKIP 0; `CI` #44 và `Web CI` #16 xanh. `ops/web-test-baseline.json` giữ nguyên (172 unit, 44 E2E). Lần tự kiểm đầu tìm ra 2 lỗi (biến `$name` trùng tham số; `Get-GitCommitInfo` mất mã thoát git), đã sửa trước khi nghiệm thu. Chưa chạy tay ca có Docker `-Spec` (tùy chọn). Hướng dẫn: `docs/41`; quy tắc: `docs/36` mục 9 |
+| 4.3a | Nền tảng form và thao tác ghi + Nhà cung cấp (danh sách, chi tiết, tạo, sửa, khóa/mở) | ĐÃ BÀN GIAO 15/12/2026, CHỜ chủ dự án nghiệm thu (chưa COMPLETED). Kế hoạch duyệt 15/12/2026 (`docs/42`, `docs/43`); hướng dẫn và báo cáo PASS/FAIL/NOT RUN: `docs/44`. Backend, migration, API contract, allowlist, proxy, CI, dependency không đổi |
+| 4.3b | SKU (danh sách, chi tiết, tạo, sửa, khóa/mở) | Kế hoạch đã duyệt 15/12/2026. Chưa triển khai (chỉ làm sau khi 4.3a được nghiệm thu) |
+| 4.3c | Đơn vị và quy đổi (thêm đơn vị, hiển thị hệ số) | Kế hoạch đã duyệt 15/12/2026. Chưa triển khai (chỉ làm sau khi 4.3a được nghiệm thu) |
+| 4.3d | Người dùng (tạo, họ tên, vai trò, khóa/mở, đặt lại mật khẩu) | Kế hoạch đã duyệt 15/12/2026. Chưa triển khai (chỉ làm sau khi 4.3a được nghiệm thu) |
+| 4.3e | Tích hợp và nghiệm thu 4.3 (`Test-Full`) | Kế hoạch đã duyệt 15/12/2026. Chưa triển khai (chỉ làm sau khi 4.3a được nghiệm thu) |
 
 Baseline Backend giữ nguyên 859 test. Test Admin Web đếm riêng.
 
-**Quy trình kiểm thử** áp dụng từ 4.2: `docs/36` (chủ dự án duyệt 14/12/2026). Baseline test web hiện hành (đối chiếu repository trước 4.2c): 152 unit, 36 E2E; đợt 4.2c nâng lên 172 unit, 44 E2E (đã nghiệm thu 4.2c). Lịch sử: `docs/36` mục 4.
+**Quy trình kiểm thử** áp dụng từ 4.2: `docs/36` (chủ dự án duyệt 14/12/2026). Baseline test web đã nghiệm thu: 172 unit test, 44 E2E test (số test case, không phải số mục báo cáo; 4.2c đã nâng từ 152 và 36). Bản bàn giao 4.3a nâng `ops/web-test-baseline.json` lên 252 và 55; số này chỉ có hiệu lực khi chủ dự án nghiệm thu 4.3a. Lịch sử: `docs/36` mục 4.
 
-**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261214-225039` (commit `09b8bfc`; Backend 859/859, Admin Web 173/173, FAIL 0, SKIP 0); `CI` #37 và `Web CI` #9 xanh trên cùng commit.
+**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261215-173637` (commit `b5c4928`; Backend 859/859, Admin Web 232/232, FAIL 0, SKIP 0); `CI` #44 và `Web CI` #16 xanh trên cùng commit (theo `docs/36` mục 7; chưa kiểm lại trên GitHub Actions ở lượt lập kế hoạch 4.3).
 
 **Hai bản sửa sau nghiệm thu 4.1:** đã xác nhận 14/12/2026 (`WasteGuardsIT` PASS trong lượt `Test-Full` trên; đọc `.env.local` UTF-8 kiểm riêng theo `docs/34` mục 9, in `True`).
 
 Giới hạn C3 (giới hạn đăng nhập theo IP của máy chủ web) phải xử lý trước khi triển khai production: checklist ở `docs/30` mục 4.
 
-**Đã sửa, chờ chủ dự án kiểm (test Backend chập chờn):** `WasteGuardsIT`, ca `an actor demoted while waiting can still waste and loses cost visibility`, từng FAILED trên CI (dòng 134); chạy lại thì xanh, không đổi mã. Nguyên nhân nghi ngờ (chưa chứng minh): test tìm chuỗi `9191` trong toàn bộ JSON nên có thể trùng ngẫu nhiên với mã SKU hoặc mốc thời gian, cùng kiểu lỗi đã gặp ở 3.3.1. Chủ dự án duyệt 14/12/2026: chỉ sửa ca test này để kiểm đúng trường `unitCost`; mã chạy thật không đổi. Một số test khác vẫn tìm chuỗi số trong toàn bộ JSON theo cùng kiểu (chưa sửa).
+**Đã sửa và đã xác nhận 14/12/2026 (test Backend chập chờn):** `WasteGuardsIT`, ca `an actor demoted while waiting can still waste and loses cost visibility`, từng FAILED trên CI (dòng 134); chạy lại thì xanh, không đổi mã. Nguyên nhân nghi ngờ (chưa chứng minh): test tìm chuỗi `9191` trong toàn bộ JSON nên có thể trùng ngẫu nhiên với mã SKU hoặc mốc thời gian, cùng kiểu lỗi đã gặp ở 3.3.1. Chủ dự án duyệt 14/12/2026: chỉ sửa ca test này để kiểm đúng trường `unitCost`; mã chạy thật không đổi. Một số test khác vẫn tìm chuỗi số trong toàn bộ JSON theo cùng kiểu (chưa sửa).
 
-**Đã sửa, chờ chủ dự án kiểm (mã hóa `.env.local`):** `Import-EnvLocal` trong `ops\Common.ps1` đọc file không chỉ định UTF-8, nên trên Windows PowerShell 5.1 giá trị có dấu bị hỏng (đã gặp: họ tên OWNER bootstrap). Chủ dự án duyệt 14/12/2026: đã thêm `-Encoding UTF8` vào `Get-Content`. Lưu `.env.local` bằng UTF-8. Giá trị đã ghi vào database trước đây không tự đổi.
+**Đã sửa và đã xác nhận 14/12/2026 (mã hóa `.env.local`):** `Import-EnvLocal` trong `ops\Common.ps1` đọc file không chỉ định UTF-8, nên trên Windows PowerShell 5.1 giá trị có dấu bị hỏng (đã gặp: họ tên OWNER bootstrap). Chủ dự án duyệt 14/12/2026: đã thêm `-Encoding UTF8` vào `Get-Content`. Lưu `.env.local` bằng UTF-8. Giá trị đã ghi vào database trước đây không tự đổi.

@@ -1,16 +1,16 @@
 "use client";
 
 import { QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { apiFetch, asApiError } from "@/lib/api";
-import type { CurrentUser } from "@/lib/auth";
+import type { CurrentUser, Role } from "@/lib/auth";
 import { clearDrafts } from "@/lib/draft-store";
 import { hardNavigate } from "@/lib/navigate";
 import { announceSession, listenSession } from "@/lib/session-channel";
 import { onSessionSignal } from "@/lib/session-events";
-import { createQueryClient, discardSessionData } from "./query-client";
+import { createQueryClient, discardRoleScopedData, discardSessionData } from "./query-client";
 import { ReloginDialog } from "./relogin-dialog";
 
 type Session = { user: CurrentUser; logout: () => Promise<void> };
@@ -52,6 +52,16 @@ function SessionGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (changed) discardSessionData(client);
   }, [changed, client]);
+
+  // Cùng tài khoản nhưng vai trò đổi (Backend đọc lại vai trò mỗi request): bỏ dữ liệu theo quyền cũ. Menu và quyền
+  // trên trang theo `user.role` mới ngay khi `me` cập nhật.
+  const role = me.data?.role;
+  const knownRole = useRef<Role | null>(null);
+  useEffect(() => {
+    if (!role) return;
+    if (knownRole.current && knownRole.current !== role) discardRoleScopedData(client);
+    knownRole.current = role;
+  }, [role, client]);
 
   useEffect(
     () =>

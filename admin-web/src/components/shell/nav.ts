@@ -39,7 +39,7 @@ const GROUPS: NavGroup[] = [
     title: "Danh mục",
     items: [
       { label: "SKU", href: "/skus", batch: "4.3" },
-      { label: "Nhà cung cấp", href: "/suppliers", batch: "4.3" },
+      { label: "Nhà cung cấp", href: "/suppliers" },
       { label: "Import CSV", href: "/imports", roles: MANAGE, batch: "4.7" },
     ],
   },
@@ -70,6 +70,9 @@ export function breadcrumbsFor(pathname: string): string[] {
   if (EXTRA[pathname]) return EXTRA[pathname];
   if (/^\/inventory\/\d+$/.test(pathname)) return ["Tra cứu", "Tồn kho", "Chi tiết SKU"];
   if (/^\/documents\/\d+$/.test(pathname)) return ["Tra cứu", "Chứng từ", "Chi tiết phiếu"];
+  if (pathname === "/suppliers/new") return ["Danh mục", "Nhà cung cấp", "Thêm mới"];
+  if (/^\/suppliers\/\d+$/.test(pathname)) return ["Danh mục", "Nhà cung cấp", "Chi tiết"];
+  if (/^\/suppliers\/\d+\/edit$/.test(pathname)) return ["Danh mục", "Nhà cung cấp", "Sửa"];
   for (const group of GROUPS) {
     const item = group.items.find((entry) => entry.href === pathname);
     if (item) return group.title ? [group.title, item.label] : [item.label];

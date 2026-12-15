@@ -257,3 +257,34 @@ export async function seedAlerts(): Promise<SeededAlerts> {
     codes: { out: code("OUT"), low: code("LOW"), near: code("NEAR"), risk: code("RISK"), reorder: code("REORDER") },
   };
 }
+
+export type SeededSupplier = { id: number; name: string; leadTimeDays: number | null; active: boolean };
+
+/** Tên nhà cung cấp không trùng giữa các lần chạy (tên là khóa duy nhất của Backend). */
+export function uniqueSupplierName(prefix = "NCC thử"): string {
+  return `${prefix} ${randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+export async function createSupplier(name: string, leadTimeDays: number | null = null): Promise<SeededSupplier> {
+  const response = await call("POST", "/api/suppliers", await asOwner(), { name, leadTimeDays });
+  return (await response.json()) as SeededSupplier;
+}
+
+/** Sửa thẳng qua Backend, mô phỏng người khác sửa trong lúc form đang mở. */
+export async function updateSupplier(id: number, payload: { name: string; leadTimeDays: number | null }): Promise<void> {
+  await call("PUT", `/api/suppliers/${id}`, await asOwner(), payload);
+}
+
+export async function readSupplier(id: number): Promise<SeededSupplier> {
+  const response = await call("GET", `/api/suppliers/${id}`, await asOwner());
+  return (await response.json()) as SeededSupplier;
+}
+
+/** Đổi vai trò của tài khoản do test tạo (không bao giờ dùng cho OWNER bootstrap). */
+export async function changeRole(id: number, role: Role): Promise<void> {
+  await call("PUT", `/api/users/${id}/role`, await asOwner(), { role });
+}
+
+export async function setSupplierActive(id: number, active: boolean): Promise<void> {
+  await call("POST", `/api/suppliers/${id}/${active ? "activate" : "deactivate"}`, await asOwner());
+}

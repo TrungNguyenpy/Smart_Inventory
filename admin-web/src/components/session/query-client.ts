@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient, type Query } from "@tanstack/react-query";
 import { ApiError } from "@/lib/problem";
 import { advanceSessionEpoch } from "@/lib/session-events";
 
@@ -30,4 +30,16 @@ export function discardSessionData(client: QueryClient): void {
   advanceSessionEpoch();
   void client.cancelQueries();
   client.clear();
+}
+
+/**
+ * Vai trò của chính tài khoản này vừa đổi (ví dụ MANAGER thành STAFF): dữ liệu tải theo quyền cũ (như giá nhập)
+ * không được nằm lại. Phản hồi đang bay của quyền cũ bị loại, mọi query trừ `["me"]` về trạng thái ban đầu,
+ * query đang hiển thị tải lại theo quyền mới.
+ */
+export function discardRoleScopedData(client: QueryClient): void {
+  advanceSessionEpoch();
+  const scoped = { predicate: (query: Query) => query.queryKey[0] !== "me" };
+  void client.cancelQueries(scoped);
+  void client.resetQueries(scoped);
 }
