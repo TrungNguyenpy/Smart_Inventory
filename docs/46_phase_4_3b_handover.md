@@ -1,6 +1,6 @@
 # Phase 4.3b: Danh mục SKU (bàn giao)
 
-Trạng thái: **ĐÃ BÀN GIAO, CHỜ chủ dự án nghiệm thu. Chưa COMPLETED.**
+Trạng thái: **LOCAL ACCEPTANCE PASS (16/12/2026), COMPLETED về mặt local.** Bằng chứng chính thức: báo cáo `20261216-235620-8db2` trên commit `659b4e8`, `commitDirty = False` (mục 8). Baseline chốt 314 unit / 68 E2E.
 Kế hoạch đã duyệt: `docs/45` (mục 13 ghi các yêu cầu bổ sung 15/12/2026). Quy ước form: `docs/43`.
 
 ## 1. Phạm vi đã làm
@@ -48,7 +48,7 @@ Tài liệu: `docs/43` (khóa cache `["catalog","suppliers","options"]`, B10), `
 | `playwright test --list` | PASS | liệt kê 68 test (55 cũ + 13 mới) |
 | E2E thực tế | **NOT RUN** | sandbox không build được Backend (Gradle, Maven bị chặn) |
 | `Test-Web.ps1` đầy đủ | **NOT RUN** | cần Windows và Backend thật |
-| CI, Web CI | **NOT RUN** | chưa push |
+| CI, Web CI | NOT RUN lúc bàn giao | xanh sau khi push (mục 8) |
 | Kiểm tra thủ công | **NOT RUN** | |
 
 Số test: unit 252 → 314 (+62: `sku-numbers` 20, `skus` 40, `shell` +1, `suppliers` +1); E2E 55 → 68 (+13). Mục tiêu trong kế hoạch là 292/67; thực tế cao hơn do thêm test độ chính xác số, quyền và kết quả chưa rõ. Số này tính theo test case của Vitest và Playwright; `Test-Web.ps1` báo số mục unit lớn hơn một như ở 4.3a.
@@ -105,3 +105,20 @@ Sau khi chạy: mở báo cáo mới nhất trong `ops/reports/`, xác nhận `c
 - Sau khi tạo SKU chỉ có đơn vị gốc; thêm đơn vị quy đổi ở 4.3c.
 
 Gợi ý commit: `feat(web): 4.3b danh muc SKU (danh sach, chi tiet, tao, sua, khoa/mo)`.
+
+## 8. Bằng chứng nghiệm thu (16/12/2026)
+| Mục | Giá trị |
+|---|---|
+| Lệnh | `.\ops\Test-Web.ps1` đầy đủ (không `-Spec`, `-E2eOnly`, `-Jar`), Windows 10, Node 24.24.0 |
+| **Báo cáo chính thức** | `ops/reports/20261216-235620-8db2`: `info.commit = 659b4e8`, `info.commitDirty = False` |
+| Kết quả | 398/398 PASS, FAIL 0, SKIP 0, mã thoát 0. Web-Env 4/4, Web-Static 4/4, Web-Unit 315/315 (314 test case), Web-Baseline 2/2, Web-E2E 71/71 (68 test case, Backend thật), Cleanup 2/2 |
+| Commit | `659b4e8` (`main`, `origin/main`), cây sạch |
+| GitHub Actions trên `659b4e8` | `CI` #49 và `Web CI` #21: xanh (CI VERIFIED, theo ảnh chủ dự án gửi 16/12/2026) |
+| Kiểm tra thủ công | Chưa thực hiện, không bắt buộc |
+| Báo cáo chỉ giữ làm lịch sử | `20261216-232342-5bf8` (FAIL 5 E2E), `20261216-232908-3486` (FAIL 1 E2E): lỗi trong `skus.spec.ts`. `20261216-233647-9ab7` (PASS 398/398) chạy trên `138b54f` với `commitDirty = True`, không hợp lệ làm bằng chứng nghiệm thu |
+
+Các trường `commit` và `commitDirty` nằm trong `info` của `test-report.json`:
+```powershell
+$r = Get-Content .\ops\reports\20261216-235620-8db2\test-report.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$r.info.commit; $r.info.commitDirty
+```

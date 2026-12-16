@@ -14,7 +14,8 @@ Chủ dự án duyệt ngày 14/12/2026, áp dụng chính thức từ Phase 4.2
 ## 2. Nghiệm thu đợt nhỏ
 Đủ cả ba:
 - `Test-Web.ps1` PASS trên Windows.
-- `CI` và `Web CI` xanh **trên đúng commit được nghiệm thu**.
+- Bằng chứng hợp lệ: báo cáo ghi đúng commit và `commitDirty = False`, 0 FAIL, 0 SKIP, baseline được bảo toàn.
+- `CI` và `Web CI` chạy song song **nhưng không chặn đợt nhỏ tiếp theo** (cải tiến C, mục 10). Chỉ đóng đợt lớn mới bắt buộc xanh.
 - Không có thay đổi buộc chạy `Test-Full.ps1` (mục 3).
 
 Lượt nghiệm thu **không dùng** `-E2eOnly`, `-Jar` hay tham số lọc test. (`Web CI` dùng `-E2eOnly -Jar` vì lint, typecheck, unit test, build đã chạy ở job trước; đó là điều kiện bổ sung, không thay lượt chạy trên Windows.) `-SkipInstall` chỉ dùng khi `package-lock.json` không đổi.
@@ -69,7 +70,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.2b | 152 | 36 | Thêm 20 unit và 11 E2E cho Chứng từ | 14/12/2026 (kế hoạch 4.2b) |
 | 4.2c | 172 | 44 | Thêm 20 unit và 8 E2E cho Cảnh báo và Tổng quan (đã nghiệm thu 4.2c) | 15/12/2026 (kế hoạch 4.2c) |
 | 4.3a | 252 | 55 | Thêm 80 unit và 11 E2E cho nền tảng form và Nhà cung cấp (đã nghiệm thu 4.3a: mã ở commit `c950dda`; bằng chứng `Test-Web.ps1` PASS trên commit `4be858f`, working tree sạch, báo cáo `ops/reports/20261215-224545-16bd`) | 15/12/2026 (nghiệm thu 4.3a) |
-| 4.3b | 314 | 68 | **Đề xuất, chỉ có hiệu lực khi chủ dự án nghiệm thu 4.3b.** Thêm 62 unit (60 test mới ở 2 file mới + 1 test shell + 1 test liên kết ở trang chi tiết nhà cung cấp) và 13 E2E cho SKU; vượt mục tiêu 292/67 trong kế hoạch vì thêm test độ chính xác số, quyền và kết quả chưa rõ | 15/12/2026 (bàn giao 4.3b) |
+| 4.3b | 314 | 68 | **Chốt 16/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261216-235620-8db2`; mục 11). Thêm 62 unit (60 test mới ở 2 file mới + 1 test shell + 1 test liên kết ở trang chi tiết nhà cung cấp) và 13 E2E cho SKU; vượt mục tiêu 292/67 trong kế hoạch vì thêm test độ chính xác số, quyền và kết quả chưa rõ | 16/12/2026 (nghiệm thu local 4.3b) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
@@ -114,7 +115,7 @@ Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi 
 |---|---|---|
 | A | Baseline số test trong `Test-Web.ps1` | Duyệt, làm trong 4.2a (mục 4) |
 | B | `-Spec` chạy riêng file E2E khi phát triển; kết quả ghi `PARTIAL`, không dùng nghiệm thu | Duyệt nguyên tắc 14/12/2026; chủ dự án duyệt triển khai 15/12/2026 thành đợt bảo trì công cụ kiểm thử riêng (trước 4.3). COMPLETED, chủ dự án nghiệm thu 15/12/2026, commit `b5c4928` (`docs/41`). Mục 9 |
-| C | CI hủy lượt cũ của pull request | Tạm hoãn |
+| C | **Non-blocking CI** (thay nội dung "CI hủy lượt cũ" đã tạm hoãn) | Chủ dự án duyệt 16/12/2026, bổ sung cho cải tiến B. Mục 10. Không sửa workflow |
 | D | CI bỏ job Backend theo phạm vi thay đổi | Không làm; giữ nguyên `CI` và `Web CI` |
 
 ## 9. Chế độ `-Spec` của `Test-Web.ps1` (cải tiến B)
@@ -137,3 +138,31 @@ powershell -ExecutionPolicy Bypass -File .\ops\Test-Web.ps1 -Spec documents.spec
 | Không đổi | Khi không truyền `-Spec`, `Test-Web.ps1` chạy y như trước. `Test-Full.ps1`, `Test-All.ps1`, workflow không đổi |
 
 Tự kiểm (không cần Docker, Java, Node): `powershell -ExecutionPolicy Bypass -File .\ops\tests\WebSpec.SelfTest.ps1`.
+
+## 10. Non-blocking CI (cải tiến C, duyệt 16/12/2026)
+| Trạng thái | Nghĩa |
+|---|---|
+| LOCAL ACCEPTANCE PASS | `Test-Web.ps1` đầy đủ PASS trên Windows, 0 FAIL, 0 SKIP, baseline bảo toàn, báo cáo ghi đúng commit và `commitDirty = False`, chủ dự án xác nhận |
+| CI PENDING | Đã push, `CI` hoặc `Web CI` chưa xong |
+| CI VERIFIED | `CI` và `Web CI` xanh trên đúng commit đó |
+
+| Quy tắc | Nội dung |
+|---|---|
+| Đợt nhỏ | LOCAL ACCEPTANCE PASS là đủ để được COMPLETED (local) và triển khai đợt nhỏ kế tiếp, không chờ CI |
+| CI đỏ | Phải xử lý trước khi nghiệm thu đợt kế tiếp; không bỏ qua lỗi CI |
+| Đợt lớn (4.3e, 4.4, 4.5, 4.6, 4.7) | Bắt buộc `Test-Full.ps1` PASS, `CI` và `Web CI` xanh trên đúng commit |
+| Không đổi | `CI` và `Web CI` vẫn chạy song song, không tắt, không giảm phạm vi; không sửa workflow; không giảm chất lượng kiểm thử |
+
+Xác minh trường commit của báo cáo (các trường nằm trong `info`, không ở cấp ngoài cùng):
+```powershell
+$r = Get-Content .\ops\reports\<runId>\test-report.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$r.info.commit; $r.info.commitDirty; $r.summary
+```
+
+## 11. Lịch sử nghiệm thu 4.3b
+| Báo cáo | Kết quả | Nguyên nhân |
+|---|---|---|
+| `20261216-232342-5bf8` | FAIL: 5 E2E | Lỗi viết test `skus.spec.ts`: locator nhãn khớp nhiều phần tử, kỳ vọng ghi đè đồng thời sai |
+| `20261216-232908-3486` | FAIL: 1 E2E | Test chờ sai dòng thông báo trùng mã |
+| `20261216-233647-9ab7` | PASS 398/398 nhưng **không hợp lệ làm bằng chứng**: `commit = 138b54f`, `commitDirty = True` | Chạy trước khi commit; chỉ giữ làm lịch sử |
+| `20261216-235620-8db2` | **PASS 398/398 (bằng chứng chính thức)**: unit 315 mục (314 test case), E2E 71 mục (68 test case); `commit = 659b4e8`, `commitDirty = False`; `CI` #49, `Web CI` #21 xanh | Sau khi sửa `skus.spec.ts`; không sửa mã ứng dụng |
