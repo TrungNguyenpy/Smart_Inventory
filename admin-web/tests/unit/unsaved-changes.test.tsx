@@ -10,6 +10,8 @@ function Harness({ dirty }: { dirty: boolean }) {
   const unsaved = useUnsavedChanges(dirty);
   return (
     <div>
+      {/* Liên kết thô có chủ đích: kiểm tra chặn click trên thẻ a. `/skus` thành route thật từ 4.3b nên tắt quy tắc dùng Link. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a href="/skus">Trong app</a>
       <a href="/skus" target="_blank">Tab mới</a>
       <a href="https://example.com/x">Ngoài app</a>

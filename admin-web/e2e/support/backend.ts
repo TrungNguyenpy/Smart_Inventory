@@ -288,3 +288,49 @@ export async function changeRole(id: number, role: Role): Promise<void> {
 export async function setSupplierActive(id: number, active: boolean): Promise<void> {
   await call("POST", `/api/suppliers/${id}/${active ? "activate" : "deactivate"}`, await asOwner());
 }
+
+export type SeededSku = {
+  id: number;
+  code: string;
+  name: string;
+  category: string | null;
+  baseUnit: "g" | "ml" | "piece";
+  trackExpiry: boolean;
+  minStock: number;
+  supplierId: number | null;
+  leadTimeDays: number | null;
+  reviewDays: number;
+  safetyDays: number;
+  expiryWarnDays: number;
+  shelfLifeDays: number | null;
+  manualDailyUsage: number | null;
+  orderPackQty: number | null;
+  moqQty: number | null;
+  active: boolean;
+};
+
+/** Mã SKU không trùng giữa các lần chạy (mã là khóa duy nhất của Backend); đã ở dạng chuẩn (viết hoa). */
+export function uniqueSkuCode(prefix = "E2E"): string {
+  return `${prefix}-${randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
+export async function createSku(payload: { code: string; name: string; baseUnit?: "g" | "ml" | "piece"; trackExpiry?: boolean } & Partial<Omit<SeededSku, "id" | "active" | "baseUnit" | "trackExpiry" | "code" | "name">>): Promise<SeededSku> {
+  const response = await call("POST", "/api/skus", await asOwner(), { baseUnit: "ml", trackExpiry: true, minStock: 0, ...payload });
+  return (await response.json()) as SeededSku;
+}
+
+export async function readSku(id: number): Promise<SeededSku> {
+  const response = await call("GET", `/api/skus/${id}`, await asOwner());
+  return (await response.json()) as SeededSku;
+}
+
+/** Sửa thẳng qua Backend (PUT đủ 12 trường), mô phỏng người khác sửa trong lúc form đang mở. */
+export async function updateSku(id: number, changes: Partial<SeededSku>): Promise<void> {
+  const current = await readSku(id);
+  const { name, category, minStock, supplierId, leadTimeDays, reviewDays, safetyDays, expiryWarnDays, shelfLifeDays, manualDailyUsage, orderPackQty, moqQty } = { ...current, ...changes };
+  await call("PUT", `/api/skus/${id}`, await asOwner(), { name, category, minStock, supplierId, leadTimeDays, reviewDays, safetyDays, expiryWarnDays, shelfLifeDays, manualDailyUsage, orderPackQty, moqQty });
+}
+
+export async function setSkuActive(id: number, active: boolean): Promise<void> {
+  await call("POST", `/api/skus/${id}/${active ? "activate" : "deactivate"}`, await asOwner());
+}

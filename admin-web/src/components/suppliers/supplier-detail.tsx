@@ -121,6 +121,9 @@ export function SupplierDetail({ supplierId }: { supplierId: number }) {
           ["Trạng thái", item.active ? "Đang hoạt động" : "Ngừng hoạt động"],
         ]}
       />
+      <Link href={`/skus?supplierId=${supplierId}`} className="justify-self-start text-accent underline-offset-4 hover:underline">
+        SKU của nhà cung cấp này
+      </Link>
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => (open ? undefined : setConfirm(null))}

@@ -142,14 +142,14 @@ Hook `useUnsavedChanges(dirty)` đăng ký khi `dirty` là true:
 
 ## 10. Cache và làm mới
 Khóa riêng cho danh mục, **không dùng chung** với `["inventory", ...]`:
-- `["catalog","suppliers","list",params]`, `["catalog","supplier",id]`, `["catalog","supplier-options"]` (toàn bộ NCC, nhiều trang)
+- `["catalog","suppliers","list",params]`, `["catalog","supplier",id]`, `["catalog","suppliers","options"]` (toàn bộ NCC, nhiều trang; nằm dưới tiền tố `["catalog","suppliers"]` nên mọi thao tác ghi NCC làm mới nó mà không cần mã riêng; duyệt 15/12/2026, docs/45 B10)
 - `["catalog","skus","list",params]`, `["catalog","sku",id]`
 - `["catalog","users","list",params]`, `["catalog","user",id]`
 
 Sau thao tác thành công (phản hồi đã là bản ghi đầy đủ):
 | Thao tác | `setQueryData` | `invalidateQueries` |
 |---|---|---|
-| Tạo, sửa, khóa/mở NCC | `["catalog","supplier",id]` | `["catalog","suppliers"]`, `["catalog","supplier-options"]`, `["catalog","skus"]` (tên NCC), `["inventory"]` |
+| Tạo, sửa, khóa/mở NCC | `["catalog","supplier",id]` | `["catalog","suppliers"]` (gồm cả `options`), `["inventory"]`; danh sách SKU lấy tên NCC từ bảng tra này nên không cần làm mới `["catalog","skus"]` |
 | Tạo, sửa, khóa/mở SKU, thêm đơn vị | `["catalog","sku",id]` | `["catalog","skus"]`, `["inventory"]` (tồn kho, cảnh báo, chi tiết SKU 4.2, chứng từ) |
 | Thao tác người dùng | `["catalog","user",id]` | `["catalog","users"]`; nếu đích là chính mình thì thêm `["me"]` |
 

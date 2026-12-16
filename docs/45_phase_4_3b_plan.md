@@ -1,6 +1,6 @@
 # Smart Inventory — 45. Kế hoạch chi tiết đợt 4.3b (Danh mục SKU)
 
-Trạng thái: **ĐỀ XUẤT, CHỜ CHỦ DỰ ÁN DUYỆT. Chưa viết mã.** Lập ngày 15/12/2026 sau khi 4.3a COMPLETED (commit `c950dda`). Kế hoạch này **chỉ chi tiết hóa** mục 3.3, 4, 5, 9 của `docs/42` và các quy ước `docs/43` đã duyệt; không đổi nghiệp vụ, phạm vi V1/V2, kiến trúc, công nghệ, Backend hay API contract. Điểm nào khác `docs/42` hay `docs/43` được nêu rõ ở mục 2 và mục 11.
+Trạng thái: **ĐÃ DUYỆT 15/12/2026** (B1-B12 theo mặc định, kèm các yêu cầu bổ sung ở mục 13). Mã 4.3b đang/đã được triển khai trên `main` = `138b54f`; hướng dẫn bàn giao ở `docs/46`. Lập ngày 15/12/2026 sau khi 4.3a COMPLETED (commit `c950dda`). Kế hoạch này **chỉ chi tiết hóa** mục 3.3, 4, 5, 9 của `docs/42` và các quy ước `docs/43` đã duyệt; không đổi nghiệp vụ, phạm vi V1/V2, kiến trúc, công nghệ, Backend hay API contract. Điểm nào khác `docs/42` hay `docs/43` được nêu rõ ở mục 2 và mục 11.
 
 Nguồn đối chiếu (đã đọc lại ở lượt này): `SkuController`, `SkuService`, `CatalogDtos`, trigger `guard_sku` (V1), `ReplenishmentService`/`ReplenishmentEngine` (cách dùng các thông số), `allowlist.ts`, và mã 4.3a (`lib/catalog.ts`, `lib/form/*`, `components/form/*`, `components/suppliers/*`).
 
@@ -182,3 +182,16 @@ Mục tiêu theo `docs/42` mục 5 (+40 unit, +12 E2E) và baseline sau 4.3b đ�
 ## 12. Sau khi bạn duyệt
 
 Mình triển khai **chỉ 4.3b** theo mục 1 đến 8, giao ZIP kèm `docs/46` (hướng dẫn, báo cáo PASS/FAIL/NOT RUN thật thà, danh sách file, lệnh PowerShell, tiêu chí nghiệm thu, commit message), cập nhật `PROJECT_PROGRESS.md` ở trạng thái "ĐÃ BÀN GIAO, CHỜ nghiệm thu" (không COMPLETED), rồi dừng. Không làm 4.3c trước khi bạn nghiệm thu.
+
+## 13. Kết quả duyệt 15/12/2026 (bổ sung vào kế hoạch)
+
+B1-B12 đồng ý theo mặc định, kèm các yêu cầu sau (chúng thắng nếu khác nội dung ở trên):
+
+| Chủ đề | Yêu cầu đã duyệt | Cách thực hiện |
+|---|---|---|
+| **B5 độ chính xác số** | Kiểm tra từ **văn bản JSON gốc**, không chỉ đối tượng sau `response.json()`; cơ chế riêng cho API chi tiết SKU, **không sửa `apiFetch`**; không bảo đảm round-trip chính xác thì **chặn PUT toàn bộ form**; kiểm cả khi mở form **và** khi đọc lại ngay trước PUT; test hồi quy cho số nguyên > `Number.MAX_SAFE_INTEGER` và số thập phân mất phần lẻ; không làm tròn hay cắt chữ số âm thầm | `lib/skus.ts`: `fetchSkuExact(id)` là lệnh `fetch` riêng tới `/api/skus/{id}` (qua cùng BFF), đọc `response.text()`, tự áp dụng xử lý phiên và lỗi giống `apiFetch` (401, `SESSION_CHANGED`, `NETWORK_ERROR`); `apiFetch` không đổi. `scanRawNumbers(text)` lấy chuỗi gốc của 4 trường số (`minStock`, `orderPackQty`, `moqQty`, `manualDailyUsage`); `literalIsExact` kiểm số nguyên bằng `Number.isSafeInteger` và số thập phân bằng chuỗi chuẩn hóa khứ hồi. Chi tiết ở `docs/46` mục "Độ chính xác số" |
+| B2, B6, PUT | Không chọn sẵn `baseUnit`, `trackExpiry`; xác nhận ba trường bất biến; PUT đủ 12 trường; không mất trường tùy chọn hay liên kết NCC; giữ xác nhận xóa trường, kiểm tra đồng thời, kết quả chưa rõ như 4.3a | Như mục 5 |
+| B9 | Duyệt sửa `nav.ts`, `shell.test.tsx` (giữ nguyên ý nghĩa kiểm thử), `supplier-detail.tsx` (liên kết "SKU của nhà cung cấp này" và test) | Như mục 7 |
+| B10 | Duyệt khóa `["catalog","suppliers","options"]`, sửa `docs/43` mục 10 | Đã sửa `docs/43` |
+| B12 | `useListParams` **không sửa trong 4.3b**; ghi nhận là hạng mục bảo trì **phải xử lý trước khi đóng Phase 4.3, ưu tiên trong 4.3e**, kèm test hồi quy "Xóa lọc rồi nhập ngay giá trị tìm kiếm mới" | Ghi ở `PROJECT_PROGRESS.md` |
+| Kiểm thử | Baseline hiện hành 252/55; mục tiêu 292/67, báo số thực sau khi làm; kiểm đủ quyền ghi OWNER, MANAGER và chỉ đọc STAFF; không xóa/skip/làm yếu test cũ; theo `docs/36`; nghiệm thu bằng `Test-Web.ps1` đầy đủ, **phải commit trước, cây sạch, báo cáo ghi đúng commit và `commitDirty = False`**; `CI` và `Web CI` xanh trên đúng commit; `-Spec` chỉ để phát triển | `docs/46` |

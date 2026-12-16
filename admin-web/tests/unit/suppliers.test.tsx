@@ -453,6 +453,16 @@ describe("chi tiết nhà cung cấp", () => {
     expect(screen.queryByRole("button", { name: "Ngừng hoạt động" })).toBeNull();
   });
 
+  it("mọi vai trò có liên kết sang danh sách SKU của nhà cung cấp này", async () => {
+    for (const role of ["OWNER", "MANAGER", "STAFF"] as const) {
+      session.role = role;
+      const view = ui(<SupplierDetail supplierId={5} />);
+      await screen.findByRole("heading", { name: "Công ty Sữa Việt" });
+      expect(screen.getByRole("link", { name: "SKU của nhà cung cấp này" }).getAttribute("href")).toBe("/skus?supplierId=5");
+      view.unmount();
+    }
+  });
+
   it("hiện thông báo từ ?notice= rồi gỡ tham số khỏi URL", async () => {
     nav.query = "notice=created";
     ui(<SupplierDetail supplierId={5} />);

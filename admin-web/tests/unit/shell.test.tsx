@@ -20,7 +20,7 @@ describe("menu theo vai trò", () => {
 
   it("mục chưa triển khai không phải link và có chú thích", () => {
     render(<SidebarNav role="OWNER" pathname="/" />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "Nhà cung cấp"]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "SKU", "Nhà cung cấp"]);
     const item = screen.getAllByTitle("Chưa triển khai, dự kiến đợt 4.4")[0]!;
     expect(item.getAttribute("aria-disabled")).toBe("true");
   });
@@ -29,6 +29,13 @@ describe("menu theo vai trò", () => {
     for (const role of ["OWNER", "MANAGER", "STAFF"] as const) expect(labels(role)).toContain("Nhà cung cấp");
     render(<SidebarNav role="STAFF" pathname="/suppliers/5/edit" />);
     expect(screen.getByRole("link", { name: "Nhà cung cấp" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("mọi vai trò thấy SKU danh mục; trang con vẫn đánh dấu mục này, không nhầm với Tồn kho", () => {
+    for (const role of ["OWNER", "MANAGER", "STAFF"] as const) expect(labels(role)).toContain("SKU");
+    render(<SidebarNav role="STAFF" pathname="/skus/5/edit" />);
+    expect(screen.getByRole("link", { name: "SKU" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Tồn kho" }).getAttribute("aria-current")).toBeNull();
   });
 
   it("trang chi tiết SKU vẫn đánh dấu mục Tồn kho", () => {
@@ -46,5 +53,9 @@ describe("menu theo vai trò", () => {
     expect(breadcrumbsFor("/suppliers/new")).toEqual(["Danh mục", "Nhà cung cấp", "Thêm mới"]);
     expect(breadcrumbsFor("/suppliers/5")).toEqual(["Danh mục", "Nhà cung cấp", "Chi tiết"]);
     expect(breadcrumbsFor("/suppliers/5/edit")).toEqual(["Danh mục", "Nhà cung cấp", "Sửa"]);
+    expect(breadcrumbsFor("/skus")).toEqual(["Danh mục", "SKU"]);
+    expect(breadcrumbsFor("/skus/new")).toEqual(["Danh mục", "SKU", "Thêm mới"]);
+    expect(breadcrumbsFor("/skus/5")).toEqual(["Danh mục", "SKU", "Chi tiết"]);
+    expect(breadcrumbsFor("/skus/5/edit")).toEqual(["Danh mục", "SKU", "Sửa"]);
   });
 });

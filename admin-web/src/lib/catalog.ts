@@ -49,3 +49,19 @@ export function applySupplier(client: QueryClient, supplier: Supplier): void {
   // Tồn kho và SKU đọc cùng danh mục; không để dữ liệu cũ nằm lại.
   void client.invalidateQueries({ queryKey: [INVENTORY_KEY] });
 }
+
+/** Bảng tra toàn bộ nhà cung cấp cho SKU. Nằm dưới `SUPPLIER_LISTS_KEY` nên mọi thao tác ghi NCC làm mới nó (docs/45 B10). */
+export const SUPPLIER_OPTIONS_KEY = [CATALOG_KEY, "suppliers", "options"] as const;
+
+export type SupplierOptions = { items: Supplier[]; /** Đã đọc hết, không bị cắt ở giới hạn trang. */ complete: boolean };
+
+/** Gom tối đa 20 trang (Q14). Vượt thì `complete = false`: người dùng được báo, không đoán tên. */
+export async function fetchSupplierOptions(signal?: AbortSignal): Promise<SupplierOptions> {
+  const items: Supplier[] = [];
+  for (let page = 0; page < MAX_LOOKUP_PAGES; page += 1) {
+    const result = await apiFetch<Page<Supplier>>(withQuery("/api/suppliers", { size: 100, page }), { signal });
+    items.push(...result.items);
+    if (page + 1 >= result.totalPages) return { items, complete: true };
+  }
+  return { items, complete: false };
+}
