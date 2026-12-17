@@ -73,6 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.3b | 314 | 68 | **Chốt 16/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261216-235620-8db2`; mục 11). Thêm 62 unit (60 test mới ở 2 file mới + 1 test shell + 1 test liên kết ở trang chi tiết nhà cung cấp) và 13 E2E cho SKU; vượt mục tiêu 292/67 trong kế hoạch vì thêm test độ chính xác số, quyền và kết quả chưa rõ | 16/12/2026 (nghiệm thu local 4.3b) |
 | 4.3c | 332 | 76 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-105138-29a4`, commit `5ed692d`, `commitDirty = False`): thêm 18 unit và 8 E2E cho thêm đơn vị quy đổi; vượt ước lượng 326/73 | 17/12/2026 (nghiệm thu local 4.3c) |
 | 4.3d | 384 | 91 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-132109-73d1`, commit `3b4838e`, `commitDirty = False`): thêm 52 unit và 15 E2E cho quản lý người dùng; vượt ước lượng 372/90 | 17/12/2026 (nghiệm thu local 4.3d) |
+| 4.3e | 445 | 100 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-142222-f6ff`, commit `84a3745`, `commitDirty = False`; `Test-Full` `full-20261217-142527` PASS): thêm 61 unit (19 `list-params`, 4 `guards`, 7 `exact-factors`, 31 `exact-json`) và 9 E2E tích hợp; vượt ước lượng 396/100 ở unit. Backend `Test-All` giữ 859 | 17/12/2026 (nghiệm thu local 4.3e) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
@@ -105,12 +106,14 @@ Chạy lọc như vậy làm dấu build không còn khớp (suy ra từ mã, ch
 ## 7. Lần Test-Full PASS gần nhất
 | Mục | Giá trị |
 |---|---|
-| Thư mục báo cáo | `ops\reports\full-20261215-173637` |
-| Commit (baseline so sánh) | `b5c4928` (bảo trì `-Spec`) |
-| Kết quả | Backend 859/859, Admin Web 232/232 (172 unit + 1 mục `npm test`, 44 E2E + 3 mục hạ tầng, 12 mục khác); FAIL 0, SKIP 0 |
-| GitHub Actions cùng commit | `CI` #44, `Web CI` #16: xanh |
+| Thư mục báo cáo | `ops\reports\full-20261217-142527` |
+| Commit | `84a3745` (4.3e). Báo cáo Admin Web `20261217-143330-a77a`: `info.commit = 84a3745`, `commitDirty = False`. Báo cáo Backend `ops/reports/full-20261217-142527/backend/20261217-142527-b36c/test-report.json`: không có trường commit (xem dưới) |
+| Kết quả | Backend 859/859, Admin Web 561/561 (445 unit test case, 100 E2E test case); tổng 1420/1420; FAIL 0, SKIP 0, mã thoát 0 |
+| GitHub Actions cùng commit | **PENDING** (chưa push; chưa có bằng chứng) |
 
-Nguồn: báo cáo tổng hợp và ảnh trang Actions do chủ dự án gửi ngày 15/12/2026. Lần trước: `full-20261215-164036`, commit `323215e` (4.2c), Backend 859/859, Admin Web 232/232.
+Backend: `Test-All.ps1` ghi `info` chỉ gồm `mode`, `suites`, `skipBuild`, `minUnitTests`, `postgresImage`, `backendPort`, `container`; **không có** `commit` và `commitDirty` (đối chiếu `ops/Test-All.ps1` dòng 242-250). `Test-Full.ps1` chỉ gom `exitCode`, `report`, `total/passed/failed/skipped` vào `summary.json`, cũng không ghi commit. Chỉ `Test-Web.ps1` ghi `info.commit` và `info.commitDirty` (dòng 250). Vì vậy báo cáo Backend **không tự chứng minh** commit; việc nó chạy trên `84a3745` dựa vào: cùng một lần `Test-Full` (`full-20261217-142527`) với báo cáo Admin Web ghi `commit = 84a3745`, `commitDirty = False`, và chủ dự án xác nhận working tree sạch trước khi chạy. Đây là bằng chứng gián tiếp, không phải trường báo cáo. Không sửa script chỉ để bổ sung metadata trong đợt này.
+
+Lần trước: `full-20261215-173637`, commit `b5c4928` (bảo trì `-Spec`), Backend 859/859, Admin Web 232/232, `CI` #44 và `Web CI` #16 xanh (ảnh Actions do chủ dự án gửi 15/12/2026); trước đó `full-20261215-164036`, commit `323215e` (4.2c), Backend 859/859, Admin Web 232/232.
 
 ## 8. Cải tiến
 | # | Nội dung | Quyết định 14/12/2026 |
@@ -168,3 +171,12 @@ $r.info.commit; $r.info.commitDirty; $r.summary
 | `20261216-232908-3486` | FAIL: 1 E2E | Test chờ sai dòng thông báo trùng mã |
 | `20261216-233647-9ab7` | PASS 398/398 nhưng **không hợp lệ làm bằng chứng**: `commit = 138b54f`, `commitDirty = True` | Chạy trước khi commit; chỉ giữ làm lịch sử |
 | `20261216-235620-8db2` | **PASS 398/398 (bằng chứng chính thức)**: unit 315 mục (314 test case), E2E 71 mục (68 test case); `commit = 659b4e8`, `commitDirty = False`; `CI` #49, `Web CI` #21 xanh | Sau khi sửa `skus.spec.ts`; không sửa mã ứng dụng |
+
+## 12. Lịch sử nghiệm thu 4.3e (Phase 4.3)
+| Báo cáo | Kết quả | Nguyên nhân / ghi chú |
+|---|---|---|
+| `20261217-135748-4ebd` | FAIL: 3 E2E (406 unit PASS) | W1 (trang tồn kho làm tròn hệ số 9007199254740993), W2 (lỗi bản sửa B12 lần 1: "Xóa lọc" rồi gõ trước khi URL về), W3 (`skus.spec.ts` "nhân viên chỉ đọc": SKU mới đẩy `NV-...` khỏi trang 20 dòng; giải quyết bằng tiền tố mã `ZZ-` trong test mới, không sửa test cũ). Chỉ là lịch sử |
+| `20261217-142222-f6ff` | **PASS 561/561 (bằng chứng chính thức `Test-Web`)**: 445 unit test case, 100 E2E test case; `commit = 84a3745`, `commitDirty = False`; FAIL 0, SKIP 0, exit 0 | Sau bản v3 (B12, W1-W5) |
+| `full-20261217-142527` | **PASS 1420/1420 (`Test-Full`)**: Backend 859/859 (`20261217-142527-b36c`), Admin Web 561/561 (`20261217-143330-a77a`, `commit = 84a3745`, `commitDirty = False`) | Báo cáo Backend không có trường commit (mục 7); bằng chứng commit là báo cáo Admin Web cùng lần chạy |
+
+Hạng mục giữ lại cho Phase 4.4: O4 (`docs/52` mục 5.2): các số nguyên 64 bit ở màn hình 4.2 (số lượng, `baseQty`, `qtyDelta`, `unitCost`...) và **các ID 64 bit** vẫn đi qua `Number`/`response.json()`, mất chính xác khi vượt 2^53. Phải xử lý (tái sử dụng `lib/exact-json.ts`) trước khi triển khai nghiệp vụ ghi kho liên quan.

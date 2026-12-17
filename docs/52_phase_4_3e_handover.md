@@ -1,6 +1,6 @@
 # Phase 4.3e: Bàn giao Tích hợp và nghiệm thu Phase 4.3
 
-Trạng thái: **ĐÃ TRIỂN KHAI (bản v3: B12, W1 và bộ đọc JSON nguyên văn), CHỜ NGHIỆM THU LOCAL (17/12/2026).** Lần chạy `Test-Web` đầu (`20261217-135748-4ebd`, 3 FAIL E2E) là lịch sử, đã xử lý (mục 5.1). Bản v3 chưa chạy `Test-Web.ps1` hay `Test-Full.ps1`. **Phase 4.3 CHƯA đóng.** Không tự đánh dấu COMPLETED. Không làm Phase 4.4.
+Trạng thái: **LOCAL ACCEPTANCE PASS 17/12/2026 — CI PENDING.** Phase 4.3 **CHƯA COMPLETED** cho tới khi `CI` và `Web CI` xanh trên commit nghiệm thu chính thức (commit trên cùng sau push). Kết quả ở mục 10. Không làm Phase 4.4.
 Nền: `origin/main` = `eda02b0`. Kế hoạch đã duyệt: `docs/51` (E1-E11 mặc định, kèm điều chỉnh 17/12/2026). Baseline đang có hiệu lực: Backend `Test-All` 859, Admin Web **384 unit / 91 E2E** (`ops/web-test-baseline.json` giữ nguyên cho tới khi nghiệm thu).
 
 ## 1. Những gì đã làm
@@ -64,7 +64,7 @@ Các case bao phủ yêu cầu bổ sung: nhiều lần cập nhật URL liên t
 | E2E (test case Playwright) | 91 | **100** (+9; không đổi so với v2) |
 | Backend `Test-All` | 859 | 859 (không đổi) |
 
-Lịch sử số đếm: bản đầu (`4ebd`) 406 unit; v2 414 unit; v3 445 unit (+31 ở `exact-json.test.ts`, tính cả các case tham số hóa của `it.each`; test `scanRawLineFactors` ở `exact-factors.test.tsx` được sửa kỳ vọng theo hành vi mới nên không đổi số lượng). `Test-Web.ps1` đếm mục unit lệch +1 so với số test case (như các đợt trước). Baseline mới (kỳ vọng 445/100) chốt từ số thực của báo cáo nghiệm thu, không hạ, không làm yếu test cũ. **`ops/web-test-baseline.json` giữ 384/91 cho tới khi nghiệm thu.**
+Lịch sử số đếm: bản đầu (`4ebd`) 406 unit; v2 414 unit; v3 445 unit (+31 ở `exact-json.test.ts`, tính cả các case tham số hóa của `it.each`; test `scanRawLineFactors` ở `exact-factors.test.tsx` được sửa kỳ vọng theo hành vi mới nên không đổi số lượng). `Test-Web.ps1` đếm mục unit lệch +1 so với số test case (như các đợt trước). Baseline mới (kỳ vọng 445/100) chốt từ số thực của báo cáo nghiệm thu, không hạ, không làm yếu test cũ. **Baseline đã chốt 445/100 sau nghiệm thu local (mục 10); Backend 859.**
 
 ## 5. Rà soát R1-R8
 
@@ -234,10 +234,30 @@ git push
 
 ## 9. Tiêu chí nghiệm thu 4.3e
 
-- [ ] `Test-Web.ps1` PASS: FAIL 0, SKIP 0, exit 0, `info.commit` = commit triển khai, `commitDirty = False`.
-- [ ] `Test-Full.ps1` PASS trên cùng commit.
+- [x] `Test-Web.ps1` PASS: FAIL 0, SKIP 0, exit 0, `info.commit` = commit triển khai, `commitDirty = False`.
+- [x] `Test-Full.ps1` PASS trên cùng commit (báo cáo Backend không có trường commit: mục 10).
 - [ ] Unit 445, E2E 100 (hoặc số thực, không thấp hơn 384/91); `data.test.tsx` và mọi test cũ không đổi.
 - [ ] 3 lỗi B12 (và W2) có test hồi quy xanh; W1, W4, W5 có test hồi quy xanh; E2E 1, 2, 4 xanh (assertion E2E đã khôi phục ở v2 giữ nguyên).
 - [ ] Docs + baseline ở commit riêng; `git diff --name-only` chỉ docs/baseline/PROGRESS.
 - [ ] CI và Web CI xanh trên commit nghiệm thu chính thức; mọi lỗi CI cũ đã xử lý hoặc giải thích.
 - [ ] Chủ dự án xác nhận. Chỉ khi đó mới đóng Phase 4.3.
+
+## 10. Kết quả nghiệm thu local (chủ dự án xác nhận 17/12/2026)
+
+| Mục | Giá trị |
+|---|---|
+| Commit triển khai | `84a3745`, working tree sạch |
+| `Test-Web.ps1` | RunId `20261217-142222-f6ff`; `info.commit = 84a3745`; `info.commitDirty = False`; **561/561 PASS** (445 unit test case, 100 E2E test case); FAIL 0, SKIP 0, exit 0 |
+| `Test-Full.ps1` | `full-20261217-142527`: Backend **859/859** PASS (`ops/reports/full-20261217-142527/backend/20261217-142527-b36c/test-report.json`), Admin Web **561/561** PASS (`20261217-143330-a77a`, `commit = 84a3745`, `commitDirty = False`); **tổng 1420/1420**; FAIL 0, SKIP 0, exit 0 |
+| CI, Web CI trên commit nghiệm thu chính thức | **PENDING** (chưa push) |
+| Baseline | **445 unit / 100 E2E**, Backend 859 (`ops/web-test-baseline.json`, `docs/36` mục 4) |
+
+**Giới hạn metadata:** Báo cáo Backend: `Test-All.ps1` ghi `info` chỉ gồm `mode`, `suites`, `skipBuild`, `minUnitTests`, `postgresImage`, `backendPort`, `container`; **không có** `commit` và `commitDirty` (đối chiếu `ops/Test-All.ps1` dòng 242-250). `Test-Full.ps1` chỉ gom `exitCode`, `report`, `total/passed/failed/skipped` vào `summary.json`, cũng không ghi commit. Chỉ `Test-Web.ps1` ghi `info.commit` và `info.commitDirty` (dòng 250). Vì vậy báo cáo Backend **không tự chứng minh** commit; việc nó chạy trên `84a3745` dựa vào: cùng một lần `Test-Full` (`full-20261217-142527`) với báo cáo Admin Web ghi `commit = 84a3745`, `commitDirty = False`, và chủ dự án xác nhận working tree sạch trước khi chạy. Đây là bằng chứng gián tiếp, không phải trường báo cáo. Không sửa script chỉ để bổ sung metadata trong đợt này.
+
+**Lịch sử:** `4ebd` FAIL (W1, W2, W3) rồi bản v2 và v3; `f6ff` là bằng chứng chính thức (`docs/36` mục 12).
+
+**Đã xử lý trong 4.3e:** B12 (3 lỗi gốc), W1 (hệ số/tồn tối thiểu ở trang tồn kho, hệ số dòng hàng chứng từ), W2 (bản sửa B12 lần 1), W3 (mã SKU `ZZ-` trong test mới), W4 (bộ đọc JSON nguyên văn thay quét chính quy), W5 (không hiển thị số đã làm tròn như thể chính xác; `applySku` đọc lại nguyên văn).
+
+**Bảo lưu cho Phase 4.4 (O4, phải xử lý trước khi triển khai nghiệp vụ liên quan):** các số nguyên 64 bit khác (số lượng, `enteredQty`, `baseQty`, `qtyDelta`, `unitCost`...) **và ID 64 bit** (`id`, `skuId`, `lotId`, `documentId`...) vẫn đi qua `Number`/`response.json()`; giá trị > 2^53 bị làm tròn. Đặc biệt `literalsById` của `exact-json.ts` ánh xạ `id` bằng `Number`, nên chỉ đúng khi ID ≤ 2^53. Chưa mở rộng sửa trong 4.3e.
+
+**Còn lại trước khi COMPLETED:** push tổng một lần; `CI` và `Web CI` xanh trên commit trên cùng; xử lý hoặc giải thích mọi lỗi CI tồn đọng (CI #53 của `eda02b0` chưa có bằng chứng hoàn thành).
