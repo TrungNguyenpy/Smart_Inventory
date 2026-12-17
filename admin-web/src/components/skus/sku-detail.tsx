@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { CatalogRefreshButton } from "@/components/catalog/parts";
+import { AddUnitDialog } from "@/components/skus/add-unit-dialog";
 import { useSupplierOptions } from "@/components/catalog/use-supplier-options";
 import { LinkButton, Notice, useNotice } from "@/components/form/form-parts";
 import { UnknownOutcome, type Verification } from "@/components/form/unknown-outcome";
@@ -20,7 +21,7 @@ import { classifyFailure, refreshRoleOnForbidden } from "@/lib/form/failure";
 import { canManageCatalog } from "@/lib/form/roles";
 import { baseUnitLabel, formatQuantity } from "@/lib/format";
 import type { ApiError } from "@/lib/problem";
-import { applySku, fetchSkuExact, numberLabel, showNumber, skuKey, type SkuDetail as Sku } from "@/lib/skus";
+import { applySku, fetchSkuExact, numberLabel, showNumber, skuKey, unitFactorText, type SkuDetail as Sku } from "@/lib/skus";
 
 const textOf = (target: boolean) => (target ? "Đã kích hoạt lại SKU." : "Đã ngừng dùng SKU.");
 
@@ -39,6 +40,7 @@ export function SkuDetail({ skuId }: { skuId: number }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [unknown, setUnknown] = useState<boolean | null>(null);
+  const [addingUnit, setAddingUnit] = useState(false);
   const sku = useQuery({ queryKey: skuKey(skuId), queryFn: ({ signal }) => fetchSkuExact(skuId, signal) });
 
   const back = (
@@ -124,7 +126,7 @@ export function SkuDetail({ skuId }: { skuId: number }) {
         </span>
       </div>
       {notice && <Notice>{notice}</Notice>}
-      {justCreated && <p className="text-[13px] text-muted">SKU mới chỉ có đơn vị gốc. Thêm đơn vị quy đổi (thùng, hộp...) sẽ có ở đợt tiếp theo.</p>}
+      {justCreated && <p className="text-[13px] text-muted">SKU mới chỉ có đơn vị gốc. Dùng nút Thêm đơn vị để thêm đơn vị quy đổi (thùng, hộp...).</p>}
       {exact.inexact.length > 0 && (
         <p role="alert" className="rounded-panel border border-danger px-3 py-2 text-[13px]">
           {exact.inexact.map(numberLabel).join(", ")}: giá trị vượt phạm vi chính xác của giao diện (15 chữ số). Hiển thị theo đúng văn bản gốc, nhưng không thể sửa SKU này ở đây.
@@ -170,7 +172,14 @@ export function SkuDetail({ skuId }: { skuId: number }) {
         ]}
       />
       <section aria-label="Đơn vị tính" className="grid gap-1 rounded-panel border border-line bg-surface px-3 py-2">
-        <h2 className="text-[13px] font-semibold text-muted">Đơn vị tính</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[13px] font-semibold text-muted">Đơn vị tính</h2>
+          {manage && (
+            <Button size="sm" onClick={() => setAddingUnit(true)}>
+              Thêm đơn vị
+            </Button>
+          )}
+        </div>
         <ul className="grid gap-0.5">
           {item.units.map((entry) => (
             <li key={entry.id}>
@@ -180,7 +189,7 @@ export function SkuDetail({ skuId }: { skuId: number }) {
                 </>
               ) : (
                 <>
-                  1 {entry.code} = {formatQuantity(entry.factor)} {baseUnitLabel(unit)}
+                  1 {entry.code} = {formatQuantity(unitFactorText(exact, entry))} {baseUnitLabel(unit)}
                 </>
               )}
             </li>
@@ -199,6 +208,7 @@ export function SkuDetail({ skuId }: { skuId: number }) {
         </Link>
       </nav>
 
+      {manage && <AddUnitDialog open={addingUnit} onOpenChange={setAddingUnit} skuId={skuId} exact={exact} userId={user.id} onDone={setNotice} />}
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(open) => (open ? undefined : setConfirm(null))}

@@ -71,6 +71,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.2c | 172 | 44 | Thêm 20 unit và 8 E2E cho Cảnh báo và Tổng quan (đã nghiệm thu 4.2c) | 15/12/2026 (kế hoạch 4.2c) |
 | 4.3a | 252 | 55 | Thêm 80 unit và 11 E2E cho nền tảng form và Nhà cung cấp (đã nghiệm thu 4.3a: mã ở commit `c950dda`; bằng chứng `Test-Web.ps1` PASS trên commit `4be858f`, working tree sạch, báo cáo `ops/reports/20261215-224545-16bd`) | 15/12/2026 (nghiệm thu 4.3a) |
 | 4.3b | 314 | 68 | **Chốt 16/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261216-235620-8db2`; mục 11). Thêm 62 unit (60 test mới ở 2 file mới + 1 test shell + 1 test liên kết ở trang chi tiết nhà cung cấp) và 13 E2E cho SKU; vượt mục tiêu 292/67 trong kế hoạch vì thêm test độ chính xác số, quyền và kết quả chưa rõ | 16/12/2026 (nghiệm thu local 4.3b) |
+| 4.3c | 332 | 76 | **Đề xuất, chỉ có hiệu lực khi chủ dự án nghiệm thu 4.3c** (số thực tế, vượt ước lượng 326/73): thêm 18 unit và 8 E2E cho thêm đơn vị quy đổi | 17/12/2026 (bàn giao 4.3c) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |

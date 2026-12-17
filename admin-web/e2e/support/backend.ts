@@ -334,3 +334,25 @@ export async function updateSku(id: number, changes: Partial<SeededSku>): Promis
 export async function setSkuActive(id: number, active: boolean): Promise<void> {
   await call("POST", `/api/skus/${id}/${active ? "activate" : "deactivate"}`, await asOwner());
 }
+
+export type SeededUnit = { id: number; code: string; factor: number };
+
+/** Thêm đơn vị quy đổi thẳng qua Backend (chuẩn bị dữ liệu). */
+export async function addSkuUnit(skuId: number, code: string, factor: number): Promise<void> {
+  await call("POST", `/api/skus/${skuId}/units`, await asOwner(), { code, factor });
+}
+
+/** Như `addSkuUnit` nhưng hệ số là chuỗi số nguyên nguyên văn, để tạo hệ số lớn hơn `Number.MAX_SAFE_INTEGER`. */
+export async function addSkuUnitRaw(skuId: number, code: string, factorLiteral: string): Promise<void> {
+  const response = await fetch(`${env.backendUrl}/api/skus/${skuId}/units`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await asOwner()}`, "Content-Type": "application/json" },
+    body: `{"code":${JSON.stringify(code)},"factor":${factorLiteral}}`,
+  });
+  if (!response.ok) throw new Error(`Chuẩn bị dữ liệu thất bại: POST /api/skus/${skuId}/units -> ${response.status}`);
+}
+
+export async function readSkuUnits(skuId: number): Promise<SeededUnit[]> {
+  const response = await call("GET", `/api/skus/${skuId}/units`, await asOwner());
+  return (await response.json()) as SeededUnit[];
+}

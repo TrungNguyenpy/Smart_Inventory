@@ -143,25 +143,43 @@ export type ExactSku = {
   raw: RawNumbers;
   /** Trường không bảo đảm round-trip: chặn mọi PUT. */
   inexact: NumberField[];
+  /** Hệ số của từng đơn vị (theo `id`) nguyên văn từ JSON gốc: hiển thị đúng cả khi `Number` đã làm tròn (docs/47). */
+  unitFactors: Record<number, string>;
 };
 
-function build(sku: SkuDetail, raw: RawNumbers): ExactSku {
+function build(sku: SkuDetail, raw: RawNumbers, unitFactors: Record<number, string>): ExactSku {
   const inexact = NUMBER_FIELDS.filter((field) => {
     const literal = raw[field];
     return literal !== null && !literalIsExact(field, literal);
   });
-  return { sku, raw, inexact };
+  return { sku, raw, inexact, unitFactors };
+}
+
+/**
+ * Hệ số nguyên văn của từng đơn vị trong JSON gốc, theo `id` đơn vị. Mỗi phần tử `{"id":..,"code":"..","factor":..}`;
+ * dấu nháy trong chuỗi JSON luôn được thoát nên mẫu này không khớp nhầm vào nội dung chuỗi.
+ */
+export function scanRawUnitFactors(text: string): Record<number, string> {
+  const out: Record<number, string> = {};
+  const pattern = /\{\s*"id"\s*:\s*(\d+)\s*,\s*"code"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"factor"\s*:\s*(-?[0-9][0-9.eE+-]*)\s*\}/g;
+  for (const match of text.matchAll(pattern)) out[Number(match[1])] = match[2]!;
+  return out;
 }
 
 export function exactFromText(text: string): ExactSku {
-  return build(JSON.parse(text) as SkuDetail, scanRawNumbers(text));
+  return build(JSON.parse(text) as SkuDetail, scanRawNumbers(text), scanRawUnitFactors(text));
+}
+
+/** Hệ số của đơn vị dạng chữ: văn bản gốc nếu có, nếu không thì từ số đã phân tích. */
+export function unitFactorText(exact: ExactSku, unit: SkuUnit): string {
+  return exact.unitFactors[unit.id] ?? String(unit.factor);
 }
 
 /** Bản ghi vừa ghi thành công: giá trị chỉ có thể là số đã được kiểm trước khi gửi nên không cần văn bản gốc. */
 export function exactFromParsed(sku: SkuDetail): ExactSku {
   const raw = {} as RawNumbers;
   for (const field of NUMBER_FIELDS) raw[field] = sku[field] === null ? null : String(sku[field]);
-  return build(sku, raw);
+  return build(sku, raw, {});
 }
 
 /**
@@ -231,3 +249,11 @@ export async function findSkuByCode(code: string, signal?: AbortSignal): Promise
 /** Cùng quy tắc chuẩn hóa mã của Backend (`SkuPolicy`): cắt khoảng trắng, chữ hoa. */
 export const normalizeSkuCode = (raw: string): string => raw.trim().toUpperCase();
 export const SKU_CODE_PATTERN = /^[A-Z0-9][A-Z0-9._-]{1,39}$/;
+
+// ---------------------------------------------------------------- đơn vị quy đổi (docs/47)
+
+/** Cùng quy tắc chuẩn hóa mã đơn vị của Backend (`SkuPolicy.normalizeUnitCode`): cắt khoảng trắng, chữ thường. */
+export const normalizeUnitCode = (raw: string): string => raw.trim().toLowerCase();
+export const UNIT_CODE_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,19}$/u;
+export const UNIT_CODE_MESSAGE = "1-20 ký tự chữ, số, '.', '_', '-' hoặc khoảng trắng, bắt đầu bằng chữ hoặc số";
+export type AddUnitPayload = { code: string; factor: number };
