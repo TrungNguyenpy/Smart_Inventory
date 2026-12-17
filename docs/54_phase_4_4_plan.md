@@ -1,6 +1,6 @@
 # Smart Inventory — 54. Kế hoạch Phase 4.4: Nghiệp vụ ghi kho
 
-Ngày lập: 17/12/2026. Trạng thái: **ĐÃ DUYỆT 17/12/2026** (Q1-Q10 kèm điều chỉnh ở mục 3.1). 4.4a đã viết mã, **chờ nghiệm thu** (`docs/55`); 4.4b-4.4f chưa bắt đầu.
+Ngày lập: 17/12/2026. Trạng thái: **ĐÃ DUYỆT 17/12/2026** (Q1-Q10 kèm điều chỉnh ở mục 3.1). 4.4a **COMPLETED local** 17/12/2026 (`docs/55`); 4.4b-4.4f chưa viết mã.
 
 Nền đã đối chiếu: `main` tại `85fa300`; từ commit nghiệm thu `25b6eaa` đến đó chỉ đổi `PROJECT_PROGRESS.md` và `docs/36, 42, 51, 52, 53`. Đối chiếu bằng cách đọc mã và tài liệu.
 
@@ -62,6 +62,8 @@ Ngoài phạm vi: kiểm kê, đảo phiếu, hủy phiếu nháp (4.5); đơn �
 - **Q8:** giữ nguyên payload và `requestId` của lần gửi chưa rõ; phân biệt nháp chưa gửi với payload đã gửi; hạ vai trò không được bỏ `unitCost` hay sửa bất kỳ trường nào rồi gửi lại cùng `requestId`; không tự retry, không tự cấp `requestId` mới. Test: mất phản hồi, tải lại trang, hết phiên, đổi vai trò, gửi lại sau khi Backend đã ghi. Xác minh `CONFIRMATION_REQUIRED` khớp idempotency của Backend.
 - **Q9:** chỉ sửa đúng danh sách mục 8.2; `shell.test.tsx` chỉ đổi kỳ vọng theo menu mới. Phát hiện ngoài phạm vi phải báo trước.
 - **Q10:** sáu đợt a-f, giữ allowlist, xong O4 trước các form ghi.
+
+Bổ sung 17/12/2026 sau nghiệm thu 4.4a: chốt kiểm ID trong `apiFetch` (`src/lib/api.ts`, thêm vào danh sách 8.2) làm ở 4.4b trước form ghi kho; các quyết định khác ở `docs/55` mục 7.
 
 ### 3.2 Giới hạn theo từng API (đọc từ mã Backend)
 

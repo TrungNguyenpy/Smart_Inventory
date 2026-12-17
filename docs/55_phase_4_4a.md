@@ -1,6 +1,6 @@
 # Phase 4.4a: Số chính xác và O4 (bàn giao)
 
-Ngày 17/12/2026. Trạng thái: **CHỜ NGHIỆM THU** (chưa COMPLETED). Kế hoạch: `docs/54`. Nền: `main` tại `85fa300`.
+Ngày 17/12/2026. Trạng thái: **COMPLETED local** (chủ dự án xác nhận 17/12/2026, mục 6). Kế hoạch: `docs/54`. Nền: `main` tại `85fa300`.
 
 ## 1. Đã làm
 - Màn 4.2 (tồn, chi tiết SKU, lô, sổ cái, chứng từ, cảnh báo) đọc số lượng và giá đúng từng chữ số; dấu biến động xét trên chuỗi.
@@ -22,7 +22,9 @@ Sửa (đúng mục 8.2 của `docs/54`):
 - `admin-web/e2e/support/backend.ts` (chỉ thêm `createSkuRaw`)
 - `PROJECT_PROGRESS.md`
 
-## 3. Kết quả kiểm thử tại môi trường của Claude (Ubuntu, Node 24.24.0)
+## 3. Kết quả lúc bàn giao, tại môi trường của Claude (Ubuntu, Node 24.24.0)
+
+Là trạng thái trước nghiệm thu; bằng chứng chính thức ở mục 6.
 
 | Hạng mục | Kết quả |
 |---|---|
@@ -62,3 +64,31 @@ Sau khi bạn xác nhận: commit riêng gồm tài liệu và `ops/web-test-bas
 3. **Khác kế hoạch:** số lượng là `number` khi giữ đúng từng chữ số, ngược lại là chuỗi (kế hoạch ghi "luôn chuỗi"). Lý do: một test cũ ở `inventory.test.tsx` kỳ vọng `number`. Không mất chính xác; không được tính toán trên các giá trị này.
 4. Giá trị lớn mới được thử với tồn, lô, sổ cái, chứng từ và `minStock` của cảnh báo. Backend có tính đúng gợi ý nhập với số cực lớn hay không nằm ngoài phạm vi, chưa kiểm.
 5. E2E "ID vượt ngưỡng" sửa phản hồi ngay tại trình duyệt, vì Backend không sinh được ID lớn như vậy.
+
+## 6. Bằng chứng nghiệm thu chính thức (chủ dự án cung cấp, 17/12/2026)
+
+| Mục | Kết quả |
+|---|---|
+| Commit triển khai | `161b481`, working tree sạch, `commitDirty = False` |
+| RunId | `20261217-152624-117a` |
+| Báo cáo | `ops/reports/20261217-152624-117a/test-report.json` |
+| `Test-Web` | **625/625 PASS**, FAIL 0, SKIP 0, mã thoát 0 |
+| Web-Env / Web-Static | 4/4, 4/4 |
+| Web-Unit | 506/506 mục (505 test case) |
+| Web-Baseline | 2/2 |
+| Web-E2E | 107/107 mục (104 test case, Backend thật) |
+| Cleanup | 2/2 |
+| `Test-Full` | Không chạy ở đợt này |
+| `CI`, `Web CI` | **NO RUN** cho `161b481`: chưa push lúc lập hồ sơ. Đợt nhỏ không chờ CI (cải tiến C) |
+
+Báo cáo `20261217-151937-aede` cũng PASS 625/625 nhưng `commitDirty = True`: chỉ lưu làm lịch sử, không phải bằng chứng nghiệm thu.
+
+E2E `zz-phase44-precision` chạy trong lượt trên đã gửi số lượng 18 chữ số qua proxy tới Backend và PostgreSQL thật rồi đọc lại đúng, cho API `receipts`.
+
+## 7. Quyết định sau nghiệm thu (cho 4.4b)
+- Thêm chốt kiểm ID không an toàn trong `apiFetch`, làm trước form ghi kho.
+- Bắt buộc kiểm chứng round-trip số lượng 18 chữ số với Backend và PostgreSQL thật.
+- Giữ hành vi `minStock` tại `/skus` đã nghiệm thu.
+- Dữ liệu đọc được phép là `number | string` nếu bảo toàn chính xác; form ghi kho dùng chuỗi chính xác xuyên suốt.
+- Không tính nghiệp vụ bằng `Number` khi có nguy cơ mất chính xác.
+- **Q1 và Q2 chưa được coi là xử lý toàn diện:** Q1 mới chứng minh ở `receipts`; Q2 còn thiếu các đường đi qua `apiFetch` và `document-list.tsx`.
