@@ -1,6 +1,6 @@
 # Phase 4.3d: Người dùng (bàn giao)
 
-Trạng thái: **ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU (17/12/2026).** Chưa đánh dấu COMPLETED.
+Trạng thái: **LOCAL ACCEPTANCE PASS (17/12/2026), COMPLETED về mặt local.** Bằng chứng: báo cáo `20261217-132109-73d1` trên commit `3b4838e`, `commitDirty = False` (mục 11). CI: CI PENDING tại thời điểm ghi (không chặn đợt kế tiếp theo cải tiến C). Baseline chốt 384 unit / 91 E2E.
 Kế hoạch đã duyệt: `docs/49` (U1-U12 theo mặc định, kèm 11 yêu cầu bổ sung ngày 17/12/2026). Nền: commit `8403eaa`, `Test-Web.ps1` baseline 332 unit / 76 E2E. Áp dụng cải tiến B và C (`docs/36` mục 9-10): đợt nhỏ, không bắt buộc chờ CI xanh để làm đợt kế tiếp.
 
 ## 1. Đã làm
@@ -54,8 +54,9 @@ Sửa (trong phạm vi duyệt ở `docs/49` mục 5):
 - `admin-web/tests/unit/shell.test.tsx`: danh sách link của OWNER thêm "Người dùng", thêm assertion breadcrumb. Các test cũ giữ nguyên ý nghĩa và không đổi số lượng.
 - `admin-web/e2e/support/backend.ts`: chỉ thêm `createOwnerAccount`, `readUser`, `findUser`, `setAccountActive`, `loginStatus`.
 - `docs/49_phase_4_3d_plan.md` (trạng thái đã duyệt), `PROJECT_PROGRESS.md`.
+- Khi nghiệm thu: `ops/web-test-baseline.json` (384/91), `docs/36`, `docs/50`.
 
-Không đụng: Backend, migration, API contract, allowlist, proxy, dependency, workflow CI, `session-provider.tsx`, `query-client.ts`, `apiFetch`, `useListParams`, `ops/web-test-baseline.json`, mọi test cũ (không xóa, không skip, không sửa assertion cũ).
+Không đụng: Backend, migration, API contract, allowlist, proxy, dependency, workflow CI, `session-provider.tsx`, `query-client.ts`, `apiFetch`, `useListParams`, mọi test cũ (không xóa, không skip, không sửa assertion cũ).
 
 ## 6. Số test (Vitest và `playwright --list`)
 
@@ -64,7 +65,7 @@ Không đụng: Backend, migration, API contract, allowlist, proxy, dependency, 
 | Unit (test case) | 332 | +52 (`users.test.tsx`) | **384** |
 | E2E (test case) | 76 | +15 (`users.spec.ts`) | **91** |
 
-Ước lượng trong kế hoạch là +40 / +14. `Test-Web.ps1` sẽ báo số mục lớn hơn một unit như các đợt trước (dự kiến 385 mục unit, 94 mục E2E). **Baseline nghiệm thu vẫn là 332 / 76** và `ops/web-test-baseline.json` **không đổi** trong đợt này; đề xuất nâng lên **384 / 91** khi bạn nghiệm thu thành công (cập nhật `docs/36` cùng lúc).
+Ước lượng trong kế hoạch là +40 / +14. `Test-Web.ps1` sẽ báo số mục lớn hơn một unit như các đợt trước (thực tế 385 mục unit, 94 mục E2E). Baseline nghiệm thu của đợt là 332 / 76; sau nghiệm thu `ops/web-test-baseline.json` và `docs/36` đã chốt **384 / 91**.
 
 `LAST_OWNER` chỉ kiểm bằng unit (phản hồi 409 giả cho đổi vai trò và khóa) cùng test Backend sẵn có; E2E không đụng tài khoản OWNER khởi tạo (tự hạ quyền dùng OWNER thứ hai do test tạo).
 
@@ -142,3 +143,16 @@ Hợp lệ khi `commit` là commit vừa tạo và `commitDirty` là `False`. R�
 - Trình duyệt hạ chữ thường bằng JS, Backend bằng `Locale.ROOT`: với mẫu tên đăng nhập chỉ gồm ASCII, hai bên khớp; ký tự lạ bị chặn ở cả hai.
 
 Gợi ý commit: `feat(web): 4.3d quan ly nguoi dung`.
+
+## 11. Bằng chứng nghiệm thu (17/12/2026)
+| Mục | Giá trị |
+|---|---|
+| Lệnh | `.\ops\Test-Web.ps1` đầy đủ (không `-Spec`, `-E2eOnly`, `-Jar`, không `Test-Full.ps1`), Windows 10, Node 24.24.0 |
+| **Báo cáo chính thức** | `ops/reports/20261217-132109-73d1` (`test-report.json`): `info.commit = 3b4838e`, `info.commitDirty = False` |
+| Kết quả | 491/491 PASS, FAIL 0, SKIP 0, mã thoát 0. Web-Env 4/4, Web-Static 4/4, Web-Unit 385/385 (384 test case), Web-Baseline 2/2, Web-E2E 94/94 (91 test case, Backend thật), Cleanup 2/2 |
+| Commit | `3b4838e` (cây sạch) |
+| GitHub Actions | `CI` và `Web CI`: **CI PENDING**, chưa xác nhận (không chặn theo cải tiến C; đỏ thì phải xử lý trước khi nghiệm thu đợt sau) |
+| Kiểm tra thủ công | Chưa thực hiện, không bắt buộc |
+| Baseline | Nâng từ 332/76 lên **384/91** (`ops/web-test-baseline.json`, `docs/36`) |
+
+Các trường `commit` và `commitDirty` nằm trong `info` của `test-report.json`.
