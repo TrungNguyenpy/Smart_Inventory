@@ -1,6 +1,6 @@
 # Phase 4.3c: Đơn vị và quy đổi (bàn giao)
 
-Trạng thái: **ĐÃ BÀN GIAO, CHỜ chủ dự án nghiệm thu. Chưa COMPLETED.**
+Trạng thái: **LOCAL ACCEPTANCE PASS (17/12/2026), COMPLETED về mặt local.** Bằng chứng: báo cáo `20261217-105138-29a4` trên commit `5ed692d`, `commitDirty = False` (mục 8). CI: CI PENDING tại thời điểm ghi (không chặn đợt kế tiếp theo cải tiến C). Baseline chốt 332 unit / 76 E2E.
 Kế hoạch đã duyệt: `docs/47`. Nền: commit `b24dbde`, `Test-Web.ps1` 398/398 PASS, 314 unit / 68 E2E. Áp dụng cải tiến B và C (`docs/36` mục 9-10): đợt nhỏ, không bắt buộc chờ CI xanh để làm đợt kế tiếp.
 
 ## 1. Đã làm
@@ -108,3 +108,16 @@ Hợp lệ khi `commit` là commit vừa tạo và `commitDirty` là `False`. R�
 - **B12** (`useListParams` ghi lại bộ lọc cũ sau "Xóa lọc") vẫn chưa sửa; bắt buộc xử lý trước khi đóng Phase 4.3, ưu tiên 4.3e. 4.3c không đụng danh sách có bộ lọc.
 
 Gợi ý commit: `feat(web): 4.3c them don vi quy doi cho SKU`.
+
+## 8. Bằng chứng nghiệm thu (17/12/2026)
+| Mục | Giá trị |
+|---|---|
+| Lệnh | `.\ops\Test-Web.ps1` đầy đủ (không `-Spec`, `-E2eOnly`, `-Jar`), Windows 10, Node 24.24.0 |
+| **Báo cáo chính thức** | `ops/reports/20261217-105138-29a4`: `info.commit = 5ed692d`, `info.commitDirty = False` |
+| Kết quả | 424/424 PASS, FAIL 0, SKIP 0, mã thoát 0. Web-Env 4/4, Web-Static 4/4, Web-Unit 333/333 (332 test case), Web-Baseline 2/2, Web-E2E 79/79 (76 test case, Backend thật), Cleanup 2/2 |
+| Commit | `5ed692d` (`main`, đã push), cây sạch |
+| GitHub Actions | `CI` và `Web CI` trên `5ed692d`: CI PENDING lúc ghi, chưa xác nhận (không chặn theo cải tiến C; đỏ thì phải xử lý trước khi nghiệm thu đợt sau) |
+| Kiểm tra thủ công | Chưa thực hiện, không bắt buộc |
+| Báo cáo chỉ giữ làm lịch sử | `20261217-103319-3b0d` (FAIL 1 E2E: locator `/từ 2 trở lên/` khớp cả dòng gợi ý và thông báo lỗi, lỗi trong `sku-units.spec.ts`, đã sửa, không sửa mã ứng dụng); `20261217-104609-4dd1` (PASS 424/424 nhưng `commit = b24dbde`, `commitDirty = True`, chạy trước khi commit nên không hợp lệ làm bằng chứng) |
+
+Các trường `commit` và `commitDirty` nằm trong `info` của `test-report.json`.
