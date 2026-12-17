@@ -356,3 +356,43 @@ export async function readSkuUnits(skuId: number): Promise<SeededUnit[]> {
   const response = await call("GET", `/api/skus/${skuId}/units`, await asOwner());
   return (await response.json()) as SeededUnit[];
 }
+
+// ---------------------------------------------------------------- người dùng (đợt 4.3d)
+
+export type SeededUser = { id: number; username: string; fullName: string; role: Role; active: boolean };
+
+/** OWNER thứ hai do test tạo. Test tự hạ quyền dùng tài khoản này, không bao giờ dùng OWNER khởi tạo của môi trường. */
+export async function createOwnerAccount(): Promise<Account> {
+  const username = randomUsername("web-owner");
+  const password = randomPassword();
+  const fullName = "Chủ sở hữu thử nghiệm";
+  const response = await call("POST", "/api/users", await asOwner(), { username, fullName, role: "OWNER", password });
+  const { id } = (await response.json()) as { id: number };
+  return { id, username, password, fullName, role: "OWNER" };
+}
+
+export async function readUser(id: number): Promise<SeededUser> {
+  const response = await call("GET", `/api/users/${id}`, await asOwner());
+  return (await response.json()) as SeededUser;
+}
+
+/** Tìm đúng tên đăng nhập; không thấy thì `null`. */
+export async function findUser(username: string): Promise<SeededUser | null> {
+  const response = await call("GET", `/api/users?q=${encodeURIComponent(username)}&size=100`, await asOwner());
+  const page = (await response.json()) as { items: SeededUser[] };
+  return page.items.find((item) => item.username === username) ?? null;
+}
+
+export async function setAccountActive(id: number, active: boolean): Promise<void> {
+  await call("POST", `/api/users/${id}/${active ? "activate" : "deactivate"}`, await asOwner());
+}
+
+/** Mã trạng thái khi đăng nhập thẳng vào Backend. Không ném lỗi: test cần thấy cả 401. */
+export async function loginStatus(username: string, password: string): Promise<number> {
+  const response = await fetch(`${env.backendUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  return response.status;
+}

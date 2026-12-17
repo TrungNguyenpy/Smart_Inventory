@@ -20,7 +20,7 @@ describe("menu theo vai trò", () => {
 
   it("mục chưa triển khai không phải link và có chú thích", () => {
     render(<SidebarNav role="OWNER" pathname="/" />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "SKU", "Nhà cung cấp"]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "SKU", "Nhà cung cấp", "Người dùng"]);
     const item = screen.getAllByTitle("Chưa triển khai, dự kiến đợt 4.4")[0]!;
     expect(item.getAttribute("aria-disabled")).toBe("true");
   });
@@ -57,5 +57,8 @@ describe("menu theo vai trò", () => {
     expect(breadcrumbsFor("/skus/new")).toEqual(["Danh mục", "SKU", "Thêm mới"]);
     expect(breadcrumbsFor("/skus/5")).toEqual(["Danh mục", "SKU", "Chi tiết"]);
     expect(breadcrumbsFor("/skus/5/edit")).toEqual(["Danh mục", "SKU", "Sửa"]);
+    expect(breadcrumbsFor("/users")).toEqual(["Quản trị", "Người dùng"]);
+    expect(breadcrumbsFor("/users/new")).toEqual(["Quản trị", "Người dùng", "Thêm mới"]);
+    expect(breadcrumbsFor("/users/5")).toEqual(["Quản trị", "Người dùng", "Chi tiết"]);
   });
 });
