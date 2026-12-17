@@ -1,5 +1,6 @@
 import { DOC_TYPE_LABELS, type DocType } from "./inventory";
 import type { BaseUnit } from "./format";
+import { decodeExact, type Quantity } from "./exact-decode";
 import { field, literalsById, parseJsonExact } from "./exact-json";
 import { fetchJsonText } from "./raw-fetch";
 
@@ -31,14 +32,14 @@ export type DocumentLine = {
   expiryDate: string | null;
   unitId: number;
   unitCode: string;
-  enteredQty: number;
+  enteredQty: Quantity;
   factor: number;
   /** Hệ số nguyên văn từ JSON gốc (không qua `Number`): hiển thị đúng cả khi `factor` đã bị làm tròn. Vắng thì dùng `factor`. */
   factorText?: string;
-  baseQty: number;
+  baseQty: Quantity;
   baseUnit: BaseUnit;
   /** Giá trên một đơn vị gốc. Backend luôn trả `null` cho STAFF. */
-  unitCost: number | null;
+  unitCost: Quantity | null;
   fefoOverrideReason: string | null;
   expectedOrderId: number | null;
 };
@@ -49,7 +50,7 @@ export type DocumentMovement = {
   skuId: number;
   lotId: number;
   lotCode: string;
-  qtyDelta: number;
+  qtyDelta: Quantity;
   occurredAt: string;
   createdAt: string;
 };
@@ -119,7 +120,7 @@ export function lineFactorText(line: DocumentLine): string | null {
 /** Đọc chi tiết phiếu, gắn `factorText` cho từng dòng hàng (W1, docs/52). */
 export async function fetchDocumentExact(id: number, signal?: AbortSignal): Promise<DocumentDetail> {
   const text = await fetchJsonText(`/api/documents/${id}`, signal);
-  const doc = JSON.parse(text) as DocumentDetail;
+  const doc = decodeExact<DocumentDetail>(text);
   const factors = scanRawLineFactors(text);
   return { ...doc, lines: doc.lines.map((line) => (factors[line.id] === undefined ? line : { ...line, factorText: factors[line.id] })) };
 }

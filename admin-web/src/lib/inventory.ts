@@ -1,6 +1,7 @@
-import { apiFetch } from "./api";
+import type { Quantity } from "./exact-decode";
 import type { BaseUnit } from "./format";
 import type { Page } from "./page";
+import { fetchExact } from "./raw-fetch";
 
 /** Kiểu trả về của các API chỉ đọc dùng cho đợt 4.2a (docs/28 mục 4.3 và 6.1). */
 
@@ -12,11 +13,11 @@ export type Stock = {
   baseUnit: BaseUnit;
   active: boolean;
   trackExpiry: boolean;
-  minStock: number;
-  quantity: number;
-  expiredQty: number;
-  nearExpiryQty: number;
-  availableQty: number;
+  minStock: Quantity;
+  quantity: Quantity;
+  expiredQty: Quantity;
+  nearExpiryQty: Quantity;
+  availableQty: Quantity;
   lotCount: number;
   belowMin: boolean;
   nearestExpiryDate: string | null;
@@ -36,9 +37,9 @@ export type Lot = {
   expiryDate: string | null;
   daysLeft: number | null;
   expiryStatus: ExpiryStatus;
-  quantity: number;
+  quantity: Quantity;
   /** Giá trên một đơn vị gốc. Backend luôn trả `null` cho STAFF. */
-  unitCost: number | null;
+  unitCost: Quantity | null;
 };
 
 export type DocType = "OPENING" | "RECEIPT" | "ISSUE" | "WASTE" | "STOCKTAKE" | "REVERSAL";
@@ -50,7 +51,7 @@ export type Movement = {
   skuId: number;
   lotId: number;
   lotCode: string;
-  qtyDelta: number;
+  qtyDelta: Quantity;
   occurredAt: string;
   createdAt: string;
   createdBy: { id: number; fullName: string };
@@ -108,9 +109,9 @@ export function withQuery(path: string, params: Record<string, string | number |
  */
 export async function fetchSkuStock(sku: { id: number; code: string }, signal?: AbortSignal): Promise<Stock | null> {
   for (let page = 0; ; page++) {
-    const result = await apiFetch<Page<Stock>>(
+    const result = await fetchExact<Page<Stock>>(
       withQuery("/api/inventory/stock", { q: sku.code, hasStock: "false", page, size: 100 }),
-      { signal },
+      signal,
     );
     const found = result.items.find((item) => item.skuId === sku.id);
     if (found) return found;

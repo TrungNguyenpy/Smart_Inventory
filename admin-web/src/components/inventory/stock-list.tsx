@@ -7,10 +7,11 @@ import { DataTable } from "@/components/data/data-table";
 import { FilterBar, FilterCheckbox, FilterSelect, SearchInput } from "@/components/data/filter-bar";
 import { useListParams } from "@/components/data/use-list-params";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch, asApiError } from "@/lib/api";
+import { asApiError } from "@/lib/api";
 import { baseUnitLabel, formatDate, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY, withQuery, type Stock } from "@/lib/inventory";
 import type { Page } from "@/lib/page";
+import { fetchExact } from "@/lib/raw-fetch";
 import { daysLeftText, Field } from "./parts";
 
 const ACTIVE_OPTIONS = [
@@ -63,7 +64,7 @@ export function StockList() {
   const path = withQuery("/api/inventory/stock", { ...values, page });
   const stock = useQuery({
     queryKey: [INVENTORY_KEY, "stock", path],
-    queryFn: ({ signal }) => apiFetch<Page<Stock>>(path, { signal }),
+    queryFn: ({ signal }) => fetchExact<Page<Stock>>(path, signal),
     placeholderData: keepPreviousData,
   });
 

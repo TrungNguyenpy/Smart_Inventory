@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Facts, RefreshButton } from "@/components/inventory/parts";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch, asApiError } from "@/lib/api";
+import { asApiError } from "@/lib/api";
 import {
   hasOwnLines,
   isPosted,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/documents";
 import { EMPTY, formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY } from "@/lib/inventory";
+import { fetchGuarded } from "@/lib/raw-fetch";
 import { LineTable, MovementTable } from "./document-tables";
 
 const link = "text-accent underline-offset-4 hover:underline";
@@ -62,7 +63,7 @@ function StocktakeBlock({ id }: { id: number }) {
   const stocktake = useQuery({
     queryKey: [INVENTORY_KEY, "stocktake", id],
     // Chỉ dùng phần tổng hợp; bảng đếm từng dòng thuộc đợt 4.5.
-    queryFn: ({ signal }) => apiFetch<StocktakeSummary>(`/api/stocktakes/${id}?size=1`, { signal }),
+    queryFn: ({ signal }) => fetchGuarded<StocktakeSummary>(`/api/stocktakes/${id}?size=1`, signal),
   });
   const summary = stocktake.data?.summary;
   return (

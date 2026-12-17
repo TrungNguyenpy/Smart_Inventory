@@ -396,3 +396,14 @@ export async function loginStatus(username: string, password: string): Promise<n
   });
   return response.status;
 }
+
+/** Tạo SKU bằng thân JSON nguyên văn, cho giá trị vượt `Number.MAX_SAFE_INTEGER` (đợt 4.4a). */
+export async function createSkuRaw(bodyLiteral: string): Promise<number> {
+  const response = await fetch(`${env.backendUrl}/api/skus`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await asOwner()}`, "Content-Type": "application/json" },
+    body: bodyLiteral,
+  });
+  if (!response.ok) throw new Error(`Chuẩn bị dữ liệu thất bại: POST /api/skus -> ${response.status}`);
+  return ((await response.json()) as { id: number }).id;
+}

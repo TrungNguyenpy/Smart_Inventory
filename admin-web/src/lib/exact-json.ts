@@ -126,3 +126,27 @@ export function literalsById(list: JsonNode | undefined, key: string): Record<nu
   }
   return out;
 }
+
+/**
+ * Ghi JSON để gửi đi (đợt 4.4a): `JsonNumber` được ghi **nguyên văn chữ số**, không qua `Number`. Số `number` thường chỉ
+ * nhận số nguyên an toàn: số thập phân hay số lớn phải đi qua `JsonNumber`, nếu không thì ném lỗi thay vì gửi giá trị đã làm tròn.
+ * Trường `undefined` bị bỏ như `JSON.stringify`.
+ */
+export function stringifyExact(value: unknown): string {
+  if (value === null || typeof value === "boolean" || typeof value === "string") return JSON.stringify(value);
+  if (value instanceof JsonNumber) {
+    NUMBER.lastIndex = 0;
+    if (NUMBER.exec(value.literal)?.[0] !== value.literal) throw new TypeError("Số không đúng định dạng JSON");
+    return value.literal;
+  }
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value)) throw new TypeError("Số thập phân hoặc số lớn phải truyền bằng JsonNumber");
+    return String(value);
+  }
+  if (Array.isArray(value)) return `[${value.map((item) => stringifyExact(item)).join(",")}]`;
+  if (typeof value === "object") {
+    const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stringifyExact(item)}`).join(",")}}`;
+  }
+  throw new TypeError("Giá trị không ghi được thành JSON");
+}

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { asApiError } from "@/lib/api";
+import type { Quantity } from "@/lib/exact-decode";
 import { baseUnitLabel, formatWithUnit } from "@/lib/format";
 import { fetchSkuStock, INVENTORY_KEY } from "@/lib/inventory";
 import { fetchSkuExact, showNumber, unitFactorText } from "@/lib/skus";
@@ -47,7 +48,7 @@ export function SkuDetail({ skuId }: { skuId: number }) {
   const unit = baseUnitLabel(item.baseUnit);
   const conversions = item.units.filter((entry) => entry.factor !== 1);
   const totals = stock.data;
-  const amount = (value: number) => formatWithUnit(value, item.baseUnit);
+  const amount = (value: Quantity) => formatWithUnit(value, item.baseUnit);
 
   return (
     <div className="grid gap-3">

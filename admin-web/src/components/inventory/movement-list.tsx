@@ -6,10 +6,12 @@ import Link from "next/link";
 import { DataTable } from "@/components/data/data-table";
 import { DateFilter, FilterBar, FilterSelect } from "@/components/data/filter-bar";
 import { useListParams } from "@/components/data/use-list-params";
-import { apiFetch, asApiError } from "@/lib/api";
+import { asApiError } from "@/lib/api";
+import { quantitySign } from "@/lib/exact-decode";
 import { baseUnitLabel, formatDateTime, formatQuantity, type BaseUnit } from "@/lib/format";
 import { DOC_TYPE_LABELS, INVENTORY_KEY, options, withQuery, type Movement } from "@/lib/inventory";
 import type { Page } from "@/lib/page";
+import { fetchExact } from "@/lib/raw-fetch";
 import { DateRangeHint, Field } from "./parts";
 
 function movementColumns(unit: BaseUnit): ColumnDef<Movement>[] {
@@ -31,8 +33,8 @@ function movementColumns(unit: BaseUnit): ColumnDef<Movement>[] {
       header: "Biến động",
       meta: { align: "right" },
       cell: ({ row }) => (
-        <span className={row.original.qtyDelta < 0 ? "text-danger" : "text-success"}>
-          {row.original.qtyDelta > 0 ? "+" : ""}
+        <span className={quantitySign(row.original.qtyDelta) < 0 ? "text-danger" : "text-success"}>
+          {quantitySign(row.original.qtyDelta) > 0 ? "+" : ""}
           {formatQuantity(row.original.qtyDelta)}
         </span>
       ),
@@ -49,7 +51,7 @@ export function MovementList({ skuId, baseUnit }: { skuId: number; baseUnit: Bas
   const path = withQuery("/api/inventory/movements", { skuId, ...values, page });
   const movements = useQuery({
     queryKey: [INVENTORY_KEY, "movements", path],
-    queryFn: ({ signal }) => apiFetch<Page<Movement>>(path, { signal }),
+    queryFn: ({ signal }) => fetchExact<Page<Movement>>(path, signal),
     placeholderData: keepPreviousData,
   });
 

@@ -8,11 +8,12 @@ import { DateFilter, FilterBar, FilterCheckbox, FilterSelect } from "@/component
 import { useListParams } from "@/components/data/use-list-params";
 import { useSession } from "@/components/session/session-provider";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch, asApiError } from "@/lib/api";
+import { asApiError } from "@/lib/api";
 import type { Role } from "@/lib/auth";
 import { baseUnitLabel, formatDate, formatQuantity } from "@/lib/format";
 import { EXPIRY_STATUS_LABELS, INVENTORY_KEY, options, withQuery, type Lot } from "@/lib/inventory";
 import type { Page } from "@/lib/page";
+import { fetchExact } from "@/lib/raw-fetch";
 import { DateRangeHint, daysLeftText, ExpiryBadge, Field } from "./parts";
 
 export function lotColumns(role: Role, withSku: boolean): ColumnDef<Lot>[] {
@@ -56,7 +57,7 @@ export function LotList({ skuId }: { skuId?: number }) {
   const path = withQuery("/api/inventory/lots", { skuId, ...values, page });
   const lots = useQuery({
     queryKey: [INVENTORY_KEY, "lots", path],
-    queryFn: ({ signal }) => apiFetch<Page<Lot>>(path, { signal }),
+    queryFn: ({ signal }) => fetchExact<Page<Lot>>(path, signal),
     placeholderData: keepPreviousData,
   });
   const global = skuId === undefined;

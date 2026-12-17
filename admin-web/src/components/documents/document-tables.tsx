@@ -6,11 +6,12 @@ import Link from "next/link";
 import { DataTable } from "@/components/data/data-table";
 import { useListParams } from "@/components/data/use-list-params";
 import { useSession } from "@/components/session/session-provider";
-import { apiFetch } from "@/lib/api";
 import type { Role } from "@/lib/auth";
+import { quantitySign } from "@/lib/exact-decode";
 import { lineFactorText, type DocumentLine, type DocumentMovement } from "@/lib/documents";
 import { baseUnitLabel, EMPTY, formatDate, formatDateTime, formatQuantity, formatWithUnit, type BaseUnit } from "@/lib/format";
 import { INVENTORY_KEY, type Sku } from "@/lib/inventory";
+import { fetchGuarded } from "@/lib/raw-fetch";
 
 const link = "text-accent underline-offset-4 hover:underline";
 export const MOVEMENTS_PER_PAGE = 20;
@@ -92,7 +93,7 @@ export function MovementTable({ movements, lines, emptyTitle }: { movements: Doc
   const fetched = useQueries({
     queries: missing.map((id) => ({
       queryKey: [INVENTORY_KEY, "sku", id],
-      queryFn: ({ signal }: { signal: AbortSignal }) => apiFetch<Sku>(`/api/skus/${id}`, { signal }),
+      queryFn: ({ signal }: { signal: AbortSignal }) => fetchGuarded<Sku>(`/api/skus/${id}`, signal),
     })),
   });
   for (const result of fetched) if (result.data) known.set(result.data.id, result.data);
@@ -113,8 +114,8 @@ export function MovementTable({ movements, lines, emptyTitle }: { movements: Doc
       header: "Biến động",
       meta: { align: "right" },
       cell: ({ row }) => (
-        <span className={row.original.qtyDelta < 0 ? "text-danger" : "text-success"}>
-          {row.original.qtyDelta > 0 ? "+" : ""}
+        <span className={quantitySign(row.original.qtyDelta) < 0 ? "text-danger" : "text-success"}>
+          {quantitySign(row.original.qtyDelta) > 0 ? "+" : ""}
           {formatQuantity(row.original.qtyDelta)}
         </span>
       ),

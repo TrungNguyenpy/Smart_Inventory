@@ -10,7 +10,7 @@ import { Chip, daysLeftText, Field, RefreshButton } from "@/components/inventory
 import { useSession } from "@/components/session/session-provider";
 import { EmptyState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch, asApiError } from "@/lib/api";
+import { asApiError } from "@/lib/api";
 import {
   ALERT_DESCRIPTIONS,
   ALERT_LABELS,
@@ -24,6 +24,7 @@ import {
 import { baseUnitLabel, EMPTY, formatDate, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY, withQuery, type Sku } from "@/lib/inventory";
 import type { Page } from "@/lib/page";
+import { fetchExact, fetchGuarded } from "@/lib/raw-fetch";
 
 const right = { align: "right" } as const;
 
@@ -67,7 +68,7 @@ export function AlertList() {
   const path = withQuery("/api/alerts", { ...values, page });
   const alerts = useQuery({
     queryKey: [INVENTORY_KEY, "alerts", "list", path],
-    queryFn: ({ signal }) => apiFetch<Page<Alert>>(path, { signal }),
+    queryFn: ({ signal }) => fetchExact<Page<Alert>>(path, signal),
     placeholderData: keepPreviousData,
     enabled,
     ...NO_AUTO_REFRESH,
@@ -75,7 +76,7 @@ export function AlertList() {
   const skuId = /^[1-9]\d*$/.test(values.skuId) ? Number(values.skuId) : null;
   const sku = useQuery({
     queryKey: [INVENTORY_KEY, "sku", skuId],
-    queryFn: ({ signal }) => apiFetch<Sku>(`/api/skus/${skuId}`, { signal }),
+    queryFn: ({ signal }) => fetchGuarded<Sku>(`/api/skus/${skuId}`, signal),
     enabled: skuId !== null,
     ...NO_AUTO_REFRESH,
   });

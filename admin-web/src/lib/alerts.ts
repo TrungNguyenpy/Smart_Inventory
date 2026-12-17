@@ -1,4 +1,5 @@
 import type { Role } from "./auth";
+import type { Quantity } from "./exact-decode";
 import type { BaseUnit } from "./format";
 import { INVENTORY_KEY, withQuery } from "./inventory";
 import { apiFetch } from "./api";
@@ -10,13 +11,13 @@ export type AlertType = "OUT_OF_STOCK" | "EXPIRED" | "LOW_STOCK" | "NEAR_EXPIRY"
 export type Alert = {
   type: AlertType;
   sku: { id: number; code: string; name: string; baseUnit: BaseUnit; active: boolean };
-  availableQty: number;
-  minStock: number;
+  availableQty: Quantity;
+  minStock: Quantity;
   lot: { id: number; code: string } | null;
-  qty: number | null;
+  qty: Quantity | null;
   expiryDate: string | null;
   daysLeft: number | null;
-  wasteRiskQty: number | string | null;
+  wasteRiskQty: Quantity | null;
 };
 
 /** Thứ tự hiển thị trùng thứ tự sắp xếp của Backend. */
