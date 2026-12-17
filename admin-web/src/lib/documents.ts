@@ -1,5 +1,7 @@
 import { DOC_TYPE_LABELS, type DocType } from "./inventory";
 import type { BaseUnit } from "./format";
+import { field, literalsById, parseJsonExact } from "./exact-json";
+import { fetchJsonText } from "./raw-fetch";
 
 /** Kiểu trả về của `GET /api/documents` và `/api/documents/{id}` (docs/28 mục 5.4). Đợt 4.2b chỉ đọc. */
 
@@ -31,6 +33,8 @@ export type DocumentLine = {
   unitCode: string;
   enteredQty: number;
   factor: number;
+  /** Hệ số nguyên văn từ JSON gốc (không qua `Number`): hiển thị đúng cả khi `factor` đã bị làm tròn. Vắng thì dùng `factor`. */
+  factorText?: string;
   baseQty: number;
   baseUnit: BaseUnit;
   /** Giá trên một đơn vị gốc. Backend luôn trả `null` cho STAFF. */
@@ -97,4 +101,25 @@ export function stockNotice(doc: Pick<DocumentDetail, "type" | "status" | "rever
     return `Phiếu đã được đảo${by}. Biến động bên dưới là của phiếu này khi ghi sổ; phần bù trừ nằm ở phiếu đảo.`;
   }
   return null;
+}
+
+/** Hệ số nguyên văn của từng dòng hàng, theo `id` dòng (đọc bằng bộ phân tích JSON, không phụ thuộc thứ tự trường hay nội dung chuỗi). */
+export function scanRawLineFactors(text: string): Record<number, string> {
+  return literalsById(field(parseJsonExact(text), "lines"), "factor");
+}
+
+/**
+ * Chữ hiển thị của hệ số dòng hàng: nguyên văn nếu có; không có thì chỉ dùng `factor` khi chắc chắn đúng (số nguyên an toàn),
+ * nếu không là `null` (hiển thị "—"). Không bao giờ đưa số đã làm tròn như thể chính xác.
+ */
+export function lineFactorText(line: DocumentLine): string | null {
+  return line.factorText ?? (Number.isSafeInteger(line.factor) ? String(line.factor) : null);
+}
+
+/** Đọc chi tiết phiếu, gắn `factorText` cho từng dòng hàng (W1, docs/52). */
+export async function fetchDocumentExact(id: number, signal?: AbortSignal): Promise<DocumentDetail> {
+  const text = await fetchJsonText(`/api/documents/${id}`, signal);
+  const doc = JSON.parse(text) as DocumentDetail;
+  const factors = scanRawLineFactors(text);
+  return { ...doc, lines: doc.lines.map((line) => (factors[line.id] === undefined ? line : { ...line, factorText: factors[line.id] })) };
 }

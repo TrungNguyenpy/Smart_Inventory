@@ -245,6 +245,21 @@ describe("SearchInput: tiếng vọng và thay đổi từ bên ngoài (B12)", (
     expect(store.calls.at(-1)).toBe("/x?q=moi");
   });
 
+  it("Xóa lọc rồi gõ ngay TRƯỚC khi URL kịp về: chữ gõ mới không bị hủy khi URL xóa lọc đến muộn", () => {
+    store.query = "q=cu&role=2026-01-01";
+    store.auto = false;
+    render(<Bar />);
+    fireEvent.click(screen.getByRole("button", { name: "Xóa lọc" }));
+    type("moi"); // URL chưa về
+    store.land(store.queue[0]!); // "/x": q và role về rỗng
+    expect(box().value).toBe("moi");
+    wait(400);
+    expect(store.calls.at(-1)).toBe("/x?q=moi");
+    store.land(store.queue[1]!);
+    expect(box().value).toBe("moi");
+    expect(store.query).toBe("q=moi");
+  });
+
   it("rời trang khi đang chờ gõ: bộ đếm bị hủy, không ghi URL sau khi gỡ", () => {
     const view = render(<Bar />);
     type("abc");

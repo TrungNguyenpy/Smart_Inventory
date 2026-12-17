@@ -8,7 +8,7 @@ import { useListParams } from "@/components/data/use-list-params";
 import { useSession } from "@/components/session/session-provider";
 import { apiFetch } from "@/lib/api";
 import type { Role } from "@/lib/auth";
-import type { DocumentLine, DocumentMovement } from "@/lib/documents";
+import { lineFactorText, type DocumentLine, type DocumentMovement } from "@/lib/documents";
 import { baseUnitLabel, EMPTY, formatDate, formatDateTime, formatQuantity, formatWithUnit, type BaseUnit } from "@/lib/format";
 import { INVENTORY_KEY, type Sku } from "@/lib/inventory";
 
@@ -54,7 +54,7 @@ function lineColumns(role: Role, lines: DocumentLine[]): ColumnDef<DocumentLine>
     },
     { id: "expiry", header: "Hạn dùng", cell: ({ row }) => formatDate(row.original.expiryDate) },
     { id: "entered", header: "Số lượng", meta: { align: "right" }, cell: ({ row }) => formatWithUnit(row.original.enteredQty, row.original.unitCode) },
-    { id: "factor", header: "Hệ số", meta: { align: "right" }, cell: ({ row }) => formatQuantity(row.original.factor) },
+    { id: "factor", header: "Hệ số", meta: { align: "right" }, cell: ({ row }) => formatQuantity(lineFactorText(row.original)) },
     { id: "base", header: "Quy đổi", meta: { align: "right" }, cell: ({ row }) => formatWithUnit(row.original.baseQty, row.original.baseUnit) },
     ...optional,
   ];

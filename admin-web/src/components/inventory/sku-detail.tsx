@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch, asApiError } from "@/lib/api";
+import { asApiError } from "@/lib/api";
 import { baseUnitLabel, formatWithUnit } from "@/lib/format";
-import { fetchSkuStock, INVENTORY_KEY, type Sku } from "@/lib/inventory";
+import { fetchSkuStock, INVENTORY_KEY } from "@/lib/inventory";
+import { fetchSkuExact, showNumber, unitFactorText } from "@/lib/skus";
 import { LotList } from "./lot-list";
 import { MovementList } from "./movement-list";
 import { Facts, RefreshButton, SubNav } from "./parts";
@@ -15,10 +16,11 @@ import { Facts, RefreshButton, SubNav } from "./parts";
 export function SkuDetail({ skuId }: { skuId: number }) {
   const ledger = useSearchParams().get("view") === "ledger";
   const sku = useQuery({
-    queryKey: [INVENTORY_KEY, "sku", skuId],
-    queryFn: ({ signal }) => apiFetch<Sku>(`/api/skus/${skuId}`, { signal }),
+    // Khóa riêng: dữ liệu là ExactSku (giữ số nguyên văn, W1), khác kiểu của `[INVENTORY_KEY, "sku", id]` ở các trang khác.
+    queryKey: [INVENTORY_KEY, "sku-exact", skuId],
+    queryFn: ({ signal }) => fetchSkuExact(skuId, signal),
   });
-  const code = sku.data?.code;
+  const code = sku.data?.sku.code;
   const stock = useQuery({
     queryKey: [INVENTORY_KEY, "sku-stock", skuId, code],
     queryFn: ({ signal }) => fetchSkuStock({ id: skuId, code: code! }, signal),
@@ -40,7 +42,8 @@ export function SkuDetail({ skuId }: { skuId: number }) {
     );
   }
 
-  const item = sku.data;
+  const exact = sku.data;
+  const item = exact.sku;
   const unit = baseUnitLabel(item.baseUnit);
   const conversions = item.units.filter((entry) => entry.factor !== 1);
   const totals = stock.data;
@@ -66,9 +69,9 @@ export function SkuDetail({ skuId }: { skuId: number }) {
         items={[
           ["Nhóm hàng", item.category ?? "—"],
           ["Đơn vị gốc", unit],
-          ["Đơn vị quy đổi", conversions.length === 0 ? "—" : conversions.map((entry) => `1 ${entry.code} = ${amount(entry.factor)}`).join("; ")],
+          ["Đơn vị quy đổi", conversions.length === 0 ? "—" : conversions.map((entry) => `1 ${entry.code} = ${formatWithUnit(unitFactorText(exact, entry), item.baseUnit)}`).join("; ")],
           ["Theo dõi hạn", item.trackExpiry ? "Có" : "Không"],
-          ["Tồn tối thiểu", amount(item.minStock)],
+          ["Tồn tối thiểu", showNumber(exact, "minStock", item.baseUnit)],
           ["Cảnh báo cận hạn trước", `${item.expiryWarnDays} ngày`],
         ]}
       />

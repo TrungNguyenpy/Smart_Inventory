@@ -144,15 +144,16 @@ Hook `useUnsavedChanges(dirty)` đăng ký khi `dirty` là true:
 Khóa riêng cho danh mục, **không dùng chung** với `["inventory", ...]`:
 - `["catalog","suppliers","list",params]`, `["catalog","supplier",id]`, `["catalog","suppliers","options"]` (toàn bộ NCC, nhiều trang; nằm dưới tiền tố `["catalog","suppliers"]` nên mọi thao tác ghi NCC làm mới nó mà không cần mã riêng; duyệt 15/12/2026, docs/45 B10)
 - `["catalog","skus","list",params]`, `["catalog","sku",id]`
-- `["catalog","users","list",params]`, `["catalog","user",id]`
+- Người dùng (khác dự kiến ban đầu, theo mã 4.3d): `["users","list",params]` (`USER_LISTS_KEY` = `["users","list"]`), `["users",id]`. Không nằm dưới `["catalog", ...]`; vẫn tách khỏi `["inventory", ...]`
 
 Sau thao tác thành công (phản hồi đã là bản ghi đầy đủ):
 | Thao tác | `setQueryData` | `invalidateQueries` |
 |---|---|---|
 | Tạo, sửa, khóa/mở NCC | `["catalog","supplier",id]` | `["catalog","suppliers"]` (gồm cả `options`), `["inventory"]`; danh sách SKU lấy tên NCC từ bảng tra này nên không cần làm mới `["catalog","skus"]` |
 | Tạo, sửa, khóa/mở SKU, thêm đơn vị | `["catalog","sku",id]` | `["catalog","skus"]`, `["inventory"]` (tồn kho, cảnh báo, chi tiết SKU 4.2, chứng từ) |
-| Thao tác người dùng | `["catalog","user",id]` | `["catalog","users"]`; nếu đích là chính mình thì thêm `["me"]` |
+| Thao tác người dùng | `["users",id]` | `["users","list"]`; nếu đích là chính mình thì thêm `["me"]` |
 
+Chi tiết SKU của trang tồn kho (4.2a) dùng khóa `["inventory","sku-exact",id]` (đọc số nguyên văn, W1 `docs/52`), nằm dưới `["inventory"]` nên mọi thao tác ghi SKU làm mới nó.
 `invalidateQueries` chỉ tải lại query đang hiển thị; query khác tải khi mở lại. Mọi truy vấn đi qua `apiFetch` nên phản hồi của phiên cũ bị bỏ (epoch). `staleTime` mặc định 30 giây giữ nguyên; trang chi tiết có nút **Làm mới**.
 
 ## 11. Hết phiên, đổi tài khoản, đổi quyền

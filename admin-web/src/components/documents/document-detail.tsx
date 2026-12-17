@@ -14,6 +14,7 @@ import {
   statusLabel,
   stockNotice,
   typeLabel,
+  fetchDocumentExact,
   type DocumentDetail,
   type StocktakeSummary,
 } from "@/lib/documents";
@@ -26,7 +27,7 @@ const link = "text-accent underline-offset-4 hover:underline";
 function useDocument(id: number | null) {
   return useQuery({
     queryKey: [INVENTORY_KEY, "document", id],
-    queryFn: ({ signal }) => apiFetch<DocumentDetail>(`/api/documents/${id}`, { signal }),
+    queryFn: ({ signal }) => fetchDocumentExact(id!, signal),
     enabled: id !== null,
   });
 }

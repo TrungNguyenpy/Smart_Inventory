@@ -85,8 +85,10 @@ export function SearchInput({ label, value, onChange, shortcut = true }: SearchI
   }, [value, sent]);
 
   useEffect(() => {
+    // "Xóa lọc" hủy lần gõ cũ. URL sẽ về "" sau một nhịp: đó là hệ quả của chính lần bấm, không được hủy chữ gõ MỚI hơn.
     clearTimeout(timer.current);
     sent.forget();
+    if (resets > 0) sent.remember("");
   }, [resets, sent]);
 
   useEffect(() => {
@@ -195,8 +197,10 @@ export function DateFilter({ label, value, onChange }: { label: string; value: s
   }, [value, sent]);
 
   useEffect(() => {
+    // "Xóa lọc" hủy lần gõ cũ. URL sẽ về "" sau một nhịp: đó là hệ quả của chính lần bấm, không được hủy chữ gõ MỚI hơn.
     clearTimeout(timer.current);
     sent.forget();
+    if (resets > 0) sent.remember("");
   }, [resets, sent]);
 
   useEffect(() => () => clearTimeout(timer.current), []);

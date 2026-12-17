@@ -20,6 +20,8 @@ import { loadE2eEnv } from "./support/env";
 import { signIn } from "./support/ui";
 
 /**
+ * Mã SKU của file này mang tiền tố `ZZ-` để xếp cuối danh sách (Backend sắp theo mã, trang 20 dòng): test khác
+ * mở `/skus` không lọc vẫn thấy SKU của mình ở trang đầu.
  * Đợt 4.3e: tích hợp xuyên các đợt 4.3a-4.3d (B12, hành trình danh mục, ma trận vai trò, nháp giữa các tài khoản).
  * Dữ liệu tạo qua API thật (database dùng một lần). Không đụng OWNER khởi tạo: test cần OWNER dùng `createOwnerAccount()`.
  */
@@ -31,8 +33,8 @@ const searchBox = (page: Page) => page.getByLabel("Tìm theo mã hoặc tên");
 
 test("B12: Xóa lọc rồi nhập ngay giá trị mới thì chỉ còn bộ lọc mới (bộ lọc cũ không sống lại)", async ({ page }) => {
   const supplier = await createSupplier(uniqueSupplierName("NCC B12"));
-  const mine = await createSku({ code: uniqueSkuCode("BA"), name: "Của NCC B12", supplierId: supplier.id });
-  const other = await createSku({ code: uniqueSkuCode("BB"), name: "Không thuộc NCC" });
+  const mine = await createSku({ code: uniqueSkuCode("ZZ-BA"), name: "Của NCC B12", supplierId: supplier.id });
+  const other = await createSku({ code: uniqueSkuCode("ZZ-BB"), name: "Không thuộc NCC" });
   await signIn(page, ownerCredentials());
   await page.goto(`/skus?supplierId=${supplier.id}&q=${encodeURIComponent(mine.code)}`);
   await expect(page.getByRole("cell", { name: mine.code })).toBeVisible();
@@ -48,7 +50,7 @@ test("B12: Xóa lọc rồi nhập ngay giá trị mới thì chỉ còn bộ l�
 });
 
 test("B12: gõ liên tục có độ trễ vẫn giữ trọn giá trị cuối trong ô và trên URL", async ({ page }) => {
-  const sku = await createSku({ code: uniqueSkuCode("LT"), name: "Gõ liên tục" });
+  const sku = await createSku({ code: uniqueSkuCode("ZZ-LT"), name: "Gõ liên tục" });
   await signIn(page, ownerCredentials());
   await page.goto("/skus");
   const box = searchBox(page);
@@ -65,7 +67,7 @@ test("B12: gõ liên tục có độ trễ vẫn giữ trọn giá trị cuối 
 
 test("hành trình: nhà cung cấp -> SKU -> đơn vị -> tồn kho; ngừng nhà cung cấp vẫn giữ liên kết SKU", async ({ page }) => {
   const supplier = await createSupplier(uniqueSupplierName("NCC hành trình"), 4);
-  const code = uniqueSkuCode("HT");
+  const code = uniqueSkuCode("ZZ-HT");
   await signIn(page, ownerCredentials());
   await page.goto("/skus/new");
   await page.getByLabel("Mã SKU", { exact: true }).fill(code);
@@ -94,7 +96,7 @@ test("hành trình: nhà cung cấp -> SKU -> đơn vị -> tồn kho; ngừng n
 });
 
 test("hệ số lớn 9007199254740993 hiển thị nguyên chữ số ở chi tiết SKU và tồn kho", async ({ page }) => {
-  const sku = await createSku({ code: uniqueSkuCode("LN"), name: "Hệ số rất lớn", minStock: 1234567 });
+  const sku = await createSku({ code: uniqueSkuCode("ZZ-LN"), name: "Hệ số rất lớn", minStock: 1234567 });
   await addSkuUnitRaw(sku.id, "siêu", "9007199254740993");
   await signIn(page, ownerCredentials());
   await page.goto(`/skus/${sku.id}`);
@@ -102,13 +104,14 @@ test("hệ số lớn 9007199254740993 hiển thị nguyên chữ số ở chi t
   await expect(page.getByText("1.234.567", { exact: false }).first()).toBeVisible();
   await page.goto(`/skus/${sku.id}/edit`);
   await expect(page.getByLabel("Tồn tối thiểu", { exact: false }).first()).toHaveValue(/^1\.?234\.?567$|^1234567$/);
+  // W1 (docs/52): trang tồn kho cũng phải hiển thị nguyên chữ số, không làm tròn thành ...992.
   await page.goto(`/inventory/${sku.id}`);
-  await expect(page.getByText("9.007.199.254.740.993").first()).toBeVisible();
+  await expect(page.getByText("1 siêu = 9.007.199.254.740.993 ml")).toBeVisible();
 });
 
 type Probe = { label: string; method: "post" | "put" | "get"; path: (target: number) => string; data?: () => unknown };
 const FORBIDDEN_FOR_STAFF: Probe[] = [
-  { label: "tạo SKU", method: "post", path: () => "/api/skus", data: () => ({ code: uniqueSkuCode("X"), name: "Lén", baseUnit: "ml", trackExpiry: false, minStock: 0 }) },
+  { label: "tạo SKU", method: "post", path: () => "/api/skus", data: () => ({ code: uniqueSkuCode("ZZ-X"), name: "Lén", baseUnit: "ml", trackExpiry: false, minStock: 0 }) },
   { label: "tạo nhà cung cấp", method: "post", path: () => "/api/suppliers", data: () => ({ name: uniqueSupplierName("Lén"), leadTimeDays: null }) },
 ];
 const FORBIDDEN_FOR_NON_OWNER: Probe[] = [
@@ -167,7 +170,7 @@ test("ma trận vai trò - chủ sở hữu: thấy mọi mục, quản lý ngư
 
 test("giá nhập chỉ có ở quản lý trở lên: bị hạ xuống nhân viên thì cột biến mất sau khi tải lại", async ({ page }) => {
   const manager = await createAccount("MANAGER");
-  const sku = await createSku({ code: uniqueSkuCode("GN"), name: "Giá nhập", trackExpiry: false });
+  const sku = await createSku({ code: uniqueSkuCode("ZZ-GN"), name: "Giá nhập", trackExpiry: false });
   await signIn(page, manager);
   await page.goto(`/inventory/${sku.id}`);
   await expect(page.getByRole("heading", { name: new RegExp(sku.code) })).toBeVisible();

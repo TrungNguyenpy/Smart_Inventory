@@ -5,8 +5,8 @@ import { canonicalDecimal } from "./form/text";
 import { baseUnitLabel, formatQuantity, formatWithUnit, type BaseUnit } from "./format";
 import { INVENTORY_KEY, withQuery } from "./inventory";
 import type { Page } from "./page";
-import { ApiError, toApiError } from "./problem";
-import { emitSessionSignal, sessionEpoch, StaleSessionError } from "./session-events";
+import { field, literalOf, literalsById, parseJsonExact, type JsonNode } from "./exact-json";
+import { fetchJsonText } from "./raw-fetch";
 
 /** SKU danh mục (đợt 4.3b). Khóa riêng, không dùng chung với `["inventory", ...]` (docs/43 mục 10). */
 export const skuKey = (id: number) => [CATALOG_KEY, "sku", id] as const;
@@ -117,14 +117,20 @@ export const numberLabel = (field: NumberField): string => NUMBER_LABELS[field];
 
 export type RawNumbers = Record<NumberField, string | null>;
 
-/** Dạng chữ của số trong JSON gốc, hoặc `null` nếu trường là `null` hay vắng. Chuỗi trích nguyên văn, không qua `Number`. */
+/**
+ * Dạng chữ của số trong JSON gốc, hoặc `null` nếu trường là `null`, vắng hay không phải số/chuỗi. Đọc bằng bộ phân tích JSON
+ * (`exact-json.ts`): không phụ thuộc thứ tự trường hay nội dung chuỗi. Giá trị dạng chuỗi trả về nguyên dạng JSON (có nháy)
+ * để `literalIsExact` coi là không chính xác. Văn bản sai cú pháp thì ném `SyntaxError`.
+ */
 export function scanRawNumbers(text: string): RawNumbers {
+  return rawNumbersOf(parseJsonExact(text));
+}
+
+function rawNumbersOf(root: JsonNode): RawNumbers {
   const out = {} as RawNumbers;
-  for (const field of NUMBER_FIELDS) {
-    // `"tên":` chỉ xuất hiện đúng một lần ở dạng khóa: trong chuỗi JSON dấu nháy luôn được thoát (`\"`).
-    const match = new RegExp(`"${field}"\\s*:\\s*(null|-?[0-9][0-9.eE+-]*|"[^"]*")`).exec(text);
-    const token = match?.[1];
-    out[field] = token === undefined || token === "null" ? null : token;
+  for (const name of NUMBER_FIELDS) {
+    const node = field(root, name);
+    out[name] = typeof node === "string" ? JSON.stringify(node) : literalOf(node);
   }
   return out;
 }
@@ -155,24 +161,22 @@ function build(sku: SkuDetail, raw: RawNumbers, unitFactors: Record<number, stri
   return { sku, raw, inexact, unitFactors };
 }
 
-/**
- * Hệ số nguyên văn của từng đơn vị trong JSON gốc, theo `id` đơn vị. Mỗi phần tử `{"id":..,"code":"..","factor":..}`;
- * dấu nháy trong chuỗi JSON luôn được thoát nên mẫu này không khớp nhầm vào nội dung chuỗi.
- */
+/** Hệ số nguyên văn của từng đơn vị trong JSON gốc, theo `id` đơn vị (đọc bằng bộ phân tích JSON, không phụ thuộc thứ tự trường). */
 export function scanRawUnitFactors(text: string): Record<number, string> {
-  const out: Record<number, string> = {};
-  const pattern = /\{\s*"id"\s*:\s*(\d+)\s*,\s*"code"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"factor"\s*:\s*(-?[0-9][0-9.eE+-]*)\s*\}/g;
-  for (const match of text.matchAll(pattern)) out[Number(match[1])] = match[2]!;
-  return out;
+  return literalsById(field(parseJsonExact(text), "units"), "factor");
 }
 
 export function exactFromText(text: string): ExactSku {
-  return build(JSON.parse(text) as SkuDetail, scanRawNumbers(text), scanRawUnitFactors(text));
+  const tree = parseJsonExact(text);
+  return build(JSON.parse(text) as SkuDetail, rawNumbersOf(tree), literalsById(field(tree, "units"), "factor"));
 }
 
-/** Hệ số của đơn vị dạng chữ: văn bản gốc nếu có, nếu không thì từ số đã phân tích. */
+/**
+ * Hệ số của đơn vị dạng chữ: văn bản gốc nếu có. Không có thì chỉ dùng số đã phân tích khi nó chắc chắn đúng
+ * (số nguyên an toàn); nếu không trả "?" (hiển thị là "—"), không bao giờ đưa số đã làm tròn như thể chính xác.
+ */
 export function unitFactorText(exact: ExactSku, unit: SkuUnit): string {
-  return exact.unitFactors[unit.id] ?? String(unit.factor);
+  return exact.unitFactors[unit.id] ?? (Number.isSafeInteger(unit.factor) ? String(unit.factor) : "?");
 }
 
 /** Bản ghi vừa ghi thành công: giá trị chỉ có thể là số đã được kiểm trước khi gửi nên không cần văn bản gốc. */
@@ -187,28 +191,7 @@ export function exactFromParsed(sku: SkuDetail): ExactSku {
  * Xử lý phiên và lỗi giống `apiFetch`: 401 `UNAUTHENTICATED` và `SESSION_CHANGED` phát tín hiệu, phiên đã đổi thì bỏ kết quả.
  */
 export async function fetchSkuExact(id: number, signal?: AbortSignal): Promise<ExactSku> {
-  const startedIn = sessionEpoch();
-  const discardIfStale = () => {
-    if (startedIn !== sessionEpoch()) throw new StaleSessionError();
-  };
-  let response: Response;
-  try {
-    response = await fetch(`/api/skus/${id}`, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store", credentials: "same-origin", signal });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new ApiError(0, "NETWORK_ERROR", "Mất kết nối tới máy chủ web.");
-  }
-  discardIfStale();
-  if (!response.ok) {
-    const failure = await toApiError(response);
-    discardIfStale();
-    if (failure.status === 401 && failure.code === "UNAUTHENTICATED") emitSessionSignal("unauthenticated");
-    if (failure.code === "SESSION_CHANGED") emitSessionSignal("changed");
-    throw failure;
-  }
-  const text = await response.text();
-  discardIfStale();
-  return exactFromText(text);
+  return exactFromText(await fetchJsonText(`/api/skus/${id}`, signal));
 }
 
 /** Số nguyên của dòng danh sách: giá trị vượt phạm vi chính xác không được hiển thị như thể đúng. */
@@ -226,9 +209,17 @@ export function showNumber(exact: ExactSku, field: NumberField, unit?: BaseUnit)
 
 // ---------------------------------------------------------------- ghi và tra cứu
 
+/** `true` khi một số của bản ghi đã phân tích có thể không còn đúng từng chữ số. */
+function mayBeRounded(sku: SkuDetail): boolean {
+  const integers = [sku.minStock, sku.orderPackQty, sku.moqQty, ...sku.units.map((unit) => unit.factor)];
+  return integers.some((value) => value !== null && !Number.isSafeInteger(value)) || (sku.manualDailyUsage !== null && Math.abs(sku.manualDailyUsage) >= 1e15);
+}
+
 /** Sau khi ghi thành công: bản mới nhất vào cache chi tiết, danh sách tải lại khi mở, tồn kho/cảnh báo/chứng từ đọc cùng SKU. */
 export function applySku(client: QueryClient, sku: SkuDetail): void {
   client.setQueryData(skuKey(sku.id), exactFromParsed(sku));
+  // Phản hồi của lệnh ghi đi qua `response.json()`: nếu có số có thể đã bị làm tròn thì đọc lại bản nguyên văn ngay.
+  if (mayBeRounded(sku)) void client.invalidateQueries({ queryKey: skuKey(sku.id) });
   void client.invalidateQueries({ queryKey: SKU_LISTS_KEY });
   void client.invalidateQueries({ queryKey: [INVENTORY_KEY] });
 }
