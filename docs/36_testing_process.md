@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.3b | 314 | 68 | **Chốt 16/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261216-235620-8db2`; mục 11). Thêm 62 unit (60 test mới ở 2 file mới + 1 test shell + 1 test liên kết ở trang chi tiết nhà cung cấp) và 13 E2E cho SKU; vượt mục tiêu 292/67 trong kế hoạch vì thêm test độ chính xác số, quyền và kết quả chưa rõ | 16/12/2026 (nghiệm thu local 4.3b) |
 | 4.3c | 332 | 76 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-105138-29a4`, commit `5ed692d`, `commitDirty = False`): thêm 18 unit và 8 E2E cho thêm đơn vị quy đổi; vượt ước lượng 326/73 | 17/12/2026 (nghiệm thu local 4.3c) |
 | 4.3d | 384 | 91 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-132109-73d1`, commit `3b4838e`, `commitDirty = False`): thêm 52 unit và 15 E2E cho quản lý người dùng; vượt ước lượng 372/90 | 17/12/2026 (nghiệm thu local 4.3d) |
-| 4.3e | 445 | 100 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-142222-f6ff`, commit `84a3745`, `commitDirty = False`; `Test-Full` `full-20261217-142527` PASS): thêm 61 unit (19 `list-params`, 4 `guards`, 7 `exact-factors`, 31 `exact-json`) và 9 E2E tích hợp; vượt ước lượng 396/100 ở unit. Backend `Test-All` giữ 859 | 17/12/2026 (nghiệm thu local 4.3e) |
+| 4.3e | 445 | 100 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-142222-f6ff`, commit `84a3745`, `commitDirty = False`; `Test-Full` `full-20261217-142527` PASS; CI #54 và Web CI #26 PASS trên `25b6eaa`): thêm 61 unit (19 `list-params`, 4 `guards`, 7 `exact-factors`, 31 `exact-json`) và 9 E2E tích hợp; vượt ước lượng 396/100 ở unit. Backend `Test-All` giữ 859 | 17/12/2026 (nghiệm thu local 4.3e) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
@@ -109,7 +109,7 @@ Chạy lọc như vậy làm dấu build không còn khớp (suy ra từ mã, ch
 | Thư mục báo cáo | `ops\reports\full-20261217-142527` |
 | Commit | `84a3745` (4.3e). Báo cáo Admin Web `20261217-143330-a77a`: `info.commit = 84a3745`, `commitDirty = False`. Báo cáo Backend `ops/reports/full-20261217-142527/backend/20261217-142527-b36c/test-report.json`: không có trường commit (xem dưới) |
 | Kết quả | Backend 859/859, Admin Web 561/561 (445 unit test case, 100 E2E test case); tổng 1420/1420; FAIL 0, SKIP 0, mã thoát 0 |
-| GitHub Actions cùng commit | **PENDING** (chưa push; chưa có bằng chứng) |
+| GitHub Actions | `CI` #54 và `Web CI` #26 **PASS** trên commit nghiệm thu chính thức `25b6eaa` (commit trên cùng sau push tổng một lần; ảnh Actions 17/12/2026) |
 
 Backend: `Test-All.ps1` ghi `info` chỉ gồm `mode`, `suites`, `skipBuild`, `minUnitTests`, `postgresImage`, `backendPort`, `container`; **không có** `commit` và `commitDirty` (đối chiếu `ops/Test-All.ps1` dòng 242-250). `Test-Full.ps1` chỉ gom `exitCode`, `report`, `total/passed/failed/skipped` vào `summary.json`, cũng không ghi commit. Chỉ `Test-Web.ps1` ghi `info.commit` và `info.commitDirty` (dòng 250). Vì vậy báo cáo Backend **không tự chứng minh** commit; việc nó chạy trên `84a3745` dựa vào: cùng một lần `Test-Full` (`full-20261217-142527`) với báo cáo Admin Web ghi `commit = 84a3745`, `commitDirty = False`, và chủ dự án xác nhận working tree sạch trước khi chạy. Đây là bằng chứng gián tiếp, không phải trường báo cáo. Không sửa script chỉ để bổ sung metadata trong đợt này.
 
@@ -180,3 +180,5 @@ $r.info.commit; $r.info.commitDirty; $r.summary
 | `full-20261217-142527` | **PASS 1420/1420 (`Test-Full`)**: Backend 859/859 (`20261217-142527-b36c`), Admin Web 561/561 (`20261217-143330-a77a`, `commit = 84a3745`, `commitDirty = False`) | Báo cáo Backend không có trường commit (mục 7); bằng chứng commit là báo cáo Admin Web cùng lần chạy |
 
 Hạng mục giữ lại cho Phase 4.4: O4 (`docs/52` mục 5.2): các số nguyên 64 bit ở màn hình 4.2 (số lượng, `baseQty`, `qtyDelta`, `unitCost`...) và **các ID 64 bit** vẫn đi qua `Number`/`response.json()`, mất chính xác khi vượt 2^53. Phải xử lý (tái sử dụng `lib/exact-json.ts`) trước khi triển khai nghiệp vụ ghi kho liên quan.
+
+CI của 4.3e: `CI` #54 và `Web CI` #26 PASS trên `25b6eaa` (commit nghiệm thu, chỉ thêm tài liệu và baseline sau commit triển khai `84a3745`; kiểm bằng `git diff --name-only 84a3745 HEAD`). `CI` #53 và `Web CI` #25 của `eda02b0` cũng PASS. Phase 4.3 COMPLETED 17/12/2026 (`docs/53`).

@@ -1,6 +1,6 @@
 # Phase 4.3e: Tích hợp và nghiệm thu Phase 4.3 (kế hoạch chi tiết)
 
-Trạng thái: **ĐÃ DUYỆT 17/12/2026, ĐÃ TRIỂN KHAI VÀ ĐẠT LOCAL ACCEPTANCE PASS (17/12/2026) — CI PENDING.** Kết quả ở `docs/52` mục 10. Phase 4.3 chưa COMPLETED cho tới khi CI và Web CI xanh. Không làm Phase 4.4.
+Trạng thái: **COMPLETED 17/12/2026** (đã duyệt, triển khai, LOCAL ACCEPTANCE PASS, CI #54 và Web CI #26 xanh trên `25b6eaa`). Phase 4.3 đã đóng; xem `docs/52` mục 10 và `docs/53`. Không làm Phase 4.4 ở đây.
 Nền: `origin/main` = `eda02b0` ("4.3d COMPLETED"; mã 4.3d ở `3b4838e`). Baseline Admin Web **384 unit / 91 E2E**, Backend `Test-All` **859**. Đọc cùng `docs/42` (mục 8, dòng 4.3e), `docs/43`, `docs/46`, `docs/48`, `docs/50`. Áp dụng cải tiến B + C và **quy trình push tổng một lần** (mục 8).
 
 ## 1. Phạm vi

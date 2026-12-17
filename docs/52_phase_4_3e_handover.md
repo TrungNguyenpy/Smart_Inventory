@@ -1,6 +1,6 @@
 # Phase 4.3e: Bàn giao Tích hợp và nghiệm thu Phase 4.3
 
-Trạng thái: **LOCAL ACCEPTANCE PASS 17/12/2026 — CI PENDING.** Phase 4.3 **CHƯA COMPLETED** cho tới khi `CI` và `Web CI` xanh trên commit nghiệm thu chính thức (commit trên cùng sau push). Kết quả ở mục 10. Không làm Phase 4.4.
+Trạng thái: **COMPLETED 17/12/2026 (Phase 4.3 đã đóng).** LOCAL ACCEPTANCE PASS và CI xanh trên commit nghiệm thu chính thức `25b6eaa` (mục 10). Hồ sơ đóng giai đoạn và bàn giao sang 4.4: `docs/53`. Không làm Phase 4.4 trong chat này.
 Nền: `origin/main` = `eda02b0`. Kế hoạch đã duyệt: `docs/51` (E1-E11 mặc định, kèm điều chỉnh 17/12/2026). Baseline đang có hiệu lực: Backend `Test-All` 859, Admin Web **384 unit / 91 E2E** (`ops/web-test-baseline.json` giữ nguyên cho tới khi nghiệm thu).
 
 ## 1. Những gì đã làm
@@ -156,10 +156,11 @@ Không đọc được Actions từ sandbox (HTTP 403); bảng dưới dựa tr�
 | `8403eaa` | PASS | PASS | ảnh Actions do chủ dự án cung cấp 17/12/2026 |
 | `5ed692d` (4.3c) | PASS | PASS | ảnh Actions do chủ dự án cung cấp 17/12/2026 |
 | `3b4838e` (4.3d) | NO RUN | NO RUN | không thấy run riêng cho commit này (đẩy cùng `eda02b0`) |
-| `eda02b0` (4.3d acceptance) | PENDING (CI #53 chưa có bằng chứng hoàn thành) | PASS (Web CI #25) | ảnh Actions do chủ dự án cung cấp 17/12/2026 |
-| Commit nghiệm thu chính thức 4.3e (commit trên cùng sau push) | NO RUN | NO RUN | chạy sau khi push tổng một lần |
+| `eda02b0` (4.3d acceptance) | PASS (CI #53) | PASS (Web CI #25) | ảnh Actions do chủ dự án cung cấp 17/12/2026 |
+| `84a3745` (commit triển khai 4.3e) | NO RUN | NO RUN | không có run riêng được xác nhận; push tổng một lần nên CI chạy trên commit trên cùng |
+| `25b6eaa` (commit nghiệm thu chính thức 4.3e, trên cùng) | **PASS (CI #54)** | **PASS (Web CI #26)** | ảnh Actions do chủ dự án cung cấp 17/12/2026 |
 
-CI #53 của `eda02b0` vẫn PENDING cho tới khi có ảnh/bằng chứng hoàn thành; phải xác nhận trước khi đóng Phase 4.3.
+Không còn CI nào PENDING: CI #53 của `eda02b0` đã PASS (xác nhận 17/12/2026).
 
 Ý nghĩa: PASS (có bằng chứng xanh), FAIL (đỏ), PENDING (chưa xác nhận), NO RUN (chưa chạy). Mọi lỗi CI chưa giải quyết phải sửa hoặc giải thích trước khi đóng Phase 4.3. Không sửa workflow nếu chưa được duyệt riêng.
 
@@ -236,11 +237,11 @@ git push
 
 - [x] `Test-Web.ps1` PASS: FAIL 0, SKIP 0, exit 0, `info.commit` = commit triển khai, `commitDirty = False`.
 - [x] `Test-Full.ps1` PASS trên cùng commit (báo cáo Backend không có trường commit: mục 10).
-- [ ] Unit 445, E2E 100 (hoặc số thực, không thấp hơn 384/91); `data.test.tsx` và mọi test cũ không đổi.
-- [ ] 3 lỗi B12 (và W2) có test hồi quy xanh; W1, W4, W5 có test hồi quy xanh; E2E 1, 2, 4 xanh (assertion E2E đã khôi phục ở v2 giữ nguyên).
-- [ ] Docs + baseline ở commit riêng; `git diff --name-only` chỉ docs/baseline/PROGRESS.
-- [ ] CI và Web CI xanh trên commit nghiệm thu chính thức; mọi lỗi CI cũ đã xử lý hoặc giải thích.
-- [ ] Chủ dự án xác nhận. Chỉ khi đó mới đóng Phase 4.3.
+- [x] Unit 445, E2E 100 (hoặc số thực, không thấp hơn 384/91); `data.test.tsx` và mọi test cũ không đổi.
+- [x] 3 lỗi B12 (và W2) có test hồi quy xanh; W1, W4, W5 có test hồi quy xanh; E2E 1, 2, 4 xanh (assertion E2E đã khôi phục ở v2 giữ nguyên).
+- [x] Docs + baseline ở commit riêng; `git diff --name-only` chỉ docs/baseline/PROGRESS.
+- [x] CI và Web CI xanh trên commit nghiệm thu chính thức; mọi lỗi CI cũ đã xử lý hoặc giải thích.
+- [x] Chủ dự án xác nhận. Chỉ khi đó mới đóng Phase 4.3.
 
 ## 10. Kết quả nghiệm thu local (chủ dự án xác nhận 17/12/2026)
 
@@ -249,7 +250,8 @@ git push
 | Commit triển khai | `84a3745`, working tree sạch |
 | `Test-Web.ps1` | RunId `20261217-142222-f6ff`; `info.commit = 84a3745`; `info.commitDirty = False`; **561/561 PASS** (445 unit test case, 100 E2E test case); FAIL 0, SKIP 0, exit 0 |
 | `Test-Full.ps1` | `full-20261217-142527`: Backend **859/859** PASS (`ops/reports/full-20261217-142527/backend/20261217-142527-b36c/test-report.json`), Admin Web **561/561** PASS (`20261217-143330-a77a`, `commit = 84a3745`, `commitDirty = False`); **tổng 1420/1420**; FAIL 0, SKIP 0, exit 0 |
-| CI, Web CI trên commit nghiệm thu chính thức | **PENDING** (chưa push) |
+| CI, Web CI trên commit nghiệm thu chính thức `25b6eaa` | **PASS**: `CI` #54, `Web CI` #26 (ảnh Actions 17/12/2026); `CI` #53 và `Web CI` #25 của `eda02b0` cũng PASS |
+| Commit nghiệm thu (docs + baseline) | `25b6eaa`; `git diff --name-only 84a3745 HEAD` chỉ gồm tài liệu và `ops/web-test-baseline.json` |
 | Baseline | **445 unit / 100 E2E**, Backend 859 (`ops/web-test-baseline.json`, `docs/36` mục 4) |
 
 **Giới hạn metadata:** Báo cáo Backend: `Test-All.ps1` ghi `info` chỉ gồm `mode`, `suites`, `skipBuild`, `minUnitTests`, `postgresImage`, `backendPort`, `container`; **không có** `commit` và `commitDirty` (đối chiếu `ops/Test-All.ps1` dòng 242-250). `Test-Full.ps1` chỉ gom `exitCode`, `report`, `total/passed/failed/skipped` vào `summary.json`, cũng không ghi commit. Chỉ `Test-Web.ps1` ghi `info.commit` và `info.commitDirty` (dòng 250). Vì vậy báo cáo Backend **không tự chứng minh** commit; việc nó chạy trên `84a3745` dựa vào: cùng một lần `Test-Full` (`full-20261217-142527`) với báo cáo Admin Web ghi `commit = 84a3745`, `commitDirty = False`, và chủ dự án xác nhận working tree sạch trước khi chạy. Đây là bằng chứng gián tiếp, không phải trường báo cáo. Không sửa script chỉ để bổ sung metadata trong đợt này.
@@ -260,4 +262,4 @@ git push
 
 **Bảo lưu cho Phase 4.4 (O4, phải xử lý trước khi triển khai nghiệp vụ liên quan):** các số nguyên 64 bit khác (số lượng, `enteredQty`, `baseQty`, `qtyDelta`, `unitCost`...) **và ID 64 bit** (`id`, `skuId`, `lotId`, `documentId`...) vẫn đi qua `Number`/`response.json()`; giá trị > 2^53 bị làm tròn. Đặc biệt `literalsById` của `exact-json.ts` ánh xạ `id` bằng `Number`, nên chỉ đúng khi ID ≤ 2^53. Chưa mở rộng sửa trong 4.3e.
 
-**Còn lại trước khi COMPLETED:** push tổng một lần; `CI` và `Web CI` xanh trên commit trên cùng; xử lý hoặc giải thích mọi lỗi CI tồn đọng (CI #53 của `eda02b0` chưa có bằng chứng hoàn thành).
+**Đóng Phase 4.3 (17/12/2026):** đã push tổng một lần; `CI` #54 và `Web CI` #26 xanh trên `25b6eaa`; không còn lỗi CI tồn đọng. Phase 4.3 COMPLETED (`docs/53`).
