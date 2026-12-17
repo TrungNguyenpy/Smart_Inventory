@@ -1,23 +1,51 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
 
+/** Tăng mỗi lần bấm "Xóa lọc": ô đang gõ dở hủy bộ đếm và xóa chữ, không để lần gõ cũ ghi lại bộ lọc vừa xóa (B12). */
+const ResetCount = createContext(0);
+
 export function FilterBar({ children, active, onReset }: { children: ReactNode; active: boolean; onReset: () => void }) {
+  const [resets, setResets] = useState(0);
   return (
-    <div role="search" className="flex flex-wrap items-center gap-2">
-      {children}
-      {active && (
-        <Button variant="ghost" onClick={onReset}>
-          Xóa lọc
-        </Button>
-      )}
-    </div>
+    <ResetCount.Provider value={resets}>
+      <div role="search" className="flex flex-wrap items-center gap-2">
+        {children}
+        {active && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setResets((count) => count + 1);
+              onReset();
+            }}
+          >
+            Xóa lọc
+          </Button>
+        )}
+      </div>
+    </ResetCount.Provider>
   );
+}
+
+/**
+ * Giá trị ô đã gửi lên URL. URL trả về đúng một giá trị đã gửi là "tiếng vọng" của chính ô (kể cả đến muộn hoặc sai thứ tự):
+ * không được ghi đè chữ đang gõ. Giá trị khác là thay đổi từ bên ngoài (Xóa lọc, Back): theo URL và bỏ lần gõ đang chờ.
+ */
+function useSentValues() {
+  const [api] = useState(() => {
+    const list = new Set<string>();
+    return {
+      isEcho: (value: string) => list.has(value),
+      remember: (value: string) => void list.add(value),
+      forget: () => list.clear(),
+    };
+  });
+  return api;
 }
 
 const TYPING = "input, textarea, select, [contenteditable]";
@@ -34,14 +62,32 @@ type SearchInputProps = {
 export function SearchInput({ label, value, onChange, shortcut = true }: SearchInputProps) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
+  const resets = useContext(ResetCount);
+  const [seenReset, setSeenReset] = useState(resets);
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const sent = useSentValues();
 
-  // URL đổi từ bên ngoài (Back, Xóa lọc) thì ô theo URL. Chính ô này vừa ghi (đã cắt khoảng trắng) thì giữ nguyên chữ đang gõ.
+  // URL đổi từ bên ngoài (Back, Xóa lọc) thì ô theo URL. URL chỉ phản hồi lần ghi của chính ô này thì giữ nguyên chữ đang gõ.
   if (value !== seen) {
     setSeen(value);
-    if (value !== text.trim()) setText(value);
+    if (!sent.isEcho(value) && value !== text.trim()) setText(value);
   }
+  if (resets !== seenReset) {
+    setSeenReset(resets);
+    setText("");
+  }
+
+  useEffect(() => {
+    if (sent.isEcho(value)) return;
+    clearTimeout(timer.current);
+    sent.forget();
+  }, [value, sent]);
+
+  useEffect(() => {
+    clearTimeout(timer.current);
+    sent.forget();
+  }, [resets, sent]);
 
   useEffect(() => {
     const focus = (event: KeyboardEvent) => {
@@ -59,7 +105,10 @@ export function SearchInput({ label, value, onChange, shortcut = true }: SearchI
   function update(next: string, delay: number) {
     setText(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onChange(next.trim()), delay);
+    timer.current = setTimeout(() => {
+      sent.remember(next.trim());
+      onChange(next.trim());
+    }, delay);
   }
 
   return (
@@ -125,12 +174,30 @@ export function FilterCheckbox({ label, checked, onChange }: { label: string; ch
 export function DateFilter({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
+  const resets = useContext(ResetCount);
+  const [seenReset, setSeenReset] = useState(resets);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const sent = useSentValues();
 
   if (value !== seen) {
     setSeen(value);
-    setText(value);
+    if (!sent.isEcho(value)) setText(value);
   }
+  if (resets !== seenReset) {
+    setSeenReset(resets);
+    setText("");
+  }
+
+  useEffect(() => {
+    if (sent.isEcho(value)) return;
+    clearTimeout(timer.current);
+    sent.forget();
+  }, [value, sent]);
+
+  useEffect(() => {
+    clearTimeout(timer.current);
+    sent.forget();
+  }, [resets, sent]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -145,7 +212,12 @@ export function DateFilter({ label, value, onChange }: { label: string; value: s
             const next = event.target.value;
             setText(next);
             clearTimeout(timer.current);
-            if (next === "" || next >= "1000") timer.current = setTimeout(() => onChange(next), 400);
+            if (next === "" || next >= "1000") {
+              timer.current = setTimeout(() => {
+                sent.remember(next);
+                onChange(next);
+              }, 400);
+            }
           }}
         />
       </span>
