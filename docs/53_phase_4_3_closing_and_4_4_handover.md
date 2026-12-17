@@ -62,8 +62,9 @@ Migration V1-V4 đã khóa (chỉ thêm migration mới, khi cần và được 
 
 ## 7. Quy trình bắt buộc (giữ nguyên)
 
-- **Cải tiến B + C** (`docs/36` mục 9-10): đợt nhỏ cần `Test-Web.ps1` đầy đủ PASS, giữ baseline, FAIL 0, SKIP 0, bằng chứng hợp lệ; CI chạy song song, không chặn đợt nhỏ kế tiếp; đợt lớn cần `Test-Full.ps1` PASS và CI xanh. Trạng thái CI: PASS / FAIL / PENDING / NO RUN.
+- **Cải tiến B + C** (`docs/36` mục 9-10; bổ sung cải tiến D ngay dưới): đợt nhỏ cần `Test-Web.ps1` đầy đủ PASS, giữ baseline, FAIL 0, SKIP 0, bằng chứng hợp lệ; CI chạy song song, không chặn đợt nhỏ kế tiếp; đợt lớn cần `Test-Full.ps1` PASS và CI xanh. Trạng thái CI: PASS / FAIL / PENDING / NO RUN.
 - **Push tổng một lần:** commit triển khai TRƯỚC khi chạy test (cây sạch, `commitDirty = False`) → `Test-Web` PASS → (đợt lớn) `Test-Full` PASS trên cùng commit → chủ dự án nghiệm thu → commit riêng cho docs + baseline → `git diff --name-only <commit triển khai> HEAD` chỉ liệt kê tài liệu/baseline → push cả hai → CI chạy trên commit trên cùng → xác nhận xanh.
+- **Cải tiến D — Documentation-only Acceptance** (chủ dự án duyệt 17/12/2026, `docs/36` mục 13): khi commit nghiệm thu chính thức đã PASS `Test-Full`, `CI`, `Web CI`, commit kế tiếp chỉ cập nhật tài liệu ghi nhận COMPLETED/đóng giai đoạn không cần nghiệm thu lại, không chạy lại `Test-Web`/`Test-Full`, không chờ CI của chính commit đó để chuyển Phase; bắt buộc kiểm `git diff --name-only <commit nghiệm thu chính thức> HEAD` chỉ gồm `docs/**/*.md` và `PROJECT_PROGRESS.md` (không mã nguồn, migration, dependency, baseline, cấu hình, workflow). Workflow vẫn có thể chạy: tiếp tục theo dõi và xử lý nếu lỗi. Áp dụng cho commit đóng Phase 4.3 và các Phase sau.
 - Không dùng `-Spec`, `-E2eOnly`, `-Jar` ở lần nghiệm thu local. Lệnh PowerShell dùng đường dẫn thật; đọc `$r.info.commit`, `$r.info.commitDirty`.
 - Quy ước tài liệu: ZIP chỉ chứa file mới/thay đổi; số tiếp theo là `docs/54`.
 - Playwright `getByLabel`/`getByText` khớp chuỗi con: dùng `{ exact: true }` hoặc regex cụ thể.

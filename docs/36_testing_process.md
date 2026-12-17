@@ -157,6 +157,7 @@ Tự kiểm (không cần Docker, Java, Node): `powershell -ExecutionPolicy Bypa
 | CI đỏ | Phải xử lý trước khi nghiệm thu đợt kế tiếp; không bỏ qua lỗi CI |
 | Đợt lớn (4.3e, 4.4, 4.5, 4.6, 4.7) | Bắt buộc `Test-Full.ps1` PASS, `CI` và `Web CI` xanh trên đúng commit |
 | Không đổi | `CI` và `Web CI` vẫn chạy song song, không tắt, không giảm phạm vi; không sửa workflow; không giảm chất lượng kiểm thử |
+| Commit chỉ có tài liệu sau nghiệm thu | Xem mục 13 (cải tiến D) |
 
 Xác minh trường commit của báo cáo (các trường nằm trong `info`, không ở cấp ngoài cùng):
 ```powershell
@@ -182,3 +183,25 @@ $r.info.commit; $r.info.commitDirty; $r.summary
 Hạng mục giữ lại cho Phase 4.4: O4 (`docs/52` mục 5.2): các số nguyên 64 bit ở màn hình 4.2 (số lượng, `baseQty`, `qtyDelta`, `unitCost`...) và **các ID 64 bit** vẫn đi qua `Number`/`response.json()`, mất chính xác khi vượt 2^53. Phải xử lý (tái sử dụng `lib/exact-json.ts`) trước khi triển khai nghiệp vụ ghi kho liên quan.
 
 CI của 4.3e: `CI` #54 và `Web CI` #26 PASS trên `25b6eaa` (commit nghiệm thu, chỉ thêm tài liệu và baseline sau commit triển khai `84a3745`; kiểm bằng `git diff --name-only 84a3745 HEAD`). `CI` #53 và `Web CI` #25 của `eda02b0` cũng PASS. Phase 4.3 COMPLETED 17/12/2026 (`docs/53`).
+
+## 13. Documentation-only Acceptance (cải tiến D, chủ dự án duyệt 17/12/2026)
+Bổ sung cho cải tiến B + C và quy trình push tổng một lần; áp dụng ngay từ khi đóng Phase 4.3 và cho mọi Phase sau.
+
+| Mục | Nội dung |
+|---|---|
+| Điều kiện áp dụng | Commit nghiệm thu chính thức của đợt/giai đoạn **đã** có `Test-Full.ps1` PASS (hoặc `Test-Web.ps1` PASS với đợt nhỏ), `CI` và `Web CI` xanh. Commit kế tiếp **chỉ** cập nhật tài liệu ghi nhận bằng chứng COMPLETED, đóng giai đoạn hoặc bàn giao |
+| Không cần | Nghiệm thu lại; chạy lại `Test-Web.ps1` hoặc `Test-Full.ps1`; chờ CI của commit tài liệu mới được chuyển Phase |
+| Bắt buộc kiểm diff trước khi push | `git diff --name-only <commit nghiệm thu chính thức> HEAD` chỉ được liệt kê tài liệu: `docs/**` và `PROJECT_PROGRESS.md` (và `README`/`.md` khác nếu là tài liệu). **Không** được có mã nguồn (`admin-web/src`, `admin-web/tests`, `admin-web/e2e`, `backend/`), migration (`db/migration`), dependency (`package.json`, lockfile, Gradle), `ops/web-test-baseline.json`, `ops/*.ps1`, cấu hình (`*.json`, `*.yml`, `*.toml`, `*.config.*`, `.nvmrc`) hay workflow (`.github/`). Có một file ngoài danh sách cho phép thì **không** áp dụng cải tiến D: quay về quy trình thường |
+| Baseline | Không đổi ở commit tài liệu; cập nhật baseline phải nằm ở commit nghiệm thu như trước (cải tiến C) |
+| Theo dõi CI | Workflow vẫn có thể được kích hoạt bởi commit tài liệu: tiếp tục theo dõi, chỉ không chặn việc chuyển Phase; nếu lỗi thì xử lý (hoặc giải thích) trước khi nghiệm thu đợt kế tiếp |
+| Không đổi | Không sửa workflow CI; không giảm chất lượng kiểm thử; không đánh dấu COMPLETED khi chưa có bằng chứng của commit nghiệm thu chính thức |
+
+Kiểm diff (thay đường dẫn và mã commit thật, không dùng chỗ giữ chỗ):
+```powershell
+cd D:\University\Project\Smart_Inventory
+$files = git diff --name-only 25b6eaa HEAD
+$files
+$bad = $files | Where-Object { $_ -notmatch '^docs/.*\.md$' -and $_ -ne 'PROJECT_PROGRESS.md' }
+if ($bad) { Write-Host 'KHONG ap dung cai tien D, co file ngoai tai lieu:' -ForegroundColor Red; $bad } else { Write-Host 'OK: chi co tai lieu' -ForegroundColor Green }
+```
+(Ví dụ `25b6eaa` là commit nghiệm thu chính thức của Phase 4.3; các Phase sau thay bằng commit nghiệm thu chính thức của mình.)
