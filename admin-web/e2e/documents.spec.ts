@@ -129,8 +129,9 @@ test("đảo đang chờ và đã hủy: nói rõ không ghi sổ, dòng gốc c
   await expect(reference).toContainText("N-3");
   await expect(table(page, "Dòng hàng")).toHaveCount(0);
   await expect(page.getByText("Chưa có biến động: phiếu chưa ghi sổ")).toBeVisible();
-  // Đợt chỉ đọc: không có nút ghi nào.
-  await expect(page.getByRole("button", { name: /duyệt|hủy|đảo|tạo/i })).toHaveCount(0);
+  // Đợt 4.5b: trang chỉ có đúng các nút của yêu cầu đảo đang chờ (Duyệt đảo, Từ chối); không có nút hủy/tạo/đảo nào khác.
+  await expect(page.getByRole("button", { name: /duyệt|hủy|đảo|tạo/i })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Duyệt đảo", exact: true })).toBeVisible();
 
   await open(page, data.cancelledReversalId);
   await expect(page.getByRole("note")).toContainText("Phiếu đã hủy");

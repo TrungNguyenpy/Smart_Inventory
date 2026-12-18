@@ -664,3 +664,76 @@ export async function cancelAuditCount(id: number): Promise<number> {
 export async function approveStatusAsOwner(reversalId: number): Promise<number> {
   return (await raw("POST", `/api/reversals/${reversalId}/approve`, await asOwner(), { requestId: randomUUID(), reason: "Đã đối chiếu" })).status;
 }
+
+// ---------------------------------------------------------------- đảo phiếu (đợt 4.5b)
+
+/** Tổng tồn các lô của SKU (số nhỏ trong E2E nên `JSON.parse` giữ đúng). */
+export async function onHand(skuId: number): Promise<number> {
+  return (await readLots(skuId)).reduce((sum, lot) => sum + Number(lot.quantity), 0);
+}
+
+export type ReversibleKind = "RECEIPT" | "OPENING" | "ISSUE" | "WASTE";
+export type SeededReversible = { skuId: number; unitId: number; code: string; documentId: number; kind: ReversibleKind; before: number; effect: number };
+
+/**
+ * Một phiếu `kind` đã ghi sổ trên SKU mới (đã có phiếu nhập 5000 ở lô H-1). `before` là tồn ngay sau khi tạo phiếu,
+ * `effect` là thay đổi tồn mà việc đảo phiếu sẽ gây ra (do Backend; test đối chiếu với tồn thật, web không tính).
+ */
+export async function seedReversible(kind: ReversibleKind, prefix: string): Promise<SeededReversible> {
+  const stock = await seedReceivedSku(prefix, 5000);
+  const owner = await asOwner();
+  let documentId = stock.receiptId;
+  let effect = -5000;
+  if (kind === "OPENING") {
+    documentId = await idOf(
+      await call("POST", "/api/openings", owner, {
+        requestId: randomUUID(),
+        lines: [{ skuId: stock.skuId, unitId: stock.unitId, enteredQty: 300, lotCode: "O-1", expiryDate: dateFromToday(90), unitCost: 10 }],
+      }),
+    );
+    effect = -300;
+  } else if (kind === "ISSUE") {
+    documentId = await issueDirect(stock.skuId, stock.unitId, 100);
+    effect = 100;
+  } else if (kind === "WASTE") {
+    const lot = (await readLots(stock.skuId))[0]!;
+    documentId = await wasteDirect(stock.skuId, stock.unitId, 50, lot.lotId);
+    effect = 50;
+  }
+  return { skuId: stock.skuId, unitId: stock.unitId, code: stock.code, documentId, kind, before: await onHand(stock.skuId), effect };
+}
+
+/** Xuất thêm để lô của phiếu gốc không còn đủ cho việc đảo. */
+export async function drainStock(skuId: number, unitId: number, quantity: number): Promise<void> {
+  await issueDirect(skuId, unitId, quantity);
+}
+
+export type RawResult = { status: number; code: string | null; id: number | null; replayed: boolean };
+
+async function rawResult(response: Response): Promise<RawResult> {
+  const body = (await response.json().catch(() => ({}))) as { code?: string; id?: number };
+  return { status: response.status, code: body.code ?? null, id: body.id ?? null, replayed: response.headers.get("idempotent-replayed") === "true" };
+}
+
+/** Gọi thẳng `POST /api/reversals` (account `null` là OWNER); không ném lỗi theo mã. */
+export async function requestReversalRaw(account: Account | null, documentId: number, requestId: string = randomUUID(), reason = "Nhập nhầm phiếu"): Promise<RawResult> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  return rawResult(await raw("POST", "/api/reversals", token, { requestId, documentId, reason }));
+}
+
+/** Gọi thẳng `POST /api/reversals/{id}/approve` (account `null` là OWNER); không ném lỗi theo mã. */
+export async function approveReversalRaw(account: Account | null, reversalId: number, requestId: string = randomUUID()): Promise<RawResult> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  return rawResult(await raw("POST", `/api/reversals/${reversalId}/approve`, token, { requestId, reason: "Đã đối chiếu" }));
+}
+
+/** Số audit của phiếu theo hành động (`APPROVE`, `REQUEST_REVERSAL`...). */
+export async function auditCount(documentId: number, action: string): Promise<number> {
+  const response = await call("GET", `/api/audit-logs?entityType=document&entityId=${documentId}&action=${action}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Số phiếu đảo mọi trạng thái tham chiếu phiếu gốc này: dựa vào `reversal` của Backend và danh sách phiếu đảo theo SKU không có, nên đọc từ phiếu gốc. */
+export async function reversalOf(documentId: number): Promise<{ id: number; status: string } | null> {
+  return (await documentState(documentId)).reversal;
+}

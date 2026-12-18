@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Facts, RefreshButton } from "@/components/inventory/parts";
 import { useSession } from "@/components/session/session-provider";
@@ -10,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { asApiError } from "@/lib/api";
 import { cancelAction, type CancelAction } from "@/lib/document-cancel";
+import { approveButton, canRequestReversal } from "@/lib/document-reversal";
 import {
   hasOwnLines,
   isPosted,
@@ -24,8 +26,10 @@ import {
 import { EMPTY, formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY } from "@/lib/inventory";
 import { fetchGuarded } from "@/lib/raw-fetch";
+import { canOpenDocument } from "@/lib/stock-write";
 import { CancelDocumentDialog } from "./cancel-dialog";
 import { LineTable, MovementTable } from "./document-tables";
+import { ReversalApproveDialog, ReversalRequestDialog } from "./reversal-dialogs";
 
 const link = "text-accent underline-offset-4 hover:underline";
 
@@ -121,10 +125,15 @@ function Related({ doc }: { doc: DocumentDetail }) {
   );
 }
 
-/** Hành động trên phiếu. Đợt 4.5a: chỉ hủy phiếu nháp; yêu cầu và duyệt đảo thêm ở 4.5b. Hộp thoại do `DocumentView` giữ (xem đó). */
-function DocumentActions({ doc, done, onOpen }: { doc: DocumentDetail; done: string | null; onOpen: (action: CancelAction) => void }) {
+/** Hộp thoại đang mở trên trang. Chốt lúc bấm nút để phiếu đổi trạng thái giữa chừng không làm hộp thoại biến mất. */
+type Opened = { kind: "cancel"; action: CancelAction } | { kind: "request" } | { kind: "approve"; originalId: number | null };
+
+/** Hành động trên phiếu: hủy/từ chối/rút (4.5a), yêu cầu đảo và duyệt đảo (4.5b). Hộp thoại do `DocumentView` giữ (xem đó). */
+function DocumentActions({ doc, done, onOpen }: { doc: DocumentDetail; done: string | null; onOpen: (opened: Opened) => void }) {
   const { user } = useSession();
   const action = cancelAction(doc, user);
+  const approve = approveButton(doc, user);
+  const request = canRequestReversal(doc, user);
   return (
     <>
       {done && (
@@ -132,18 +141,27 @@ function DocumentActions({ doc, done, onOpen }: { doc: DocumentDetail; done: str
           {done}
         </p>
       )}
-      {action && (
-        <div className="flex gap-2">
-          <Button variant="danger" onClick={() => onOpen(action)}>
-            {action.label}
-          </Button>
+      {(action || approve || request) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {request && <Button onClick={() => onOpen({ kind: "request" })}>Yêu cầu đảo</Button>}
+          {approve && (
+            <Button variant="primary" disabled={approve.disabled} onClick={() => onOpen({ kind: "approve", originalId: doc.reversesDocumentId })}>
+              Duyệt đảo
+            </Button>
+          )}
+          {action && (
+            <Button variant="danger" onClick={() => onOpen({ kind: "cancel", action })}>
+              {action.label}
+            </Button>
+          )}
+          {approve?.explanation && <span className="text-[13px] text-muted">{approve.explanation}</span>}
         </div>
       )}
     </>
   );
 }
 
-function DocumentBody({ documentId, done, onOpen }: { documentId: number; done: string | null; onOpen: (action: CancelAction) => void }) {
+function DocumentBody({ documentId, done, onOpen }: { documentId: number; done: string | null; onOpen: (opened: Opened) => void }) {
   const query = useDocument(documentId);
   const back = (
     <Link href="/documents" className={`justify-self-start ${link}`}>
@@ -243,26 +261,51 @@ function DocumentBody({ documentId, done, onOpen }: { documentId: number; done: 
 }
 
 /**
- * Hộp thoại hủy nằm ở đây, ngoài phần đọc phiếu: khi vai trò đổi giữa chừng, `SessionProvider` đặt lại mọi query và
- * phần đọc phiếu quay về "Đang tải"; nếu hộp thoại nằm trong đó thì nó biến mất cùng thông báo lỗi 403 (E2E 4.5a, lần chạy đầu).
- * Hành động đang mở được chốt lúc bấm nút, nên phiếu đổi trạng thái cũng không làm hộp thoại biến mất.
+ * Mọi hộp thoại (hủy, yêu cầu đảo, duyệt đảo) nằm ở đây, ngoài phần đọc phiếu: khi vai trò đổi giữa chừng, `SessionProvider`
+ * đặt lại mọi query và phần đọc phiếu quay về "Đang tải"; nếu hộp thoại nằm trong đó thì nó biến mất cùng thông báo lỗi 403
+ * (E2E 4.5a, lần chạy đầu). Hộp thoại được chốt lúc bấm nút, nên phiếu đổi trạng thái cũng không làm nó biến mất.
  */
 export function DocumentView({ documentId }: { documentId: number }) {
   const { user } = useSession();
-  const [opened, setOpened] = useState<CancelAction | null>(null);
+  const router = useRouter();
+  const [opened, setOpened] = useState<Opened | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const close = () => setOpened(null);
   return (
     <>
       <DocumentBody documentId={documentId} done={done} onOpen={setOpened} />
-      {opened && (
+      {opened?.kind === "cancel" && (
         <CancelDocumentDialog
           documentId={documentId}
-          action={opened}
+          action={opened.action}
           actorId={user.id}
-          onClose={() => setOpened(null)}
+          onClose={close}
           onDone={(message) => {
-            setOpened(null);
+            close();
             setDone(message);
+          }}
+        />
+      )}
+      {opened?.kind === "request" && (
+        <ReversalRequestDialog
+          original={{ id: documentId }}
+          actorId={user.id}
+          onClose={close}
+          onDone={(reversal) => {
+            close();
+            if (canOpenDocument(reversal.id)) router.push(`/documents/${reversal.id}`);
+            else setDone("Đã gửi yêu cầu đảo. Hãy mở danh sách Đảo phiếu để xem.");
+          }}
+        />
+      )}
+      {opened?.kind === "approve" && (
+        <ReversalApproveDialog
+          reversal={{ id: documentId, reversesDocumentId: opened.originalId }}
+          actorId={user.id}
+          onClose={close}
+          onDone={() => {
+            close();
+            setDone("Đã duyệt và ghi sổ phiếu đảo. Phiếu gốc đã chuyển sang Đã đảo.");
           }}
         />
       )}
