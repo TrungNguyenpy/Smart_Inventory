@@ -1,6 +1,6 @@
 # Phase 4.4: Hồ sơ đóng giai đoạn và bàn giao sang Phase 4.5
 
-Ngày 18/12/2026. Trạng thái: **LOCAL ACCEPTANCE PASS (bằng chứng đủ, mục 2); CHỜ CHỦ DỰ ÁN XÁC NHẬN COMPLETED.** `CI` và `Web CI`: **NO RUN** (chưa xác nhận). Khi chủ dự án xác nhận: Phase 4.4 = **COMPLETED local; CI chờ** (QĐ5 `docs/64`). Phase 4.5 chưa bắt đầu. File này là đầu vào của đoạn chat Phase 4.5.
+Ngày 18/12/2026. Trạng thái: **PHASE 4.4 COMPLETED (18/12/2026)**: chủ dự án xác nhận nghiệm thu 4.4f lúc 22:15; `CI` #62 và `Web CI` #34 xanh trên commit nghiệm thu `f624d29`. Phase 4.5 chưa bắt đầu. File này là đầu vào của đoạn chat Phase 4.5.
 
 ## 1. Kết quả Phase 4.4
 | Đợt | Nội dung | Baseline sau đợt (unit / E2E) |
@@ -20,7 +20,7 @@ Backend `Test-All` giữ **859**.
 - Spec riêng `zz-phase44-integration.spec.ts`: lần đầu 5/7 (RunId `20261218-213243-7a2a`, PARTIAL); hai lỗi đều của spec (assert chữ nối cả dòng; Tồn đầu thiếu lô/hạn cho SKU theo dõi hạn dùng → 422), đã sửa ở `phase44f-fix1` mà không nới giá trị kỳ vọng; sau đó 7/7 (RunId `20261218-213825-24d7`, PARTIAL). Không có lỗi ứng dụng, không đổi mã sản phẩm.
 - Tăng so với 4.4e: +10 unit (`phase44-contract`), +7 E2E (tích hợp). Test cũ không xóa, không skip, không đổi.
 - Giả định "khóa tài khoản / hạ quyền giữa chừng thì lần ghi bị từ chối" được Backend thật xác nhận (test 6 PASS).
-- `CI`, `Web CI`: **NO RUN**; Claude không xem được CI. Chủ dự án báo kết quả sau khi push.
+- Commit nghiệm thu `f624d29` (docs + baseline, push lên `main`): `CI` #62 (7m 53s) và `Web CI` #34 (7m 21s) **PASS** (xanh), theo ảnh chụp trang Actions do chủ dự án cung cấp; Claude không tự xem được CI.
 
 ## 3. Rà soát R1–R8
 Chi tiết `docs/64` mục 10.3: không có lỗi mới trong mã 4.4; hạn chế đã biết là chứng từ ID 16+ chữ số chưa mở được trang chi tiết.

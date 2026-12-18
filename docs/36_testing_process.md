@@ -79,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.4c | 556 | 125 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-192211-7f5f`, commit `fe25bdd`, `commitDirty = False`): thêm 16 unit và 10 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4c) |
 | 4.4d | 582 | 135 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-200821-a242`, commit `1696441`, `commitDirty = False`): thêm 26 unit và 10 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4d) |
 | 4.4e | 610 | 146 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-204106-009b`, commit `1711598`, `commitDirty = False`): thêm 28 unit và 11 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4e) |
-| 4.4f | 620 | 153 | **Kết quả local 18/12/2026, chờ chủ dự án xác nhận COMPLETED** (báo cáo `20261218-214208-3573`, commit `f5a8c3f`, `commitDirty = False`; `Test-Full` `full-20261218-214709` PASS, Backend 859/859): thêm 10 unit và 7 E2E. CI chưa xác nhận | 18/12/2026 |
+| 4.4f | 620 | 153 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-214208-3573`, commit `f5a8c3f`, `commitDirty = False`; `Test-Full` `full-20261218-214709` PASS, Backend 859/859; commit nghiệm thu `f624d29`, `CI` #62 và `Web CI` #34 xanh): thêm 10 unit và 7 E2E | 18/12/2026 (nghiệm thu 4.4f, đóng 4.4) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
