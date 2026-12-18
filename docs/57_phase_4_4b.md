@@ -88,3 +88,21 @@ File thay đổi so với `1535a18` (trong `admin-web/`): `src/lib/{use-draft,dr
 | `Test-Web`, `Test-Full`, CI | **NOT RUN** |
 
 Nghiệm thu lại: giải nén `phase44b-fix.zip`, commit, chạy `Test-Web.ps1`; kỳ vọng 540 unit và 115 E2E (E2E số 7 được viết lại theo quyết định 1 và 3). Baseline chốt sau đó: **540 / 115**, Backend 859.
+
+## 9. Bằng chứng nghiệm thu chính thức (chủ dự án cung cấp, 18/12/2026)
+| Mục | Kết quả |
+|---|---|
+| Commit triển khai | `88d3009`, working tree sạch, `commitDirty = False` |
+| RunId / báo cáo | `20261218-161346-fdb9`, `ops/reports/20261218-161346-fdb9/test-report.json` |
+| `Test-Web` | **671/671 PASS**, FAIL 0, SKIP 0, mã thoát 0 |
+| Web-Env / Web-Static / Web-Baseline / Cleanup | 4/4, 4/4, 2/2, 2/2 |
+| Web-E2E | 118/118 mục (115 test case, Backend và PostgreSQL thật) |
+| Web-Unit | 541 mục suy ra từ tổng 671 (540 test case); dòng Web-Unit không có trong đoạn chủ dự án dán |
+| `Test-Full` | Không chạy ở đợt này |
+| `CI`, `Web CI` | **NO RUN** cho `88d3009` lúc lập hồ sơ (cải tiến C) |
+
+Lần `1535a18` (668/668, `20261218-154110-7147`) là nghiệm thu lần 1, chỉ lưu làm lịch sử vì ba quyết định bổ sung chưa có trong commit đó.
+
+**Q1:** E2E "18 chữ số qua giao diện" PASS với Backend và PostgreSQL thật: request, xem trước, chứng từ, lô, sổ cái đúng từng chữ số cho số lượng `123456789012,123456` và giá 12 + 6 chữ số.
+**Q2:** đã chốt trong `apiFetch`, `fetchJsonText`, `sendBody`, đăng nhập BFF và tham số URL, có test quét mã nguồn; vẫn tính riêng cho các đợt 4.4c-e khi thêm đường đọc mới.
+**Còn mở:** Backend từ chối `unitCost` của STAFF; trang chi tiết chưa mở được phiếu có ID 16 chữ số.
