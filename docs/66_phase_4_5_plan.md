@@ -1,6 +1,6 @@
 # Smart Inventory — 66. Kế hoạch Phase 4.5: Kiểm kê, Đảo phiếu, Hủy phiếu nháp
 
-Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
+Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
 
 Nền đã đối chiếu: nhánh `main` tại `f800952` ("4.4: COMPLETED, close Phase 4.4"), đọc bằng cách clone repo và đọc mã, tài liệu. Chưa biên dịch, chưa chạy test nào trong lượt lập kế hoạch này.
 
@@ -77,6 +77,7 @@ Ngoài phạm vi: gợi ý nhập, đơn đã đặt, nhật ký (4.6); import C
 **Đảo phiếu**
 - Người yêu cầu **không được tự duyệt**: web vô hiệu nút Duyệt kèm lời giải thích (Q4); Backend vẫn là chốt chặn (403 `PERMISSION_DENIED`) và có test.
 - Nhãn phân biệt theo vai trò và hành động: người yêu cầu thấy **"Rút yêu cầu"**; người khác có quyền thấy **"Từ chối"**; hai nhãn cùng gọi `POST /api/documents/{id}/cancel`. Đã làm ở 4.5a.
+- **Thay đổi R6 (chủ dự án duyệt 18/12/2026, `docs/68`):** danh sách `/reversals` **liên kết tới phiếu đảo**, không liên kết thẳng tới phiếu gốc; phiếu gốc mở từ chi tiết phiếu đảo. Lý do: `DocumentListItem` không có `reversesDocumentId`, và đọc thêm từng phiếu sẽ thành N+1. Thay đổi này thay cho dòng "liên kết sang phiếu gốc" của checklist 4.5b bên dưới.
 
 **Kiểm kê**
 - **Đếm mù (QĐ-B1, chủ dự án xác nhận 18/12/2026): quy ước giao diện, KHÔNG phải cơ chế bảo mật dữ liệu ở Backend.**
@@ -108,9 +109,9 @@ Mỗi đợt: commit mã → `Test-Web.ps1` sạch (working tree sạch, `commit
 - [ ] Lỗi 403/409/404 hiển thị rõ; hủy lại replay không báo lỗi; làm mới cache chứng từ, tồn kho, cảnh báo.
 - [ ] Unit test (hộp thoại, ánh xạ lỗi, nhãn nút theo vai trò/người tạo) + E2E với Backend thật: hủy yêu cầu đảo; STAFF không thấy nút hoặc bị 403 khi không phải người tạo.
 
-### 4.5b Đảo phiếu
+### 4.5b Đảo phiếu (COMPLETED local 18/12/2026; kế hoạch `docs/68`, hướng dẫn và checklist `docs/69`)
 - [ ] Nút "Yêu cầu đảo" trên chi tiết phiếu gốc theo điều kiện Q2; hộp thoại có lý do; `requestId` theo `write-intent`; gửi lại / chưa rõ kết quả như `docs/43` mục 6.
-- [ ] Trang `/reversals`: danh sách REVERSAL, lọc trạng thái, liên kết sang phiếu gốc và phiếu đảo.
+- [ ] Trang `/reversals`: danh sách REVERSAL, lọc trạng thái, liên kết sang **phiếu đảo** (phiếu gốc mở từ chi tiết phiếu đảo; xem thay đổi R6 ở mục 4.1).
 - [ ] Duyệt trên chi tiết REVERSAL `DRAFT`: nút theo Q4, hiển thị dòng của phiếu gốc (đã có), ánh xạ `INSUFFICIENT_STOCK`, `STOCKTAKE_CONFLICT`, `REVERSAL_PENDING`.
 - [ ] E2E Backend thật: đảo Nhập kho, đảo Xuất kho, **đảo Tồn đầu nhầm** (đóng hạng mục bảo lưu), đảo khi lô đã bị xuất (409 `INSUFFICIENT_STOCK`), tự duyệt bị từ chối, từ chối yêu cầu, tồn trước/sau.
 - [ ] Menu "Đảo phiếu" thành link; sửa kỳ vọng theo Q12.

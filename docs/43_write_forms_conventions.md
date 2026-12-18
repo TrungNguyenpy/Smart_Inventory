@@ -248,3 +248,10 @@ Sửa file đã nghiệm thu (cần duyệt, `docs/42` Q13): `components/shell/n
 ## Bổ sung 4.4f: tích hợp Phase 4.4 (`docs/64`)
 - Không đổi quy ước. Hợp đồng giữa bốn form được khóa bằng `tests/unit/phase44-contract.test.ts` (menu theo vai trò, trang, allowlist, khóa nháp tách form/người dùng) và `e2e/zz-phase44-integration.spec.ts`.
 - Vấn đề bảo mật còn mở S1 (STAFF gửi `unitCost`) và S2 (`stripPrices` chưa phủ toàn app) ghi ở `docs/64` mục 10.4; chặn production.
+
+## Bổ sung 4.5b: Đảo phiếu (`docs/68`, `docs/69`)
+- Yêu cầu và duyệt đảo là hộp thoại trên `/documents/{id}` (`reversal-dialogs.tsx`), trạng thái hộp thoại nằm ở `DocumentView` (ngoài phần đọc phiếu) để sống sót khi vai trò đổi và mọi query bị đặt lại.
+- Cả hai dùng `write-intent` + `sendBody`: `requestId` mới cho mỗi nội dung mới sau khi Backend từ chối rõ ràng; gửi lại sau mất phản hồi dựng lại đúng thân (cùng `requestId`, cùng payload); đổi lý do khi chưa rõ kết quả bị chặn tới khi Kiểm tra. Trường yêu cầu đảo là `documentId` (đã đối chiếu `ReversalRequest` của Backend).
+- Lỗi 409 `INSUFFICIENT_STOCK` đi qua `sendBody` nên số lượng 64 bit giữ nguyên chữ số; hiển thị bằng `ShortageList` dùng chung với Xuất/Hủy, không tính lại.
+- **Kiểm tra sau mất phản hồi không khẳng định ai là người thực hiện:** chỉ báo trạng thái đọc lại được ("phiếu gốc hiện có yêu cầu #N", "phiếu đảo đã ghi sổ, duyệt bởi X") và nói rõ chưa có bằng chứng đó là kết quả của lần gửi này.
+- Nút Duyệt đảo bị vô hiệu cho người yêu cầu kèm giải thích; Backend vẫn là chốt chặn (403).
