@@ -121,12 +121,9 @@ function Related({ doc }: { doc: DocumentDetail }) {
   );
 }
 
-/** Hành động trên phiếu. Đợt 4.5a: chỉ hủy phiếu nháp; yêu cầu và duyệt đảo thêm ở 4.5b. */
-function DocumentActions({ doc }: { doc: DocumentDetail }) {
+/** Hành động trên phiếu. Đợt 4.5a: chỉ hủy phiếu nháp; yêu cầu và duyệt đảo thêm ở 4.5b. Hộp thoại do `DocumentView` giữ (xem đó). */
+function DocumentActions({ doc, done, onOpen }: { doc: DocumentDetail; done: string | null; onOpen: (action: CancelAction) => void }) {
   const { user } = useSession();
-  /** Hành động đang mở hộp thoại, chốt lúc mở: phiếu đọc lại sau lỗi (ví dụ đã được duyệt) không được làm hộp thoại biến mất cùng thông báo lỗi. */
-  const [opened, setOpened] = useState<CancelAction | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const action = cancelAction(doc, user);
   return (
     <>
@@ -137,28 +134,16 @@ function DocumentActions({ doc }: { doc: DocumentDetail }) {
       )}
       {action && (
         <div className="flex gap-2">
-          <Button variant="danger" onClick={() => setOpened(action)}>
+          <Button variant="danger" onClick={() => onOpen(action)}>
             {action.label}
           </Button>
         </div>
-      )}
-      {opened && (
-        <CancelDocumentDialog
-          documentId={doc.id}
-          action={opened}
-          actorId={user.id}
-          onClose={() => setOpened(null)}
-          onDone={(message) => {
-            setOpened(null);
-            setDone(message);
-          }}
-        />
       )}
     </>
   );
 }
 
-export function DocumentView({ documentId }: { documentId: number }) {
+function DocumentBody({ documentId, done, onOpen }: { documentId: number; done: string | null; onOpen: (action: CancelAction) => void }) {
   const query = useDocument(documentId);
   const back = (
     <Link href="/documents" className={`justify-self-start ${link}`}>
@@ -204,7 +189,7 @@ export function DocumentView({ documentId }: { documentId: number }) {
         </span>
       </div>
       {query.error && <ErrorState error={asApiError(query.error)} onRetry={() => void query.refetch()} />}
-      <DocumentActions doc={doc} />
+      <DocumentActions doc={doc} done={done} onOpen={onOpen} />
       {notice && (
         <p role="note" className="rounded-panel border border-line bg-warning-soft px-3 py-2 text-warning">
           {notice}
@@ -254,5 +239,33 @@ export function DocumentView({ documentId }: { documentId: number }) {
         <MovementTable movements={doc.movements} lines={doc.lines} emptyTitle={emptyMovements(doc)} />
       </Section>
     </div>
+  );
+}
+
+/**
+ * Hộp thoại hủy nằm ở đây, ngoài phần đọc phiếu: khi vai trò đổi giữa chừng, `SessionProvider` đặt lại mọi query và
+ * phần đọc phiếu quay về "Đang tải"; nếu hộp thoại nằm trong đó thì nó biến mất cùng thông báo lỗi 403 (E2E 4.5a, lần chạy đầu).
+ * Hành động đang mở được chốt lúc bấm nút, nên phiếu đổi trạng thái cũng không làm hộp thoại biến mất.
+ */
+export function DocumentView({ documentId }: { documentId: number }) {
+  const { user } = useSession();
+  const [opened, setOpened] = useState<CancelAction | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  return (
+    <>
+      <DocumentBody documentId={documentId} done={done} onOpen={setOpened} />
+      {opened && (
+        <CancelDocumentDialog
+          documentId={documentId}
+          action={opened}
+          actorId={user.id}
+          onClose={() => setOpened(null)}
+          onDone={(message) => {
+            setOpened(null);
+            setDone(message);
+          }}
+        />
+      )}
+    </>
   );
 }
