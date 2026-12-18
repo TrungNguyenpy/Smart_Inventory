@@ -33,6 +33,15 @@ async function requestVia(page: Page, reason: string) {
   await dialog(page).getByRole("button", { name: "Gửi yêu cầu", exact: true }).click();
 }
 
+/** Gửi yêu cầu và xác nhận `POST /api/reversals` thành công (201/200); nếu không thì lỗi nêu mã và thân thật của Backend. */
+async function confirmedRequest(page: Page, send: () => Promise<void>) {
+  const [response] = await Promise.all([
+    page.waitForResponse((candidate) => candidate.request().method() === "POST" && new URL(candidate.url()).pathname === "/api/reversals"),
+    send(),
+  ]);
+  expect([200, 201], `POST /api/reversals -> ${response.status()} ${await response.text()}`).toContain(response.status());
+}
+
 async function approveVia(page: Page, reason: string) {
   await page.getByRole("button", { name: "Duyệt đảo", exact: true }).click();
   await reasonBox(page).fill(reason);
@@ -45,6 +54,12 @@ async function switchTo(page: Page, credentials: { username: string; password: s
   await signIn(page, credentials);
 }
 
+/** Chờ yêu cầu đảo xuất hiện trên phiếu gốc: bấm nút xong, POST có thể chưa kịp ghi (lỗi E2E lần chạy đầu, 6 test đọc quá sớm). */
+async function reversalAfterRequest(documentId: number): Promise<{ id: number; status: string }> {
+  await expect.poll(async () => (await reversalOf(documentId))?.id ?? null, { timeout: 15_000 }).not.toBeNull();
+  return (await reversalOf(documentId))!;
+}
+
 const KINDS: ReversibleKind[] = ["RECEIPT", "OPENING", "ISSUE", "WASTE"];
 
 for (const kind of KINDS) {
@@ -54,8 +69,8 @@ for (const kind of KINDS) {
 
     await signIn(page, manager);
     await page.goto(`/documents/${seeded.documentId}`);
-    await requestVia(page, "Nhập nhầm phiếu");
-    const pending = (await reversalOf(seeded.documentId))!;
+    await confirmedRequest(page, () => requestVia(page, "Nhập nhầm phiếu"));
+    const pending = await reversalAfterRequest(seeded.documentId);
     expect(pending.status).toBe("DRAFT");
     await expect(heading(page, pending.id)).toBeVisible();
     await expect(page.getByText("Chờ duyệt").first()).toBeVisible();
@@ -141,8 +156,8 @@ test("từ chối rồi yêu cầu lại: phiếu gốc nguyên vẹn, yêu cầ
 
   await switchTo(page, manager);
   await page.goto(`/documents/${seeded.documentId}`);
-  await requestVia(page, "Yêu cầu lại sau khi kiểm");
-  const second = (await reversalOf(seeded.documentId))!;
+  await confirmedRequest(page, () => requestVia(page, "Yêu cầu lại sau khi kiểm"));
+  const second = await reversalAfterRequest(seeded.documentId);
   expect(second.id).not.toBe(first);
   await expect(heading(page, second.id)).toBeVisible();
 });
@@ -246,7 +261,7 @@ test("mất phản hồi khi yêu cầu (máy chủ đã ghi): Kiểm tra không
   await expect(dialog(page).getByText("Chưa biết thao tác đã được thực hiện hay chưa")).toBeVisible();
   await expect(dialog(page).getByRole("button", { name: /Gửi lại/ })).toHaveCount(0);
   await dialog(page).getByRole("button", { name: "Kiểm tra", exact: true }).click();
-  const created = (await reversalOf(seeded.documentId))!;
+  const created = await reversalAfterRequest(seeded.documentId);
   await expect(dialog(page).getByRole("status")).toContainText("Chưa có bằng chứng");
   await expect(dialog(page).getByRole("link", { name: `Mở phiếu #${created.id}` })).toBeVisible();
   await expect(dialog(page).getByRole("button", { name: /Gửi lại/ })).toHaveCount(0);
@@ -269,9 +284,9 @@ test("mất phản hồi khi yêu cầu (máy chủ chưa nhận): Kiểm tra r�
   await expect(dialog(page).getByText("Chưa biết thao tác đã được thực hiện hay chưa")).toBeVisible();
   await dialog(page).getByRole("button", { name: "Kiểm tra", exact: true }).click();
   await expect(dialog(page).getByRole("status")).toContainText("Chưa thấy yêu cầu đảo");
-  await dialog(page).getByRole("button", { name: /Gửi lại/ }).click();
+  await confirmedRequest(page, () => dialog(page).getByRole("button", { name: /Gửi lại/ }).click());
 
-  const created = (await reversalOf(seeded.documentId))!;
+  const created = await reversalAfterRequest(seeded.documentId);
   await expect(heading(page, created.id)).toBeVisible();
   expect(posts).toHaveLength(2);
   expect(posts[1]).toBe(posts[0]);
