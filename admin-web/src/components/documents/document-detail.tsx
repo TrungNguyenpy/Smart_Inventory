@@ -75,7 +75,7 @@ function StocktakeBlock({ id }: { id: number }) {
   });
   const summary = stocktake.data?.summary;
   return (
-    <Section title="Tóm tắt kiểm kê" note="Bảng đếm từng dòng sẽ có ở đợt 4.5.">
+    <Section title="Tóm tắt kiểm kê" note="Bảng đếm từng dòng sẽ có ở đợt 4.5d.">
       {summary ? (
         <Facts
           label="Số liệu kiểm kê"

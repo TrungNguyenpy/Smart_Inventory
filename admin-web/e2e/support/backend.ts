@@ -737,3 +737,62 @@ export async function auditCount(documentId: number, action: string): Promise<nu
 export async function reversalOf(documentId: number): Promise<{ id: number; status: string } | null> {
   return (await documentState(documentId)).reversal;
 }
+
+// ---------------------------------------------------------------- tạo đợt kiểm kê (đợt 4.5c)
+
+export type StockedSku = { skuId: number; unitId: number; code: string };
+
+/**
+ * Tạo `count` SKU (mã `<prefix>-001`...) qua Backend thật, mỗi SKU có `lots` lô còn tồn (10 đơn vị gốc mỗi lô, còn hạn 60 ngày).
+ * Mỗi lô là một phiếu nhập chung cho mọi SKU (tối đa 200 dòng một phiếu).
+ */
+export async function seedStockedSkus(prefix: string, count: number, lots = 1): Promise<StockedSku[]> {
+  const owner = await asOwner();
+  const skus: StockedSku[] = [];
+  for (let index = 1; index <= count; index += 1) {
+    const code = `${prefix}-${String(index).padStart(3, "0")}`;
+    const sku = (await (await call("POST", "/api/skus", owner, { code, name: `Kiểm kê ${code}`, baseUnit: "ml", trackExpiry: true })).json()) as {
+      id: number;
+      units: { id: number; factor: number }[];
+    };
+    skus.push({ skuId: sku.id, unitId: sku.units.find((unit) => unit.factor === 1)!.id, code });
+  }
+  for (let lot = 1; lot <= lots; lot += 1) {
+    for (let from = 0; from < skus.length; from += 200) {
+      const lines = skus.slice(from, from + 200).map((sku) => ({ skuId: sku.skuId, unitId: sku.unitId, enteredQty: 10, lotCode: `L${lot}`, expiryDate: dateFromToday(60) }));
+      await call("POST", "/api/receipts", owner, { requestId: randomUUID(), confirmLargeQuantity: true, lines });
+    }
+  }
+  return skus;
+}
+
+/** Trạng thái, tổng số dòng và tập SKU của đợt kiểm kê, đọc đủ mọi trang dòng từ Backend (không dựa vào trang đầu). */
+export async function stocktakeScope(stocktakeId: number): Promise<{ status: string; lineTotal: number; skuIds: number[] }> {
+  const owner = await asOwner();
+  const skuIds = new Set<number>();
+  let status = "";
+  let lineTotal = 0;
+  for (let page = 0; ; page += 1) {
+    const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=100&page=${page}`, owner)).json()) as {
+      status: string;
+      lines: { items: { sku: { id: number } }[]; totalItems: number; totalPages: number };
+    };
+    status = view.status;
+    lineTotal = view.lines.totalItems;
+    for (const line of view.lines.items) skuIds.add(line.sku.id);
+    if (page + 1 >= view.lines.totalPages) break;
+  }
+  return { status, lineTotal, skuIds: [...skuIds].sort((a, b) => a - b) };
+}
+
+/** ID các đợt kiểm kê đang kiểm (`DRAFT`) do tài khoản này tạo. */
+export async function draftStocktakeIds(account: Account): Promise<number[]> {
+  const response = await call("GET", `/api/documents?type=STOCKTAKE&status=DRAFT&createdBy=${account.id}&size=100`, await asOwner());
+  return ((await response.json()) as { items: { id: number }[] }).items.map((item) => item.id);
+}
+
+/** Gọi thẳng `POST /api/stocktakes` (account `null` là OWNER); không ném lỗi theo mã. */
+export async function createStocktakeRaw(account: Account | null, skuIds: number[], requestId: string = randomUUID(), reason = "Kiểm kê thử"): Promise<RawResult> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  return rawResult(await raw("POST", "/api/stocktakes", token, { requestId, reason, skuIds }));
+}

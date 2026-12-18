@@ -102,14 +102,14 @@ describe("danh sách /reversals", () => {
 
 describe("menu Đảo phiếu", () => {
   const links = (role: Role) => navFor(role).flatMap((group) => group.items).filter((entry) => entry.label === "Đảo phiếu");
-  it("là link cho OWNER và MANAGER, vẫn ẩn với STAFF; Kiểm kê vẫn là mục chưa triển khai (đợt 4.5)", () => {
+  it("là link cho OWNER và MANAGER, vẫn ẩn với STAFF; Kiểm kê đã là link từ đợt 4.5c", () => {
     for (const role of ["OWNER", "MANAGER"] as const) {
       expect(links(role)).toHaveLength(1);
       expect(links(role)[0]!.batch).toBeUndefined();
     }
     expect(links("STAFF")).toHaveLength(0);
     const entries = navFor("OWNER").flatMap((group) => group.items);
-    expect(entries.find((entry) => entry.label === "Kiểm kê")?.batch).toBe("4.5");
+    expect(entries.find((entry) => entry.label === "Kiểm kê")?.batch).toBeUndefined();
   });
 
   it("đánh dấu mục hiện tại khi ở trang chi tiết phiếu đảo hoặc danh sách", () => {
