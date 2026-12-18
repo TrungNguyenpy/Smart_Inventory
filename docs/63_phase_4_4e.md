@@ -1,6 +1,6 @@
 # Phase 4.4e: Hủy hàng (bàn giao)
 
-Ngày 18/12/2026. Trạng thái: **đã triển khai, CHỜ NGHIỆM THU** (chưa COMPLETED). Kế hoạch `docs/62` (QĐ1–QĐ9 mặc định đã duyệt). Nền `52a3f49` (582 unit / 135 E2E, Backend 859).
+Ngày 18/12/2026. Trạng thái: **COMPLETED local 18/12/2026** (chủ dự án xác nhận, mục 7). Kế hoạch `docs/62` (QĐ1–QĐ9 mặc định đã duyệt). Nền `52a3f49` (582 unit / 135 E2E, Backend 859).
 Không sửa Backend, migration V1–V4, API, allowlist, proxy, dependency, CI, `use-draft`, `draft-store`, `raw-fetch`, `api`, `issue-form`, `inbound-form`, `sku-picker`.
 
 ## 1. Đã làm
@@ -31,13 +31,13 @@ Sửa (đã nghiệm thu, liệt kê theo Q9): `shell/nav.ts` (bỏ `batch` củ
 | `tsc --noEmit`, `eslint src tests e2e` | PASS | máy Claude, Node 24.24.0 |
 | `next build` | PASS | máy Claude |
 | Unit toàn bộ | **PASS 610/610** (582 cũ + 18 `waste-form` + 5 `sku-lots` + 5 `waste-preview`) | máy Claude |
-| E2E mới `zz-phase44-wastes` (10 test) | **NOT RUN** | Backend thật không build được ở máy Claude; chỉ qua `tsc`/`eslint` |
-| E2E cũ (135) | NOT RUN trong đợt này | |
-| `Test-Web.ps1` | **NOT RUN** | chủ dự án chạy |
+| E2E mới `zz-phase44-wastes` (11 test) | **PASS 11/11** với Backend và PostgreSQL thật | chủ dự án chạy (mục 7). Ở máy Claude: NOT RUN lúc bàn giao. Hồ sơ bàn giao ghi nhầm "10 test"; số đúng là 11 |
+| E2E cũ (135) | **PASS** | nằm trong 146 E2E của lần chạy nghiệm thu |
+| `Test-Web.ps1` | **PASS 772/772** | mục 7 |
 | `Test-Full.ps1` | NOT RUN | Backend không đổi |
-| `CI`, `Web CI` | NO RUN | |
+| `CI`, `Web CI` | **NO RUN** | chưa xác nhận; không ghi PASS |
 
-Dự kiến sau nghiệm thu: 610 unit / 145 E2E (cần số thật từ `Test-Web`); `ops/web-test-baseline.json` chưa đổi.
+Baseline đã chốt: **610 unit / 146 E2E**, Backend 859 (E2E nhiều hơn dự kiến 1 vì spec có 11 test, không phải 10).
 
 ## 5. Nghiệm thu
 ```powershell
@@ -51,11 +51,16 @@ git add -A; git commit -m "feat(web): implement phase 4.4e waste"
 ```
 Tiêu chí (docs/62 mục 7): lô hết hạn hủy được; thiếu lô/lý do bị chặn (web và API); gửi lại sau khi ghi đúng một phiếu; thiếu tồn không ghi; 101 lô chọn được lô cuối; test cũ giữ nguyên, FAIL 0, SKIP 0, không thấp hơn 582/135; `commitDirty=False`.
 
-## 6. Giới hạn, rủi ro (spec E2E chưa từng chạy)
-- Các kỳ vọng suy từ mã Backend, **chưa quan sát thật**: (a) Backend tra `requestId` trước khi xét quyền ghi lùi nên STAFF gửi lại được thân có `occurredAt` (test hạ quyền); (b) lô hết tồn không có trong danh sách lô mặc định (nên test chấp nhận `"0"` hoặc vắng); (c) phiếu nhập 101 dòng được nhận; (d) định dạng nhãn lô trong ô chọn. Nếu FAIL ở các điểm này, báo kèm Expected/Received; không nới assertion.
+## 6. Giới hạn, rủi ro
+- Các kỳ vọng suy từ mã Backend (nay đã được E2E với Backend thật xác nhận, cả 11 test PASS): (a) Backend tra `requestId` trước khi xét quyền ghi lùi nên STAFF gửi lại được thân có `occurredAt` (test hạ quyền); (b) lô hết tồn không có trong danh sách lô mặc định (nên test chấp nhận `"0"` hoặc vắng); (c) phiếu nhập 101 dòng được nhận; (d) định dạng nhãn lô trong ô chọn. Nếu sau này FAIL ở các điểm này, báo kèm Expected/Received; không nới assertion.
 - Danh sách lô chỉ để chọn, có thể cũ khi ghi; Backend kiểm lại (409).
 - STAFF có nháp mang thời điểm lùi > 5 phút sẽ bị Backend từ chối khi ghi mới; ô thời điểm vẫn hiện để xóa. Đây là chủ ý (không tự sửa).
 - Hai phiên "tranh chấp" dùng cùng một tài khoản.
 
-## 7. Nghiệm thu
-(để trống, chờ chủ dự án)
+## 7. Kết quả nghiệm thu (chủ dự án xác nhận 18/12/2026)
+- Commit triển khai `1711598`, `commitDirty = False`, RunId `20261218-204106-009b`.
+- `Test-Web.ps1`: **772/772 PASS**, FAIL 0, SKIP 0, mã thoát 0. Spec riêng `zz-phase44-wastes`: **11/11 E2E PASS** (Backend thật).
+- Baseline chốt **610 unit / 146 E2E**, Backend 859 (không chạy lại).
+- Không có vòng sửa (fix) sau bàn giao.
+- `CI`/`Web CI`: **NO RUN**. `Test-Full`: NOT RUN ở đợt này. Đóng toàn bộ 4.4 cần `Test-Web` và `Test-Full` PASS cùng commit triển khai cộng CI xanh ở commit nghiệm thu; đó là việc của 4.4f (Integration & Acceptance).
+- Việc còn mở: Backend từ chối `unitCost` của STAFF; `stripPrices` chỉ chạy ở trang Nhập kho/Tồn đầu; đảo phiếu tồn đầu nhầm ở 4.5. Chưa làm 4.4f.

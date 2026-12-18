@@ -1,6 +1,6 @@
 # Smart Inventory — 62. Kế hoạch Phase 4.4e: Hủy hàng (Waste)
 
-Ngày 18/12/2026. Trạng thái: **QĐ1–QĐ9 đã duyệt (mặc định); đã triển khai, CHỜ NGHIỆM THU** (xem `docs/63`). Điều chỉnh khi triển khai theo yêu cầu của chủ dự án: mục 3.3 (không tự bỏ thời điểm khi hạ quyền). Nền: `main` tại `52a3f49` (đã `git fetch`, khớp với bản chủ dự án đã push); baseline 582 unit / 135 E2E, Backend 859.
+Ngày 18/12/2026. Trạng thái: **QĐ1–QĐ9 đã duyệt (mặc định); đã triển khai, COMPLETED local 18/12/2026** (xem `docs/63`). Điều chỉnh khi triển khai theo yêu cầu của chủ dự án: mục 3.3 (không tự bỏ thời điểm khi hạ quyền). Nền: `main` tại `52a3f49` (đã `git fetch`, khớp với bản chủ dự án đã push); baseline 582 unit / 135 E2E, Backend 859.
 Kế thừa `docs/54` (mục 2.2, 5, 6, 7), `docs/56`, `docs/60`, `docs/61`. Không đổi nghiệp vụ, Backend, API, allowlist (đã có `POST /api/wastes` và `/api/wastes/preview`; `GET /api/inventory/lots` đã có), dependency, CI.
 
 ## 1. Phạm vi
