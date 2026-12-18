@@ -222,3 +222,8 @@ Sửa file đã nghiệm thu (cần duyệt, `docs/42` Q13): `components/shell/n
 10. Nháp đúng tài khoản; không có mật khẩu trong storage/URL.
 11. Cache chi tiết và danh sách được làm mới; `["inventory"]` được làm mới khi đổi SKU/NCC.
 12. Bàn phím thuần dùng được; tablet 768 px không tràn.
+
+## Bổ sung 4.4b: form ghi kho (`docs/56`)
+- Phiếu kho dùng `useDraft.submit` và `sendBody`: lưu đúng thân request trước khi gửi; chưa rõ kết quả thì chỉ gửi lại nguyên văn (`resend`).
+- Số lượng và giá đi bằng `JsonNumber`, không qua `Number`.
+- Mọi phản hồi đọc qua `apiFetch`, `fetchJsonText` hoặc `sendBody` để ID được kiểm trên chữ gốc; test `id-guard` chặn đường đọc mới.

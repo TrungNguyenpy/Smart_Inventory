@@ -1,3 +1,4 @@
+import { assertSafeIds } from "./exact-decode";
 import { ApiError, toApiError } from "./problem";
 import { emitSessionSignal, sessionEpoch, StaleSessionError } from "./session-events";
 
@@ -36,16 +37,20 @@ export async function apiFetch<T>(path: string, { method = "GET", json, userId, 
   }
   discardIfStale();
 
+  // Đợt 4.4b (Q2): mọi ID được kiểm trên chữ gốc, trước khi `JSON.parse` làm tròn.
+  const text = response.status === 204 ? "" : await response.text();
   if (!response.ok) {
-    const failure = await toApiError(response);
+    const failure = await toApiError(new Response(text, { status: response.status, headers: response.headers }));
     discardIfStale();
     if (failure.status === 401 && failure.code === "UNAUTHENTICATED") emitSessionSignal("unauthenticated");
     if (failure.code === "SESSION_CHANGED") emitSessionSignal("changed");
+    assertSafeIds(text, response.status);
     throw failure;
   }
-  const body = response.status === 204 ? undefined : await response.json();
   discardIfStale();
-  return body as T;
+  if (response.status === 204) return undefined as T;
+  assertSafeIds(text, response.status);
+  return JSON.parse(text) as T;
 }
 
 export function asApiError(error: unknown): ApiError {

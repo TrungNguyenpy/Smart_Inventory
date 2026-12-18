@@ -80,7 +80,7 @@ export function DocumentList() {
     queryFn: ({ signal }) => apiFetch<Page<DocumentListItem>>(path, { signal }),
     placeholderData: keepPreviousData,
   });
-  const skuId = /^[1-9]\d*$/.test(values.skuId) ? Number(values.skuId) : null;
+  const skuId = /^[1-9]\d{0,14}$/.test(values.skuId) ? Number(values.skuId) : null;
   const sku = useQuery({
     queryKey: [INVENTORY_KEY, "sku", skuId],
     queryFn: ({ signal }) => apiFetch<Sku>(`/api/skus/${skuId}`, { signal }),

@@ -407,3 +407,25 @@ export async function createSkuRaw(bodyLiteral: string): Promise<number> {
   if (!response.ok) throw new Error(`Chuẩn bị dữ liệu thất bại: POST /api/skus -> ${response.status}`);
   return ((await response.json()) as { id: number }).id;
 }
+
+// ---------------------------------------------------------------- nhập kho (đợt 4.4b)
+
+/** Số phiếu RECEIPT có dòng của SKU này. */
+export async function countReceipts(skuId: number): Promise<number> {
+  const response = await call("GET", `/api/documents?type=RECEIPT&skuId=${skuId}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Nhập thẳng qua Backend, để tạo lịch sử trước khi kiểm tra trên giao diện. */
+export async function receiveDirect(skuId: number, unitId: number, quantity: number, lotCode?: string, unitCost?: number): Promise<void> {
+  await call("POST", "/api/receipts", await asOwner(), {
+    requestId: randomUUID(),
+    confirmLargeQuantity: true,
+    lines: [{ skuId, unitId, enteredQty: quantity, lotCode, unitCost }],
+  });
+}
+
+/** Thân phản hồi nguyên văn (không `JSON.parse`), để so đúng từng chữ số. */
+export async function readRaw(path: string): Promise<string> {
+  return (await call("GET", path, await asOwner())).text();
+}

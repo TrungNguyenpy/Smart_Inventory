@@ -8,13 +8,21 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { asApiError } from "@/lib/api";
 import { ROLE_LABELS } from "@/lib/auth";
-import { listDraftForms } from "@/lib/draft-store";
+import { listDraftForms, loadDraft } from "@/lib/draft-store";
 
 export function UserActions() {
   const { user, logout } = useSession();
   const [leaving, setLeaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unresolved, setUnresolved] = useState(false);
+
+  function askOrLeave() {
+    const forms = listDraftForms(user.id);
+    if (forms.length === 0) return void leave();
+    setUnresolved(forms.some((form) => loadDraft(user.id, form)?.intent.unresolved));
+    setConfirming(true);
+  }
 
   async function leave() {
     setLeaving(true);
@@ -40,14 +48,18 @@ export function UserActions() {
       <Link href="/account/password" className="whitespace-nowrap text-accent underline-offset-4 hover:underline">
         Đổi mật khẩu
       </Link>
-      <Button loading={leaving} onClick={() => (listDraftForms(user.id).length > 0 ? setConfirming(true) : void leave())}>
+      <Button loading={leaving} onClick={askOrLeave}>
         Đăng xuất
       </Button>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Còn bản nháp chưa gửi"
-        description="Đăng xuất sẽ xóa các bản nháp của bạn trên tab này."
+        title={unresolved ? "Còn lần ghi chưa rõ kết quả" : "Còn bản nháp chưa gửi"}
+        description={
+          unresolved
+            ? "Đăng xuất sẽ xóa mã yêu cầu và nội dung đã gửi, không gửi lại an toàn được nữa. Nhập lại phiếu có thể bị trùng: hãy kiểm tra Chứng từ trước."
+            : "Đăng xuất sẽ xóa các bản nháp của bạn trên tab này."
+        }
         confirmLabel="Xóa nháp và đăng xuất"
         destructive
         pending={leaving}

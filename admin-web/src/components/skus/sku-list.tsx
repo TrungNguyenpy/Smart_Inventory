@@ -55,7 +55,7 @@ export function SkuList() {
     placeholderData: keepPreviousData,
   });
 
-  const wantedSupplier = /^[1-9]\d*$/.test(values.supplierId) ? Number(values.supplierId) : null;
+  const wantedSupplier = /^[1-9]\d{0,14}$/.test(values.supplierId) ? Number(values.supplierId) : null;
   const supplierOptions = [
     ...suppliers.items.map((item) => ({ value: String(item.id), label: item.active ? item.name : `${item.name} (ngừng hoạt động)` })),
     ...(wantedSupplier !== null && !suppliers.byId.has(wantedSupplier) ? [{ value: String(wantedSupplier), label: `Nhà cung cấp #${wantedSupplier}` }] : []),

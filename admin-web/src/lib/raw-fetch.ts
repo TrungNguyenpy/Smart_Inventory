@@ -23,10 +23,12 @@ export async function fetchJsonText(path: string, signal?: AbortSignal): Promise
   }
   discardIfStale();
   if (!response.ok) {
-    const failure = await toApiError(response);
+    const errorText = await response.text();
+    const failure = await toApiError(new Response(errorText, { status: response.status, headers: response.headers }));
     discardIfStale();
     if (failure.status === 401 && failure.code === "UNAUTHENTICATED") emitSessionSignal("unauthenticated");
     if (failure.code === "SESSION_CHANGED") emitSessionSignal("changed");
+    assertSafeIds(errorText, response.status);
     throw failure;
   }
   const text = await response.text();
@@ -48,11 +50,15 @@ export async function fetchExact<T>(path: string, signal?: AbortSignal): Promise
 export type ExactResponse<T> = { data: T; status: number; replayed: boolean };
 
 /**
- * POST giữ nguyên chữ số cả hai chiều: số lượng/giá truyền bằng `JsonNumber`. Chưa form nào dùng ở 4.4a.
+ * POST giữ nguyên chữ số cả hai chiều: số lượng/giá truyền bằng `JsonNumber`.
  * Lỗi là `ApiError` như `apiFetch`, riêng trường mở rộng (`items`...) giữ số lượng nguyên văn.
  */
 export async function sendExact<T>(path: string, { json, userId, signal }: { json: unknown; userId: number; signal?: AbortSignal }): Promise<ExactResponse<T>> {
-  const body = stringifyExact(json); // lỗi định dạng phải lộ ra trước khi gửi
+  return sendBody<T>(path, stringifyExact(json), { userId, signal }); // lỗi định dạng lộ ra trước khi gửi
+}
+
+/** Gửi đúng chuỗi thân request đã có: dùng khi gửi lại một lần ghi chưa rõ kết quả (đợt 4.4b). */
+export async function sendBody<T>(path: string, body: string, { userId, signal }: { userId: number; signal?: AbortSignal }): Promise<ExactResponse<T>> {
   const startedIn = sessionEpoch();
   const discardIfStale = () => {
     if (startedIn !== sessionEpoch()) throw new StaleSessionError();

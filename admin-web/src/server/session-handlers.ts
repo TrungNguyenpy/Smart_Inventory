@@ -1,3 +1,5 @@
+import { assertSafeIds } from "@/lib/exact-decode";
+import { ApiError } from "@/lib/problem";
 import type { WebConfig } from "./config";
 import { correlationIdOf, hasAllowedOrigin, mediaType, readLimited } from "./http";
 import { problem } from "./problem";
@@ -60,6 +62,13 @@ export async function handleLogin(request: Request, config: WebConfig): Promise<
   }
 
   let login: BackendLogin;
+  try {
+    // Kiểm ID trên chữ gốc: `JSON.parse` sẽ làm tròn trước khi trình duyệt kịp thấy (Q2).
+    assertSafeIds(text, 200);
+  } catch (error) {
+    if (error instanceof ApiError) return problem(502, error.code, error.detail, context);
+    throw error;
+  }
   try {
     login = JSON.parse(text) as BackendLogin;
   } catch {
