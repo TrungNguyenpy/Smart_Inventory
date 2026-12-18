@@ -218,3 +218,6 @@ Từ 445/100 lên khoảng 600/139. Baseline chốt theo số thực, chỉ tăn
 | Nháp mất khi đóng tab | Trung bình | Cảnh báo khi chưa rõ; hướng dẫn kiểm Chứng từ |
 | Nhập nhầm trước khi có đảo phiếu trên web | Trung bình | Xác nhận kèm bảng quy đổi; khi cần đảo dùng API (BA 3.4, cần 2 người) |
 | Dữ liệu test cũ bị đẩy khỏi trang đầu | Thấp | Tiền tố `ZZ-`, spec `zz-` |
+
+## Trạng thái 4.4f
+Đã triển khai, **chờ nghiệm thu** (xem `docs/64` mục 10). Test-Web, Test-Full: NOT RUN; CI: NO RUN. Chưa đóng Phase 4.4.

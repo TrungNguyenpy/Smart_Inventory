@@ -244,3 +244,7 @@ Sửa file đã nghiệm thu (cần duyệt, `docs/42` Q13): `components/shell/n
 - Phiếu kho dùng `useDraft.submit` và `sendBody`: lưu đúng thân request trước khi gửi; chưa rõ kết quả thì chỉ gửi lại nguyên văn (`resend`).
 - Số lượng và giá đi bằng `JsonNumber`, không qua `Number`.
 - Mọi phản hồi đọc qua `apiFetch`, `fetchJsonText` hoặc `sendBody` để ID được kiểm trên chữ gốc; test `id-guard` chặn đường đọc mới.
+
+## Bổ sung 4.4f: tích hợp Phase 4.4 (`docs/64`)
+- Không đổi quy ước. Hợp đồng giữa bốn form được khóa bằng `tests/unit/phase44-contract.test.ts` (menu theo vai trò, trang, allowlist, khóa nháp tách form/người dùng) và `e2e/zz-phase44-integration.spec.ts`.
+- Vấn đề bảo mật còn mở S1 (STAFF gửi `unitCost`) và S2 (`stripPrices` chưa phủ toàn app) ghi ở `docs/64` mục 10.4; chặn production.
