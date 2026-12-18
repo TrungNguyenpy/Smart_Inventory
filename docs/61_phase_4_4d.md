@@ -40,6 +40,15 @@ Sửa (đã nghiệm thu, liệt kê theo Q9): `sku-picker.tsx` (thêm prop), `s
 
 Dự kiến sau nghiệm thu: 582 unit / 135 E2E (cần số thật từ `Test-Web`); baseline `ops/web-test-baseline.json` chưa đổi.
 
+### Lần chạy đầu của chủ dự án (RunId `20261218-195230-4bfb`): **FAIL**
+Web-Unit 583 PASS; E2E 135 chạy, 131 PASS, 3 FAIL (đều do spec mới, không phải mã sản phẩm hay test cũ): Web-Baseline FAIL phụ thuộc vào số FAIL này. Nguyên nhân và sửa (chưa chạy lại, **NOT RUN**):
+1. FEFO khớp Backend: chuẩn bị dữ liệu bị 422 vì `enteredQty` tối đa 12 chữ số nguyên, mà tôi nhập lô 18 chữ số theo ml. Sửa: nhập lô lớn theo đơn vị hộp (`123456789012.123956` hộp = 18 chữ số ml).
+2. Nhân viên/lô: request thử quyền gọi từ trang cũng được ghi vào danh sách thân request nên `bodies[0]` chứa `lotId`. Sửa: kiểm thân cuối (do form gửi).
+3. Bàn phím/tablet: quá 60 giây. Nghi do menu thu gọn ở 768 px nên không bấm được link. Sửa: bấm menu ở màn rộng rồi mới thu nhỏ. Đây là suy đoán từ mã, chưa xác nhận bằng báo cáo.
+
+### Lần chạy spec riêng sau fix1 (RunId `20261218-200244-15b2`, PARTIAL, không dùng nghiệm thu)
+9/10 PASS; 2 lỗi STAFF và tablet đã hết. Còn "FEFO khớp Backend" FAIL ở `toContainText`. Báo cáo dán vào không có Expected/Received nên nguyên nhân dưới đây suy ra từ mã, **chưa xác nhận bằng báo cáo**: lỗi nằm ở **spec**, không ở sản phẩm. Phân bổ FEFO của Backend tách thành hai dòng (lô A 400 ml, lô B 123456789012123056 ml); bảng không có ô nào hiện tổng `123.456.789.012.123.456 ml` mà assertion cũ đòi. Các assertion đối chiếu từng chữ số trên thân Backend nguyên văn (`previewLines`, `docLines`) vẫn giữ. Fix2: assertion hiển thị đổi thành kiểm từng dòng lô (A: `400 ml`; B: `123.456.789.012.123.056 ml`), chặt hơn assertion cũ. NOT RUN.
+
 ## 5. Nghiệm thu
 ```powershell
 cd D:\University\Project\Smart_Inventory

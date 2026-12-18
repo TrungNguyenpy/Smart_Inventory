@@ -80,10 +80,14 @@ async function start(page: Page, role: "MANAGER" | "STAFF" = "MANAGER") {
   return account;
 }
 
-/** Hai lô: A hết hạn sớm (400 ml), B hết hạn muộn (`bigLiteral` ml, 18 chữ số). */
-async function seedTwoLots(sku: Seeded, bigLiteral = String(BIG + 500n)) {
+/**
+ * Hai lô: A hết hạn sớm (400 ml), B hết hạn muộn. Mặc định B = 123456789012,123956 hộp = BIG + 500 ml (18 chữ số):
+ * `enteredQty` chỉ nhận tối đa 12 chữ số nguyên nên lô lớn phải nhập theo đơn vị hộp.
+ */
+async function seedTwoLots(sku: Seeded, big?: string) {
   await receiveLot(sku.skuId, sku.baseUnit, "400", "ZZ-A", day(10));
-  await receiveLot(sku.skuId, sku.baseUnit, bigLiteral, "ZZ-B", day(30));
+  if (big) await receiveLot(sku.skuId, sku.baseUnit, big, "ZZ-B", day(30));
+  else await receiveLot(sku.skuId, sku.box, "123456789012.123956", "ZZ-B", day(30));
 }
 
 /** Dòng chứng từ `{"lotCode":..,"baseQty":..}` theo đúng thứ tự trong thân chữ. */
@@ -97,7 +101,10 @@ test("FEFO khớp Backend: xem trước và phiếu đã ghi cùng lô, cùng th
   await start(page);
   await fill(page, sku, { unit: sku.box, qty: "123456789012,123456" });
   const previewText = await preview(page);
-  await expect(page.getByRole("table", { name: "Phân bổ lô" })).toContainText("123.456.789.012.123.456 ml");
+  // FEFO tách theo lô: A (hết hạn sớm) hết 400 ml, B nhận phần còn lại = BIG - 400 (không có dòng nào là tổng BIG).
+  const allocation = page.getByRole("table", { name: "Phân bổ lô" });
+  await expect(allocation.getByRole("row", { name: /ZZ-A/ })).toContainText("400 ml");
+  await expect(allocation.getByRole("row", { name: /ZZ-B/ })).toContainText("123.456.789.012.123.056 ml");
 
   const expected = [["ZZ-A", "400"], ["ZZ-B", String(BIG - 400n)]];
   expect(previewLines(previewText)).toEqual(expected);
@@ -212,7 +219,8 @@ test("nhân viên xuất được nhưng không chọn được lô; gọi thẳ
 
   await post(page);
   await expect(page).toHaveURL(DOCUMENT_URL);
-  expect(bodies["/api/issues"]![0]).not.toContain("lotId");
+  // Phần tử 0 là request thử quyền gọi từ trang; phần tử cuối là thân do form gửi.
+  expect(bodies["/api/issues"]!.at(-1)).not.toContain("lotId");
   expect(docLines(await readRaw(`/api/documents/${page.url().split("/").pop()}`))).toEqual([["ZZ-A", "50"]]);
 });
 
@@ -335,13 +343,13 @@ test("tranh chấp: hai phiên cùng xuất hết lô cuối, chỉ một phiế
 });
 
 test("bàn phím, bấm đúp, tablet dọc và menu Xuất kho", async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 1024 });
   const sku = await seed();
   await receiveLot(sku.skuId, sku.baseUnit, "90", "ZZ-BP", day(18));
   await start(page);
   await page.goto("/");
   await page.getByRole("navigation", { name: "Menu chính" }).getByRole("link", { name: "Xuất kho" }).click();
   await expect(page).toHaveURL(/\/issues\/new$/);
+  await page.setViewportSize({ width: 768, height: 1024 });
   const picker = row(page).getByRole("combobox", { name: "SKU" });
   await picker.fill(sku.code);
   await expect(page.getByRole("option", { name: new RegExp(sku.code) })).toBeVisible();
