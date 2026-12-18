@@ -429,3 +429,35 @@ export async function receiveDirect(skuId: number, unitId: number, quantity: num
 export async function readRaw(path: string): Promise<string> {
   return (await call("GET", path, await asOwner())).text();
 }
+
+// ---------------------------------------------------------------- tồn đầu kỳ (đợt 4.4c)
+
+/** Số phiếu OPENING **đang ghi sổ** (POSTED) có dòng của SKU này; phiếu đã đảo hoặc đã hủy không tính. */
+export async function countOpenings(skuId: number, status = "POSTED"): Promise<number> {
+  const response = await call("GET", `/api/documents?type=OPENING&status=${status}&skuId=${skuId}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Ghi tồn đầu thẳng qua Backend; trả về ID phiếu. */
+export async function openDirect(skuId: number, unitId: number, quantity: number, lotCode?: string, unitCost?: number): Promise<number> {
+  return idOf(await call("POST", "/api/openings", await asOwner(), { requestId: randomUUID(), lines: [{ skuId, unitId, enteredQty: quantity, lotCode, unitCost }] }));
+}
+
+/** Tạo yêu cầu đảo rồi duyệt (OWNER): phiếu gốc thành REVERSED. */
+export async function reverseDirect(documentId: number): Promise<void> {
+  const owner = await asOwner();
+  const manager = await tokenFor(await createAccount("MANAGER"));
+  const request = await idOf(await call("POST", "/api/reversals", manager, { requestId: randomUUID(), documentId, reason: "Nhập nhầm tồn đầu" }));
+  await call("POST", `/api/reversals/${request}/approve`, owner, { requestId: randomUUID(), reason: "Đã đối chiếu" });
+}
+
+/** Mã trạng thái khi tài khoản này gọi thẳng Backend `POST /api/openings` (không ném lỗi theo mã). */
+export async function openingStatusAs(account: Account, skuId: number, unitId: number): Promise<number> {
+  const token = await tokenFor(account);
+  const response = await fetch(`${env.backendUrl}/api/openings`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ requestId: randomUUID(), lines: [{ skuId, unitId, enteredQty: 1 }] }),
+  });
+  return response.status;
+}

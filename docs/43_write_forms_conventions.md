@@ -223,6 +223,10 @@ Sửa file đã nghiệm thu (cần duyệt, `docs/42` Q13): `components/shell/n
 11. Cache chi tiết và danh sách được làm mới; `["inventory"]` được làm mới khi đổi SKU/NCC.
 12. Bàn phím thuần dùng được; tablet 768 px không tràn.
 
+## Bổ sung 4.4c: Tồn đầu kỳ (`docs/58`, `docs/59`)
+- Trang `/openings/new` (OWNER, MANAGER): dùng chung `inbound-form.tsx` với Nhập kho, cấu hình theo loại phiếu. Ghi qua `POST /api/openings`; xem trước qua `POST /api/receipts/preview` (Q6), bỏ phần số lượng lớn.
+- Không đổi allowlist, API, Backend. Nháp khóa `opening` tách khỏi `receipt`.
+
 ## Bổ sung 4.4b: form ghi kho (`docs/56`)
 - Phiếu kho dùng `useDraft.submit` và `sendBody`: lưu đúng thân request trước khi gửi; chưa rõ kết quả thì chỉ gửi lại nguyên văn (`resend`).
 - Số lượng và giá đi bằng `JsonNumber`, không qua `Number`.

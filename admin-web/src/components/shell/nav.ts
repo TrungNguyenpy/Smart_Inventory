@@ -23,7 +23,7 @@ const GROUPS: NavGroup[] = [
       { label: "Nhập kho", href: "/receipts/new" },
       { label: "Xuất kho", href: "/issues/new", batch: "4.4" },
       { label: "Hủy hàng", href: "/wastes/new", batch: "4.4" },
-      { label: "Tồn đầu", href: "/openings/new", roles: MANAGE, batch: "4.4" },
+      { label: "Tồn đầu", href: "/openings/new", roles: MANAGE },
       { label: "Kiểm kê", href: "/stocktakes", batch: "4.5" },
       { label: "Đảo phiếu", href: "/reversals", roles: MANAGE, batch: "4.5" },
     ],

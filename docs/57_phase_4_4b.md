@@ -1,6 +1,6 @@
 # Phase 4.4b: Nhập kho (bàn giao)
 
-Ngày 17/12/2026, bổ sung 18/12/2026. Trạng thái: **ĐÃ NGHIỆM THU LẦN 1 (commit `1535a18`, 668/668); BA QUYẾT ĐỊNH BỔ SUNG (mục 8) CHỜ NGHIỆM THU LẠI**. Kế hoạch `docs/56`. Nền `6ed4ab6` (505 unit / 104 E2E, Backend 859). Không sửa Backend, migration, API, dependency, proxy, allowlist, CI.
+Ngày 17/12/2026, bổ sung 18/12/2026. Trạng thái: **COMPLETED local 18/12/2026** (commit `88d3009`, mục 9; lần 1 `1535a18` chỉ lưu lịch sử). Kế hoạch `docs/56`. Nền `6ed4ab6` (505 unit / 104 E2E, Backend 859). Không sửa Backend, migration, API, dependency, proxy, allowlist, CI.
 
 ## 1. Đã làm
 - **Chốt ID**: `apiFetch`, `fetchJsonText`, `sendBody` kiểm cả thành công lẫn lỗi; đăng nhập BFF kiểm trước `JSON.parse`; `?skuId=`, `?supplierId=` chỉ đổi sang số khi ≤ 15 chữ số.
