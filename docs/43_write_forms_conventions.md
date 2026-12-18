@@ -223,6 +223,13 @@ Sửa file đã nghiệm thu (cần duyệt, `docs/42` Q13): `components/shell/n
 11. Cache chi tiết và danh sách được làm mới; `["inventory"]` được làm mới khi đổi SKU/NCC.
 12. Bàn phím thuần dùng được; tablet 768 px không tràn.
 
+## Bổ sung 4.4d: Xuất kho và FEFO (`docs/60`, `docs/61`)
+- Trang `/issues/new` (mọi vai trò ghi kho): `issue-form.tsx`. Xem trước qua `POST /api/issues/preview`, ghi qua `POST /api/issues`. FEFO, quy đổi đơn vị, thiếu hàng hoàn toàn do Backend; web chỉ hiển thị và gửi lại đúng chữ số.
+- Chữ ký xem trước = thân request xem trước: đổi SKU, đơn vị, số lượng, lô, lý do, thời điểm thì bỏ kết quả cũ. Ghi sổ chỉ bật khi xem trước `feasible`.
+- 409 `INSUFFICIENT_STOCK(_AT_TIME)`: giữ nháp và `requestId`, hiện danh sách thiếu hàng, bắt xem trước lại.
+- Chỉ định lô (OWNER/MANAGER): chọn từ lô ứng viên của Backend, kèm lý do 3–200. STAFF không bao giờ gửi `lotId`/lý do/`occurredAt`; hạ quyền thì gỡ khỏi nháp chưa gửi; thân đã gửi có `lotId` thì STAFF không gửi lại được, không bỏ được.
+- SKU vô hiệu còn tồn hiện trong ô chọn SKU của Xuất kho (`includeInactive`); Nhập kho giữ nguyên.
+
 ## Bổ sung 4.4c: Tồn đầu kỳ (`docs/58`, `docs/59`)
 - Trang `/openings/new` (OWNER, MANAGER): dùng chung `inbound-form.tsx` với Nhập kho, cấu hình theo loại phiếu. Ghi qua `POST /api/openings`; xem trước qua `POST /api/receipts/preview` (Q6), bỏ phần số lượng lớn.
 - Không đổi allowlist, API, Backend. Nháp khóa `opening` tách khỏi `receipt`.

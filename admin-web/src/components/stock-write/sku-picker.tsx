@@ -16,17 +16,19 @@ type Props = {
   selected: string;
   error?: string;
   disabled?: boolean;
+  /** Xuất kho cần chọn cả SKU vô hiệu còn tồn (docs/60 QĐ2). Mặc định chỉ SKU đang hoạt động. */
+  includeInactive?: boolean;
   onSelect: (sku: SkuListItem | null) => void;
 };
 
-/** Ô chọn SKU đang hoạt động: gõ mã hoặc tên, mũi tên để di chuyển, Enter để chọn, Esc để đóng. */
-export function SkuPicker({ label, selected, error, disabled, onSelect }: Props) {
+/** Ô chọn SKU (mặc định chỉ SKU đang hoạt động): gõ mã hoặc tên, mũi tên để di chuyển, Enter để chọn, Esc để đóng. */
+export function SkuPicker({ label, selected, error, disabled, includeInactive = false, onSelect }: Props) {
   const id = useId();
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const q = text.trim();
-  const path = withQuery("/api/skus", { q, active: "true", size: 10 });
+  const path = withQuery("/api/skus", { q, active: includeInactive ? undefined : "true", size: 10 });
   const results = useQuery({
     queryKey: [CATALOG_KEY, "sku-picker", path],
     queryFn: ({ signal }) => apiFetch<Page<SkuListItem>>(path, { signal }),
@@ -101,6 +103,7 @@ export function SkuPicker({ label, selected, error, disabled, onSelect }: Props)
               }}
             >
               <span className="font-mono">{sku.code}</span> {sku.name}
+              {!sku.active && <span className="text-muted"> (vô hiệu)</span>}
             </li>
           ))}
           {items.length === 0 && (

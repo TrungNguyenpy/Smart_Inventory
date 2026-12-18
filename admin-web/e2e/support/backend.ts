@@ -461,3 +461,58 @@ export async function openingStatusAs(account: Account, skuId: number, unitId: n
   });
   return response.status;
 }
+
+// ---------------------------------------------------------------- xuất kho (đợt 4.4d)
+
+/** Số phiếu ISSUE có dòng của SKU này (mọi trạng thái). */
+export async function countIssues(skuId: number): Promise<number> {
+  const response = await call("GET", `/api/documents?type=ISSUE&skuId=${skuId}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/**
+ * Nhập một lô thẳng qua Backend với số lượng là **chữ số nguyên văn** (không qua `Number`), có hạn và thời điểm nghiệp vụ tùy chọn.
+ */
+export async function receiveLot(skuId: number, unitId: number, quantityLiteral: string, lotCode: string, expiryDate?: string, occurredAt?: string): Promise<void> {
+  const body =
+    `{"requestId":${JSON.stringify(randomUUID())},"confirmLargeQuantity":true` +
+    (occurredAt ? `,"occurredAt":${JSON.stringify(occurredAt)}` : "") +
+    `,"lines":[{"skuId":${skuId},"unitId":${unitId},"enteredQty":${quantityLiteral},"lotCode":${JSON.stringify(lotCode)}` +
+    (expiryDate ? `,"expiryDate":${JSON.stringify(expiryDate)}` : "") +
+    "}]}";
+  const response = await fetch(`${env.backendUrl}/api/receipts`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await asOwner()}`, "Content-Type": "application/json" },
+    body,
+  });
+  if (!response.ok) throw new Error(`Chuẩn bị dữ liệu thất bại: POST /api/receipts -> ${response.status}`);
+}
+
+export type SeededLot = { lotId: number; lotCode: string; quantity: number | string };
+
+/** Các lô của SKU, theo thứ tự Backend trả. `quantity` đọc bằng `JSON.parse` nên chỉ dùng để lấy `lotId`. */
+export async function readLots(skuId: number): Promise<SeededLot[]> {
+  const response = await call("GET", `/api/inventory/lots?skuId=${skuId}&size=100`, await asOwner());
+  return ((await response.json()) as { items: SeededLot[] }).items;
+}
+
+/** Xuất thẳng qua Backend (OWNER); `lotId` + `reason` là chỉ định lô. Trả về ID phiếu. */
+export async function issueDirect(skuId: number, unitId: number, quantity: number, lot?: { lotId: number; reason: string }): Promise<number> {
+  return idOf(
+    await call("POST", "/api/issues", await asOwner(), {
+      requestId: randomUUID(),
+      lines: [{ skuId, unitId, enteredQty: quantity, lotId: lot?.lotId, fefoOverrideReason: lot?.reason }],
+    }),
+  );
+}
+
+/** Mã trạng thái khi tài khoản này gọi thẳng Backend `POST /api/issues` có chỉ định lô (không ném lỗi theo mã). */
+export async function issueWithLotStatusAs(account: Account, skuId: number, unitId: number, lotId: number): Promise<number> {
+  const token = await tokenFor(account);
+  const response = await fetch(`${env.backendUrl}/api/issues`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ requestId: randomUUID(), lines: [{ skuId, unitId, enteredQty: 1, lotId, fefoOverrideReason: "Thử quyền" }] }),
+  });
+  return response.status;
+}

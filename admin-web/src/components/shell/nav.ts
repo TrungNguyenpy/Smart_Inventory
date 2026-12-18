@@ -21,7 +21,7 @@ const GROUPS: NavGroup[] = [
     title: "Ghi kho",
     items: [
       { label: "Nhập kho", href: "/receipts/new" },
-      { label: "Xuất kho", href: "/issues/new", batch: "4.4" },
+      { label: "Xuất kho", href: "/issues/new" },
       { label: "Hủy hàng", href: "/wastes/new", batch: "4.4" },
       { label: "Tồn đầu", href: "/openings/new", roles: MANAGE },
       { label: "Kiểm kê", href: "/stocktakes", batch: "4.5" },
