@@ -1,6 +1,6 @@
 # Phase 4.4b: Nhập kho (bàn giao)
 
-Ngày 17/12/2026. Trạng thái: **CHỜ NGHIỆM THU**. Kế hoạch `docs/56`. Nền `6ed4ab6` (505 unit / 104 E2E, Backend 859). Không sửa Backend, migration, API, dependency, proxy, allowlist, CI.
+Ngày 17/12/2026, bổ sung 18/12/2026. Trạng thái: **ĐÃ NGHIỆM THU LẦN 1 (commit `1535a18`, 668/668); BA QUYẾT ĐỊNH BỔ SUNG (mục 8) CHỜ NGHIỆM THU LẠI**. Kế hoạch `docs/56`. Nền `6ed4ab6` (505 unit / 104 E2E, Backend 859). Không sửa Backend, migration, API, dependency, proxy, allowlist, CI.
 
 ## 1. Đã làm
 - **Chốt ID**: `apiFetch`, `fetchJsonText`, `sendBody` kiểm cả thành công lẫn lỗi; đăng nhập BFF kiểm trước `JSON.parse`; `?skuId=`, `?supplierId=` chỉ đổi sang số khi ≤ 15 chữ số.
@@ -47,7 +47,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\Test-Web.ps1
 2. Tắt Backend rồi ghi sổ: khung "Chưa rõ kết quả"; bật lại, tải lại trang, "Gửi lại đúng nội dung cũ": đúng 1 phiếu.
 3. Đăng nhập STAFF: không có ô giá và thời điểm.
 
-## 5. QĐ4: rà lưu giá trong `sessionStorage`
+## 5. QĐ4: rà lưu giá trong `sessionStorage` (đã chốt ở mục 8)
 **Hiện trạng (chưa phải bảo mật):**
 - Thân đã gửi và nháp của lần chưa rõ **vẫn chứa giá** trong `sessionStorage` của tab. Người ngồi ở tab đó đọc được bằng DevTools, kể cả sau khi bị hạ xuống STAFF. Web chỉ không hiển thị và không cho gửi.
 - Nháp chưa gửi chỉ bị bỏ giá khi mở lại form Nhập kho.
@@ -70,3 +70,21 @@ powershell -ExecutionPolicy Bypass -File .\ops\Test-Web.ps1
 - Không gửi thời điểm mà gửi lại muộn và lần đầu chưa ghi: phiếu mang giờ gửi lại.
 - Xem trước không phát hiện được xung đột lô.
 - Ghi nhầm chưa đảo được trên web đến 4.5.
+
+## 8. Bổ sung sau nghiệm thu lần 1 (18/12/2026)
+Nghiệm thu lần 1 (chủ dự án): commit `1535a18`, `commitDirty = False`, `Test-Web` 668/668 PASS, báo cáo `20261218-154110-7147` (537 unit, 115 E2E). Ba quyết định chủ dự án chốt, **chưa có trong `1535a18`**, nay được triển khai:
+
+1. **Gỡ giá khỏi `sessionStorage` khi hạ xuống STAFF.** Khi lần gửi còn chưa rõ: thân đã gửi mất `unitCost` (đánh dấu `redacted`), `intent.sentPayload` mất giá, ô giá và thời điểm trong nháp bị xóa. Giữ `requestId`, giờ gửi, SKU, đơn vị, số lượng, mã lô để đối soát. Từ đó **không gửi lại được** kể cả khi khôi phục quyền (giá đã mất). Test phát hiện giá còn nằm trong `sentPayload`, đã sửa.
+2. **Chặn STAFF gửi `unitCost` ở Backend**: ghi nhận là hạng mục riêng, **chưa làm** (không sửa Backend ở đợt này). Xem mục 6.
+3. **Chỉ OWNER/MANAGER được bỏ yêu cầu chưa rõ kết quả.** STAFF thấy lời nhắc báo quản lý, không có nút bỏ. Giới hạn: đây chỉ là ràng buộc ở giao diện; STAFF vẫn có thể đăng xuất (có cảnh báo) làm xóa nháp tab đó.
+
+File thay đổi so với `1535a18` (trong `admin-web/`): `src/lib/{use-draft,draft-store,stock-write}.ts`, `src/components/stock-write/{receipt-form,unresolved-panel}.tsx`, `tests/unit/{receipt-form.test.tsx,stock-draft.test.ts}`, `e2e/zz-phase44-receipts.spec.ts`; tài liệu `docs/56`, `docs/57`, `PROJECT_PROGRESS.md`. Không đụng baseline, Backend, CI.
+
+| Kiểm tra (môi trường Claude) | Kết quả |
+|---|---|
+| lint, typecheck, build | PASS |
+| Unit | PASS **540/540** (+3 so với 537) |
+| 11 E2E Nhập kho với backend giả lập | PASS (không phải bằng chứng nghiệm thu) |
+| `Test-Web`, `Test-Full`, CI | **NOT RUN** |
+
+Nghiệm thu lại: giải nén `phase44b-fix.zip`, commit, chạy `Test-Web.ps1`; kỳ vọng 540 unit và 115 E2E (E2E số 7 được viết lại theo quyết định 1 và 3). Baseline chốt sau đó: **540 / 115**, Backend 859.

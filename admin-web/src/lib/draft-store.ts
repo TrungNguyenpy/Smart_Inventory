@@ -4,7 +4,12 @@ import type { WriteIntent } from "./write-intent";
 export type Draft<T> = { version: 1; userId: number; form?: string; savedAt: string; data: T; intent: WriteIntent; sent?: SentRequest };
 
 /** Đúng chuỗi thân request đã gửi và lúc gửi; chỉ giữ khi còn có thể phải gửi lại (đợt 4.4b). */
-export type SentRequest = { body: string; at: string };
+export type SentRequest = {
+  body: string;
+  at: string;
+  /** Đã gỡ giá khi vai trò bị hạ: còn để đối soát `requestId` và dòng hàng, không gửi lại được. */
+  redacted?: true;
+};
 
 const PREFIX = "si:draft:";
 const SECRET_KEY = /password|token|secret|authorization/i;

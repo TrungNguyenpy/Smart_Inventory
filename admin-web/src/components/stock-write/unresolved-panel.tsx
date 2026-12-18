@@ -13,12 +13,14 @@ type Props = {
   pending: boolean;
   /** Có giá trị: không cho gửi lại, kèm lý do. */
   resendBlocked?: string;
+  /** Có giá trị: người dùng không được bỏ yêu cầu này, kèm lý do. */
+  discardBlocked?: string;
   onResend: () => void;
   onDiscard: () => void;
 };
 
 /** Lần ghi chưa biết Backend đã nhận hay chưa: chỉ gửi lại đúng nội dung cũ, hoặc người dùng chủ động bỏ. */
-export function UnresolvedPanel({ requestId, sentAt, summary, pending, resendBlocked, onResend, onDiscard }: Props) {
+export function UnresolvedPanel({ requestId, sentAt, summary, pending, resendBlocked, discardBlocked, onResend, onDiscard }: Props) {
   const [checked, setChecked] = useState(false);
   return (
     <section aria-label="Chưa rõ kết quả" className="grid gap-2 rounded-panel border border-danger bg-danger-soft p-3 text-[13px]">
@@ -37,6 +39,9 @@ export function UnresolvedPanel({ requestId, sentAt, summary, pending, resendBlo
         </Link>
       </div>
       {resendBlocked && <p role="alert">{resendBlocked}</p>}
+      {discardBlocked ? (
+        <p className="border-t border-line pt-2">{discardBlocked}</p>
+      ) : (
       <div className="grid gap-2 border-t border-line pt-2">
         <p>
           Tạo yêu cầu mới <strong>có thể làm trùng phiếu</strong>. Chưa thấy phiếu trong Chứng từ không chứng minh chắc chắn là chưa ghi: yêu cầu cũ có thể vẫn đang được xử lý.
@@ -51,6 +56,7 @@ export function UnresolvedPanel({ requestId, sentAt, summary, pending, resendBlo
           </Button>
         </div>
       </div>
+      )}
     </section>
   );
 }

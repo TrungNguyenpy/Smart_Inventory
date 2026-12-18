@@ -4,6 +4,7 @@ import { loadDraft, saveDraft } from "@/lib/draft-store";
 import { ApiError } from "@/lib/problem";
 import { StaleSessionError } from "@/lib/session-events";
 import { useDraft } from "@/lib/use-draft";
+import { withoutKey } from "@/lib/stock-write";
 import { newIntent } from "@/lib/write-intent";
 
 const lost = new ApiError(0, "NETWORK_ERROR", "mất");
@@ -102,5 +103,21 @@ describe("useDraft: lần gửi chưa rõ kết quả", () => {
       expect(() => saveDraft(7, "receipt", {}, newIntent(), { body: `{"${key}":"x"}`, at: "" })).toThrow();
     }
     expect(saveDraft(7, "receipt", {}, newIntent(), { body: '{"note":"đổi \\"password\\": sau"}', at: "" })).toBe(true);
+  });
+
+  it("gỡ giá: giữ requestId, chặn gửi lại, nội dung còn lại nguyên văn", async () => {
+    const hook = mount();
+    await submit(hook, fail(lost));
+    const id = hook.result.current.requestId;
+    const body = '{"requestId":"a","lines":[{"enteredQty":123456789012.123456,"unitCost":31.5}]}';
+    expect(withoutKey(body, "unitCost")).toBe('{"requestId":"a","lines":[{"enteredQty":123456789012.123456}]}');
+    act(() => hook.result.current.redact(withoutKey(body, "unitCost")));
+    expect(hook.result.current.sent).toMatchObject({ redacted: true });
+    expect(hook.result.current.requestId).toBe(id);
+    expect(hook.result.current.unresolved).toBe(true);
+    const post = vi.fn<Post>(async () => "ok");
+    await act(async () => void expect(await hook.result.current.resend(post)).toEqual({ status: "blocked" }));
+    expect(post).not.toHaveBeenCalled();
+    expect(loadDraft(7, "receipt")?.sent?.redacted).toBe(true);
   });
 });

@@ -179,7 +179,7 @@ describe("form Nhập kho", () => {
     await waitFor(() => expect(sessionStorage.getItem("si:draft:7:receipt")).not.toContain("31,5"));
   });
 
-  it("STAFF không gửi lại được thân request có giá; thân được giữ nguyên", async () => {
+  it("hạ xuống STAFF khi chưa rõ: gỡ giá khỏi sessionStorage, giữ requestId, không gửi lại, không được bỏ", async () => {
     write = () => Promise.reject(new TypeError("mất mạng"));
     const first = mount();
     await fill();
@@ -187,15 +187,58 @@ describe("form Nhập kho", () => {
     await confirmDialog();
     first.unmount();
     const before = JSON.parse(sessionStorage.getItem("si:draft:7:receipt")!) as { sent: { body: string }; intent: { requestId: string } };
+    expect(before.sent.body).toContain('"unitCost":31.5');
 
     session.role = "STAFF";
     mount();
-    expect(screen.getByRole("button", { name: "Gửi lại đúng nội dung cũ" })).toHaveProperty("disabled", true);
-    expect(screen.getByRole("region", { name: "Chưa rõ kết quả" }).textContent).not.toContain("31,5");
-    const after = JSON.parse(sessionStorage.getItem("si:draft:7:receipt")!) as typeof before;
-    expect(after.sent.body).toBe(before.sent.body);
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem("si:draft:7:receipt")!).sent.redacted).toBe(true));
+    const raw = sessionStorage.getItem("si:draft:7:receipt")!;
+    expect(raw).not.toContain("31.5");
+    expect(raw).not.toContain("31.5");
+    const after = JSON.parse(raw) as { sent: { body: string; redacted?: boolean }; intent: { requestId: string; unresolved: boolean } };
+    expect(after.sent.redacted).toBe(true);
+    expect(after.sent.body).toBe(before.sent.body.replace(',"unitCost":31.5', ""));
+    expect(after.sent.body).toContain('"enteredQty":123456789012.123456');
     expect(after.intent.requestId).toBe(before.intent.requestId);
+    expect(after.intent.unresolved).toBe(true);
+    expect(screen.getByRole("button", { name: "Gửi lại đúng nội dung cũ" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("region", { name: "Chưa rõ kết quả" }).textContent).toContain(before.intent.requestId);
+    expect(screen.queryByRole("button", { name: "Bỏ yêu cầu cũ, tạo yêu cầu mới" })).toBeNull();
+    expect(screen.getByText(/Chỉ quản lý hoặc chủ sở hữu được bỏ/)).toBeTruthy();
     expect(writes).toHaveLength(1);
+  });
+
+  it("đã gỡ giá thì quản lý khôi phục quyền cũng không gửi lại được, nhưng bỏ được", async () => {
+    write = () => Promise.reject(new TypeError("mất mạng"));
+    const first = mount();
+    await fill();
+    await previewAndPost();
+    await confirmDialog();
+    first.unmount();
+    session.role = "STAFF";
+    const staff = mount();
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem("si:draft:7:receipt")!).sent.redacted).toBe(true));
+    staff.unmount();
+
+    session.role = "MANAGER";
+    mount();
+    expect(screen.getByRole("button", { name: "Gửi lại đúng nội dung cũ" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    await click("Bỏ yêu cầu cũ, tạo yêu cầu mới");
+    expect(screen.getByRole("group", { name: "Dòng 1" })).toBeTruthy();
+    expect(writes).toHaveLength(1);
+  });
+
+  it("STAFF chưa rõ kết quả không có giá nào trong nháp, kể cả ô nhập của dòng", async () => {
+    write = () => Promise.reject(new TypeError("mất mạng"));
+    const first = mount();
+    await fill();
+    await previewAndPost();
+    await confirmDialog();
+    first.unmount();
+    session.role = "STAFF";
+    mount();
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem("si:draft:7:receipt")!).data.lines[0].unitCost).toBe(""));
   });
 
   it("bấm đúp nút xác nhận chỉ gửi một phiếu", async () => {

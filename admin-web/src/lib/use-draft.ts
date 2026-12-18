@@ -7,6 +7,13 @@ import { StaleSessionError } from "./session-events";
 import { newIntent, prepareSend, settleFailure, type Prepared, type WriteIntent } from "./write-intent";
 
 type State<T> = { data: T; intent: WriteIntent; sent?: SentRequest };
+const withoutPrice = (node: unknown): unknown =>
+  Array.isArray(node)
+    ? node.map(withoutPrice)
+    : node && typeof node === "object"
+      ? Object.fromEntries(Object.entries(node).filter(([key]) => key !== "unitCost").map(([key, value]) => [key, withoutPrice(value)]))
+      : node;
+
 type Attempt = Extract<Prepared, { blocked: false }>;
 
 export type SendResult<R> = { status: "sent"; result: R } | { status: "blocked" } | { status: "busy" };
@@ -91,7 +98,7 @@ export function useDraft<T>(userId: number, form: string, initial: T) {
   async function resend<R>(post: (body: string) => Promise<R>, amend: (body: string) => string = (body) => body): Promise<SendResult<R>> {
     if (sending.current) return { status: "busy" };
     const { intent, sent } = latest.current;
-    if (!sent) return { status: "blocked" };
+    if (!sent || sent.redacted) return { status: "blocked" };
     const next = { body: amend(sent.body), at: sent.at };
     return run({ blocked: false, previouslyUnresolved: intent.unresolved, intent: { ...intent, unresolved: true } }, next, () => post(next.body));
   }
@@ -111,6 +118,15 @@ export function useDraft<T>(userId: number, form: string, initial: T) {
     send,
     submit,
     resend,
+    /** Thay thân đã gửi bằng bản đối soát không giá; từ đó không gửi lại được. `requestId` giữ nguyên. */
+    redact: (body: string) => {
+      const sent = latest.current.sent;
+      if (!sent || sent.redacted) return;
+      // `sentPayload` (bản chuẩn hóa để phát hiện nội dung đổi) cũng chứa giá.
+      const { intent } = latest.current;
+      const sentPayload = intent.sentPayload === null ? null : JSON.stringify(withoutPrice(JSON.parse(intent.sentPayload)));
+      commit({ ...latest.current, intent: { ...intent, sentPayload }, sent: { ...sent, body, redacted: true } });
+    },
     clear,
     /** Chỉ gọi sau khi người dùng xác nhận đã kiểm tra Chứng từ. */
     startNewRequest: () => {

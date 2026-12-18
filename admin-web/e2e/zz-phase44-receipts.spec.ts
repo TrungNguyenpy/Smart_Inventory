@@ -232,7 +232,7 @@ test("hết phiên ở lần gửi đầu và lần gửi lại: đăng nhập l
   expect(await countReceipts(sku.skuId)).toBe(1);
 });
 
-test("quản lý bị hạ thành nhân viên khi chưa rõ: không gửi lại được, không hiện giá, thân giữ nguyên", async ({ page }) => {
+test("quản lý bị hạ thành nhân viên khi chưa rõ: gỡ giá khỏi trình duyệt, giữ requestId, không gửi lại, không bỏ được", async ({ page }) => {
   const sku = await seed();
   const bodies = sentBodies(page);
   const account = await start(page);
@@ -242,23 +242,32 @@ test("quản lý bị hạ thành nhân viên khi chưa rõ: không gửi lại 
   await post(page);
   await expect(unresolved(page)).toBeVisible();
   const stored = () => page.evaluate((id) => sessionStorage.getItem(`si:draft:${id}:receipt`), account.id);
-  const sentBefore = (JSON.parse((await stored())!) as { sent: { body: string } }).sent.body;
+  const before = JSON.parse((await stored())!) as { sent: { body: string }; intent: { requestId: string } };
+  expect(before.sent.body).toContain('"unitCost":31.5');
 
   await changeRole(account.id, "STAFF");
-  // Trang chưa biết vai trò mới: vẫn không được gửi thân có giá.
+  // Trang chưa biết vai trò mới: bấm gửi lại thì đọc lại vai trò, không gửi.
   await resendButton(page).click();
   await expect(resendButton(page)).toBeDisabled();
   expect(bodies).toHaveLength(1);
+  await expect.poll(async () => (await stored())!.includes("31,5") || (await stored())!.includes("31.5")).toBe(false);
+  const after = JSON.parse((await stored())!) as { sent: { body: string; redacted?: boolean }; intent: { requestId: string } };
+  expect(after.sent.redacted).toBe(true);
+  expect(after.intent.requestId).toBe(before.intent.requestId);
+  expect(after.sent.body).not.toContain("unitCost");
   await page.reload();
-  await expect(resendButton(page)).toBeDisabled();
+  await expect(unresolved(page)).toContainText(before.intent.requestId);
   await expect(unresolved(page)).not.toContainText("31,5");
-  expect((JSON.parse((await stored())!) as { sent: { body: string } }).sent.body).toBe(sentBefore);
+  await expect(page.getByRole("button", { name: "Bỏ yêu cầu cũ, tạo yêu cầu mới" })).toHaveCount(0);
 
+  // Khôi phục quyền: giá đã gỡ nên vẫn không gửi lại được; quản lý bỏ được sau khi kiểm Chứng từ.
   await changeRole(account.id, "MANAGER");
   await page.reload();
-  await resendButton(page).click();
-  await expect(page).toHaveURL(DOCUMENT_URL);
-  expect(bodies[1]).toBe(bodies[0]);
+  await expect(resendButton(page)).toBeDisabled();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Bỏ yêu cầu cũ, tạo yêu cầu mới" }).click();
+  await expect(row(page)).toBeVisible();
+  expect(bodies).toHaveLength(1);
   expect(await countReceipts(sku.skuId)).toBe(1);
 });
 

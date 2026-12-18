@@ -1,3 +1,4 @@
+import { parseJsonExact, stringifyExact, type JsonNode } from "./exact-json";
 import { ApiError } from "./problem";
 import { uuid } from "./uuid";
 
@@ -35,4 +36,15 @@ export const canOpenDocument = (id: number): boolean => /^[1-9]\d{0,14}$/.test(S
 export function appendFlag(body: string, name: string): string {
   if (Object.hasOwn(JSON.parse(body) as object, name)) return body;
   return `${body.slice(0, -1)},${JSON.stringify(name)}:true}`;
+}
+
+/** Bỏ mọi trường `name` khỏi thân JSON, giữ nguyên chữ số của các số còn lại. */
+export function withoutKey(body: string, name: string): string {
+  const plain = (node: JsonNode): unknown =>
+    Array.isArray(node)
+      ? node.map(plain)
+      : node instanceof Map
+        ? Object.fromEntries([...node].filter(([key]) => key !== name).map(([key, value]) => [key, plain(value)]))
+        : node;
+  return stringifyExact(plain(parseJsonExact(body)));
 }

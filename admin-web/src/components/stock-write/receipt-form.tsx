@@ -21,7 +21,7 @@ import { canManageCatalog } from "@/lib/form/roles";
 import { formatDate, formatQuantity, formatWithUnit } from "@/lib/format";
 import { fetchSkuExact, skuKey, unitFactorText, type ExactSku } from "@/lib/skus";
 import type { ApiError } from "@/lib/problem";
-import { appendFlag, canOpenDocument, lineErrors, newLineBase, vietnamTime, type LineBase } from "@/lib/stock-write";
+import { appendFlag, canOpenDocument, lineErrors, newLineBase, vietnamTime, withoutKey, type LineBase } from "@/lib/stock-write";
 import { useDraft } from "@/lib/use-draft";
 import { LineTable } from "./line-table";
 import { PreviewPanel, type PreviewLine } from "./preview-panel";
@@ -112,6 +112,9 @@ export function bodyHasPrice(body: string): boolean {
 
 type Document = { id: number };
 
+const REDACTED =
+  "Vai trò đã bị hạ nên giá nhập đã được gỡ khỏi trình duyệt; nội dung này không gửi lại được nữa. Đưa mã yêu cầu trên cho quản lý để đối chiếu Chứng từ (theo người tạo, giờ và dòng hàng).";
+const STAFF_DISCARD = "Chỉ quản lý hoặc chủ sở hữu được bỏ yêu cầu chưa rõ kết quả. Hãy báo quản lý kiểm tra Chứng từ.";
 const PRICE_BLOCKED =
   "Nội dung đã gửi có giá nhập, được tạo khi bạn còn quyền quản lý, nên vai trò hiện tại không gửi lại được. Hãy đưa mã yêu cầu trên cho quản lý để cùng kiểm tra Chứng từ.";
 
@@ -157,9 +160,12 @@ export function ReceiptForm() {
   const trackExpiry = (id: number) => byId.get(id)?.sku.trackExpiry;
 
   // Hạ xuống STAFF: nháp **chưa gửi** bỏ giá và thời điểm. Lần gửi chưa rõ kết quả thì không đụng vào (Q8).
-  const hasHidden = !priced && !draft.busy && !draft.unresolved && (data.occurredAt !== "" || data.lines.some((line) => line.unitCost !== ""));
+  // Lần gửi chưa rõ thì thân đã gửi cũng bị gỡ giá (còn `requestId` và dòng hàng để đối soát), và từ đó không gửi lại được.
+  const hasHidden = !priced && !draft.busy && (data.occurredAt !== "" || data.lines.some((line) => line.unitCost !== ""));
+  const sentHasPrice = !priced && !draft.busy && draft.sent !== undefined && !draft.sent.redacted && bodyHasPrice(draft.sent.body);
   useEffect(() => {
     if (hasHidden) draft.setData({ ...data, occurredAt: "", lines: data.lines.map((line) => ({ ...line, unitCost: "" })) });
+    if (sentHasPrice && draft.sent) draft.redact(withoutKey(draft.sent.body, "unitCost"));
   });
 
   const problems = data.lines.map((line) => checkReceiptLine(line, line.skuId === null ? undefined : trackExpiry(line.skuId), priced));
@@ -176,8 +182,9 @@ export function ReceiptForm() {
 
   const serverLines = lineErrors(flow.failure);
   const locked = draft.busy || draft.unresolved || flow.done !== null;
-  const priceBlocked = !priced && draft.sent !== undefined && bodyHasPrice(draft.sent.body);
-  const needsConfirmation = flow.failure?.code === "CONFIRMATION_REQUIRED" && draft.sent !== undefined && !priceBlocked;
+  const redacted = draft.sent?.redacted === true;
+  const priceBlocked = !priced && draft.sent !== undefined && !redacted && bodyHasPrice(draft.sent.body);
+  const needsConfirmation = flow.failure?.code === "CONFIRMATION_REQUIRED" && draft.sent !== undefined && !priceBlocked && !redacted;
   const skuName = (id: number) => byId.get(id)?.sku.code ?? data.lines.find((line) => line.skuId === id)?.skuLabel ?? `SKU #${id}`;
 
   function setLines(lines: ReceiptLine[]) {
@@ -201,7 +208,8 @@ export function ReceiptForm() {
    */
   async function mayResend(): Promise<boolean> {
     setRoleError(null);
-    if (!draft.sent || !bodyHasPrice(draft.sent.body)) return true;
+    if (!draft.sent || draft.sent.redacted) return false;
+    if (!bodyHasPrice(draft.sent.body)) return true;
     try {
       const me = await apiFetch<CurrentUser>("/api/auth/me");
       if (canManageCatalog(me.role)) return true;
@@ -277,7 +285,8 @@ export function ReceiptForm() {
           sentAt={draft.sent?.at}
           summary={draft.sent && <SentSummary body={draft.sent.body} sku={skuName} />}
           pending={draft.busy}
-          resendBlocked={priceBlocked ? PRICE_BLOCKED : draft.sent ? undefined : "Không còn nội dung đã gửi để gửi lại."}
+          resendBlocked={redacted ? REDACTED : priceBlocked ? PRICE_BLOCKED : draft.sent ? undefined : "Không còn nội dung đã gửi để gửi lại."}
+          discardBlocked={priced ? undefined : STAFF_DISCARD}
           onResend={() => void resend()}
           onDiscard={() => {
             draft.startNewRequest();

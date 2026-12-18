@@ -65,7 +65,7 @@ Preview không kiểm được xung đột lô (không nhận mã lô, giá): l�
 ### 4.3 Chưa rõ kết quả
 - Trước khi gửi, lưu **đúng chuỗi thân request**, `requestId`, `unresolved = true`. Tải lại trang thì form mở ở trạng thái khóa.
 - **Gửi lại**: gửi nguyên chuỗi đã lưu, không dựng lại từ form, không tự gửi. Đổi vai trò hay hết phiên không sửa chuỗi. Ngoại lệ duy nhất: thêm `confirmLargeQuantity` sau khi người dùng xác nhận (QĐ3).
-- **STAFF và thân có giá (QĐ4)**: không cho gửi lại; không xóa `unitCost`, không sửa thân, không cấp `requestId` mới; giữ trạng thái chưa rõ và hướng dẫn kiểm Chứng từ cùng quản lý. Web đọc lại vai trò ngay trước khi gửi lại.
+- **STAFF và thân có giá (QĐ4, chốt 18/12)**: giá bị gỡ khỏi `sessionStorage`, giữ `requestId` để đối soát, chỉ OWNER/MANAGER được bỏ yêu cầu (`docs/57` mục 8). Trước đó: không cho gửi lại; không xóa `unitCost`, không sửa thân, không cấp `requestId` mới; giữ trạng thái chưa rõ và hướng dẫn kiểm Chứng từ cùng quản lý. Web đọc lại vai trò ngay trước khi gửi lại.
 - Gửi lại bị từ chối: vẫn là chưa rõ.
 - **Lối thoát**: mở Chứng từ, tick "đã kiểm tra", bấm tạo yêu cầu mới. Chỉ người dùng làm được.
 - Đăng xuất khi còn lần gửi chưa rõ: hộp xác nhận cảnh báo riêng.
