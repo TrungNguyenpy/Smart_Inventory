@@ -1,6 +1,6 @@
 # Smart Inventory — 60. Kế hoạch Phase 4.4d: Xuất kho (Issue)
 
-Ngày 18/12/2026. Trạng thái: **QĐ1–QĐ7 đã duyệt (mặc định); đã triển khai, CHỜ NGHIỆM THU** (xem `docs/61`). Nền: `main` tại `9db7955` (đã kiểm `git fetch`); baseline 556 unit / 125 E2E, Backend 859.
+Ngày 18/12/2026. Trạng thái: **QĐ1–QĐ7 đã duyệt (mặc định); đã triển khai, COMPLETED local 18/12/2026** (xem `docs/61`). Nền: `main` tại `9db7955` (đã kiểm `git fetch`); baseline 556 unit / 125 E2E, Backend 859.
 Kế thừa `docs/54` (mục 2.2, 5, 6, 7), `docs/56`, `docs/58`, `docs/59`. Không đổi nghiệp vụ, Backend, API, allowlist (đã có `POST /api/issues` và `/api/issues/preview`), dependency, CI.
 
 ## 1. Phạm vi

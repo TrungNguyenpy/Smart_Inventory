@@ -1,6 +1,6 @@
 # Phase 4.4d: Xuất kho & FEFO (bàn giao)
 
-Ngày 18/12/2026. Trạng thái: **đã triển khai, CHỜ NGHIỆM THU** (chưa COMPLETED). Kế hoạch `docs/60` (QĐ1–QĐ7 mặc định đã duyệt). Nền `9db7955` (556 unit / 125 E2E, Backend 859).
+Ngày 18/12/2026. Trạng thái: **COMPLETED local 18/12/2026** (chủ dự án xác nhận, mục 7). Kế hoạch `docs/60` (QĐ1–QĐ7 mặc định đã duyệt). Nền `9db7955` (556 unit / 125 E2E, Backend 859).
 Không sửa Backend, migration V1–V4, API, allowlist, proxy, dependency, CI, `use-draft`, `draft-store`, `raw-fetch`, `api`.
 
 ## 1. Đã làm
@@ -32,13 +32,13 @@ Sửa (đã nghiệm thu, liệt kê theo Q9): `sku-picker.tsx` (thêm prop), `s
 | `tsc --noEmit`, `eslint src tests e2e` | PASS | máy Claude, Node 24.24.0 |
 | `next build` | PASS | máy Claude |
 | Unit toàn bộ | **PASS 582/582** (556 cũ + 18 `issue-form` + 8 `issue-preview`) | máy Claude |
-| E2E mới `zz-phase44-issues` (10 test) | **NOT RUN** | chỉ qua tsc/eslint; Backend thật không build được ở máy Claude, Backend giả chưa hỗ trợ `/api/issues`; chưa chạy cả cơ chế |
-| E2E cũ (125) | NOT RUN trong đợt này | không sửa mã liên quan ngoài `sku-picker`, `nav` |
-| `Test-Web.ps1` | **NOT RUN** | chủ dự án chạy |
+| E2E mới `zz-phase44-issues` (10 test) | **PASS 10/10** với Backend và PostgreSQL thật | chủ dự án chạy (mục 7). Ở máy Claude: NOT RUN lúc bàn giao |
+| E2E cũ (125) | **PASS** | nằm trong 135 E2E của lần chạy nghiệm thu |
+| `Test-Web.ps1` | **PASS 733/733** | mục 7 |
 | `Test-Full.ps1` | NOT RUN | Backend không đổi |
-| `CI`, `Web CI` | NO RUN | |
+| `CI`, `Web CI` | **NO RUN** | chưa xác nhận; không ghi PASS |
 
-Dự kiến sau nghiệm thu: 582 unit / 135 E2E (cần số thật từ `Test-Web`); baseline `ops/web-test-baseline.json` chưa đổi.
+Baseline đã chốt: **582 unit / 135 E2E**, Backend 859 (số thật khớp dự kiến).
 
 ### Lần chạy đầu của chủ dự án (RunId `20261218-195230-4bfb`): **FAIL**
 Web-Unit 583 PASS; E2E 135 chạy, 131 PASS, 3 FAIL (đều do spec mới, không phải mã sản phẩm hay test cũ): Web-Baseline FAIL phụ thuộc vào số FAIL này. Nguyên nhân và sửa (chưa chạy lại, **NOT RUN**):
@@ -68,5 +68,10 @@ Tiêu chí: 10 E2E mới PASS với Backend thật; test cũ FAIL 0, SKIP 0; kh�
 - Test "tranh chấp hai phiên" dùng hai tab cùng tài khoản.
 - `stripPrices` không liên quan (Xuất kho không có giá).
 
-## 7. Nghiệm thu
-(để trống, chờ chủ dự án)
+## 7. Kết quả nghiệm thu (chủ dự án xác nhận 18/12/2026)
+- Commit triển khai `1696441`, `commitDirty = False`, RunId `20261218-200821-a242`.
+- `Test-Web.ps1`: **733/733 PASS**, FAIL 0, SKIP 0, mã thoát 0. Web-Unit 583 mục (582 test case), Web-E2E 135 test (Backend thật).
+- Baseline chốt **582 unit / 135 E2E**, Backend 859 (không chạy lại).
+- Lịch sử sửa spec E2E (chỉ sửa test mới, không sửa mã sản phẩm hay test cũ): lần đầu `20261218-195230-4bfb` FAIL 3 test mới; fix1 → `20261218-200244-15b2` PARTIAL 9/10; fix2 sửa assertion hiển thị phân bổ theo từng lô (chặt hơn) → lần chạy nghiệm thu PASS. Nguyên nhân từng lỗi ở mục 4.
+- `CI`/`Web CI`: **NO RUN**. `Test-Full`: NOT RUN ở đợt này. Đóng toàn bộ 4.4 cần `Test-Web` và `Test-Full` PASS cùng commit triển khai cộng CI xanh ở commit nghiệm thu.
+- Việc còn mở: Backend từ chối `unitCost` của STAFF; `stripPrices` chỉ chạy ở trang Nhập kho/Tồn đầu; đảo phiếu tồn đầu nhầm ở 4.5. Chưa làm 4.4e (Hủy hàng).
