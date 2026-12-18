@@ -579,3 +579,88 @@ export async function receiveManyLots(skuId: number, unitId: number, count: numb
   const lines = Array.from({ length: count }, (_, i) => ({ skuId, unitId, enteredQty: 1, lotCode: `${prefix}-${i + 1}`, expiryDate }));
   await call("POST", "/api/receipts", await asOwner(), { requestId: randomUUID(), confirmLargeQuantity: true, lines });
 }
+
+// ---------------------------------------------------------------- hủy phiếu nháp (đợt 4.5a)
+
+async function raw(method: string, path: string, token: string, body?: unknown): Promise<Response> {
+  return fetch(`${env.backendUrl}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+/** SKU có hạn dùng và một lô còn tồn (tạo qua API thật); trả về ID SKU, đơn vị gốc và phiếu nhập. */
+export async function seedReceivedSku(prefix: string, quantity = 5000): Promise<{ skuId: number; unitId: number; receiptId: number; code: string }> {
+  const owner = await asOwner();
+  const code = uniqueSkuCode(prefix);
+  const sku = (await (await call("POST", "/api/skus", owner, { code, name: `Hủy nháp ${code}`, baseUnit: "ml", trackExpiry: true })).json()) as {
+    id: number;
+    units: { id: number; factor: number }[];
+  };
+  const unitId = sku.units.find((unit) => unit.factor === 1)!.id;
+  const receiptId = await idOf(
+    await call("POST", "/api/receipts", owner, {
+      requestId: randomUUID(),
+      confirmLargeQuantity: true,
+      lines: [{ skuId: sku.id, unitId, enteredQty: quantity, lotCode: "H-1", expiryDate: dateFromToday(60), unitCost: 10 }],
+    }),
+  );
+  return { skuId: sku.id, unitId, receiptId, code };
+}
+
+/** Tạo yêu cầu đảo bằng tài khoản này (OWNER/MANAGER); trả về ID phiếu đảo DRAFT. */
+export async function requestReversalAs(account: Account, documentId: number, reason = "Nhập nhầm phiếu"): Promise<number> {
+  return idOf(await call("POST", "/api/reversals", await tokenFor(account), { requestId: randomUUID(), documentId, reason }));
+}
+
+/** Duyệt yêu cầu đảo bằng OWNER (khác người yêu cầu). */
+export async function approveReversalAsOwner(reversalId: number): Promise<void> {
+  await call("POST", `/api/reversals/${reversalId}/approve`, await asOwner(), { requestId: randomUUID(), reason: "Đã đối chiếu" });
+}
+
+/** Mở đợt kiểm kê bằng OWNER; trả về mã trạng thái và ID (nếu tạo được). */
+export async function openStocktakeDirect(skuIds: number[]): Promise<{ status: number; id: number | null; code: string | null }> {
+  const response = await raw("POST", "/api/stocktakes", await asOwner(), { requestId: randomUUID(), reason: "Kiểm kê thử", skuIds });
+  const body = (await response.json()) as { id?: number; code?: string };
+  return { status: response.status, id: body.id ?? null, code: body.code ?? null };
+}
+
+/** Đếm một lô của đợt bằng tài khoản này (đếm đúng bằng tồn hệ thống). */
+export async function countFirstLot(account: Account, stocktakeId: number, unitId: number): Promise<void> {
+  const token = await tokenFor(account);
+  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=100`, token)).json()) as { lines: { items: { lot: { id: number }; currentQty: number }[] } };
+  const line = view.lines.items[0]!;
+  await call("POST", `/api/stocktakes/${stocktakeId}/counts`, token, { requestId: randomUUID(), lotId: line.lot.id, unitId, enteredQty: line.currentQty });
+}
+
+/** Số bản ghi đếm của đợt (lịch sử). */
+export async function stocktakeCountTotal(stocktakeId: number): Promise<number> {
+  const response = await call("GET", `/api/stocktakes/${stocktakeId}/counts?size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+export type DocumentState = { status: string; reversal: { id: number; status: string } | null; decision: { action: string; reason: string | null } | null };
+
+/** Trạng thái hiện tại của phiếu theo Backend. */
+export async function documentState(id: number): Promise<DocumentState> {
+  const response = await call("GET", `/api/documents/${id}`, await asOwner());
+  return (await response.json()) as DocumentState;
+}
+
+/** Mã trạng thái khi tài khoản này (hoặc OWNER nếu bỏ trống) gọi thẳng `POST /api/documents/{id}/cancel`. */
+export async function cancelStatusAs(account: Account | null, id: number, reason = "Hủy kiểm thử"): Promise<number> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  return (await raw("POST", `/api/documents/${id}/cancel`, token, { reason })).status;
+}
+
+/** Số audit `CANCEL` của phiếu. */
+export async function cancelAuditCount(id: number): Promise<number> {
+  const response = await call("GET", `/api/audit-logs?entityType=document&entityId=${id}&action=CANCEL&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Mã trạng thái khi OWNER duyệt yêu cầu đảo (không ném lỗi theo mã). */
+export async function approveStatusAsOwner(reversalId: number): Promise<number> {
+  return (await raw("POST", `/api/reversals/${reversalId}/approve`, await asOwner(), { requestId: randomUUID(), reason: "Đã đối chiếu" })).status;
+}

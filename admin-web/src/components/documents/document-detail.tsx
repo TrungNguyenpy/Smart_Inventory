@@ -2,11 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Facts, RefreshButton } from "@/components/inventory/parts";
+import { useSession } from "@/components/session/session-provider";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { asApiError } from "@/lib/api";
+import { cancelAction, type CancelAction } from "@/lib/document-cancel";
 import {
   hasOwnLines,
   isPosted,
@@ -21,6 +24,7 @@ import {
 import { EMPTY, formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY } from "@/lib/inventory";
 import { fetchGuarded } from "@/lib/raw-fetch";
+import { CancelDocumentDialog } from "./cancel-dialog";
 import { LineTable, MovementTable } from "./document-tables";
 
 const link = "text-accent underline-offset-4 hover:underline";
@@ -117,6 +121,43 @@ function Related({ doc }: { doc: DocumentDetail }) {
   );
 }
 
+/** Hành động trên phiếu. Đợt 4.5a: chỉ hủy phiếu nháp; yêu cầu và duyệt đảo thêm ở 4.5b. */
+function DocumentActions({ doc }: { doc: DocumentDetail }) {
+  const { user } = useSession();
+  /** Hành động đang mở hộp thoại, chốt lúc mở: phiếu đọc lại sau lỗi (ví dụ đã được duyệt) không được làm hộp thoại biến mất cùng thông báo lỗi. */
+  const [opened, setOpened] = useState<CancelAction | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const action = cancelAction(doc, user);
+  return (
+    <>
+      {done && (
+        <p role="status" className="rounded-panel border border-line bg-success-soft px-3 py-2 text-success">
+          {done}
+        </p>
+      )}
+      {action && (
+        <div className="flex gap-2">
+          <Button variant="danger" onClick={() => setOpened(action)}>
+            {action.label}
+          </Button>
+        </div>
+      )}
+      {opened && (
+        <CancelDocumentDialog
+          documentId={doc.id}
+          action={opened}
+          actorId={user.id}
+          onClose={() => setOpened(null)}
+          onDone={(message) => {
+            setOpened(null);
+            setDone(message);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export function DocumentView({ documentId }: { documentId: number }) {
   const query = useDocument(documentId);
   const back = (
@@ -163,6 +204,7 @@ export function DocumentView({ documentId }: { documentId: number }) {
         </span>
       </div>
       {query.error && <ErrorState error={asApiError(query.error)} onRetry={() => void query.refetch()} />}
+      <DocumentActions doc={doc} />
       {notice && (
         <p role="note" className="rounded-panel border border-line bg-warning-soft px-3 py-2 text-warning">
           {notice}
