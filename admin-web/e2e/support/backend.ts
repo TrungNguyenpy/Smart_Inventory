@@ -516,3 +516,66 @@ export async function issueWithLotStatusAs(account: Account, skuId: number, unit
   });
   return response.status;
 }
+
+// ---------------------------------------------------------------- hủy hàng (đợt 4.4e)
+
+/** Số phiếu WASTE có dòng của SKU này (mọi trạng thái). */
+export async function countWastes(skuId: number): Promise<number> {
+  const response = await call("GET", `/api/documents?type=WASTE&skuId=${skuId}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Hủy thẳng qua Backend (OWNER). Trả về ID phiếu. */
+export async function wasteDirect(skuId: number, unitId: number, quantity: number, lotId: number, reason = "Hủy kiểm thử"): Promise<number> {
+  return idOf(
+    await call("POST", "/api/wastes", await asOwner(), {
+      requestId: randomUUID(),
+      reason,
+      lines: [{ skuId, unitId, enteredQty: quantity, lotId }],
+    }),
+  );
+}
+
+/** Gọi thẳng `POST /api/wastes` với thân tùy ý (OWNER); trả về mã trạng thái và mã lỗi, không ném lỗi theo mã. */
+export async function wasteRaw(body: unknown): Promise<{ status: number; code: string | null }> {
+  return rawPost("/api/wastes", body);
+}
+
+/** Như `wasteRaw` nhưng cho `POST /api/issues`: dùng để đối chứng lô hết hạn không xuất được. */
+export async function issueRaw(body: unknown): Promise<{ status: number; code: string | null }> {
+  return rawPost("/api/issues", body);
+}
+
+async function rawPost(path: string, body: unknown): Promise<{ status: number; code: string | null }> {
+  const response = await fetch(`${env.backendUrl}${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await asOwner()}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  let code: string | null = null;
+  try {
+    code = (JSON.parse(text) as { code?: string }).code ?? null;
+  } catch {
+    // Thân không phải JSON: chỉ cần mã trạng thái.
+  }
+  return { status: response.status, code };
+}
+
+const vietnamDay = (instant: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(instant);
+
+/**
+ * Tạo lô **đã hết hạn** theo múi giờ Asia/Ho_Chi_Minh mà không phụ thuộc giờ chạy: nhập lùi 47 giờ (trong giới hạn 48 giờ của OWNER)
+ * với hạn dùng = ngày Việt Nam của chính thời điểm đó. Lúc nhập lô chưa hết hạn (hạn không nhỏ hơn ngày nghiệp vụ);
+ * từ 47 giờ sau, ngày hiện tại luôn lớn hơn ít nhất một ngày nên lô hết hạn, kể cả chạy sát nửa đêm (cả hai ngày cùng tính từ một mốc).
+ */
+export async function receiveExpiredLot(skuId: number, unitId: number, quantity: number, lotCode: string): Promise<void> {
+  const instant = Date.now() - 47 * 3_600_000;
+  await receiveLot(skuId, unitId, String(quantity), lotCode, vietnamDay(instant), new Date(instant).toISOString());
+}
+
+/** Nhập một phiếu gồm `count` lô nhỏ (mỗi lô 1 đơn vị gốc, mã `<prefix>-1`…`<prefix>-<count>`), để kiểm danh sách lô quá 100. */
+export async function receiveManyLots(skuId: number, unitId: number, count: number, prefix: string, expiryDate: string): Promise<void> {
+  const lines = Array.from({ length: count }, (_, i) => ({ skuId, unitId, enteredQty: 1, lotCode: `${prefix}-${i + 1}`, expiryDate }));
+  await call("POST", "/api/receipts", await asOwner(), { requestId: randomUUID(), confirmLargeQuantity: true, lines });
+}

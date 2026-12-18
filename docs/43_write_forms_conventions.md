@@ -223,6 +223,12 @@ Sửa file đã nghiệm thu (cần duyệt, `docs/42` Q13): `components/shell/n
 11. Cache chi tiết và danh sách được làm mới; `["inventory"]` được làm mới khi đổi SKU/NCC.
 12. Bàn phím thuần dùng được; tablet 768 px không tràn.
 
+## Bổ sung 4.4e: Hủy hàng (`docs/62`, `docs/63`)
+- Trang `/wastes/new` (mọi vai trò ghi kho): `waste-form.tsx`. Mỗi dòng bắt buộc chọn lô; phiếu bắt buộc lý do 3–200. Không FEFO, không ghi đè.
+- Danh sách lô: `GET /api/inventory/lots?skuId&size=100`, **đọc hết các trang** (`lib/sku-lots.ts`), kể cả lô hết hạn; SKU vô hiệu còn tồn hiện trong ô chọn SKU.
+- Chữ ký xem trước = thời điểm + dòng (SKU, đơn vị, số lượng, lô). Lý do **không** nằm trong chữ ký nên sửa lý do không bỏ xem trước.
+- Thời điểm nghiệp vụ gửi đúng như nháp ở mọi vai trò; khi hạ quyền web không tự sửa hay gỡ thời điểm, Backend quyết định. Lần gửi chưa rõ giữ nguyên thân, lý do, thời điểm và `requestId`.
+
 ## Bổ sung 4.4d: Xuất kho và FEFO (`docs/60`, `docs/61`)
 - Trang `/issues/new` (mọi vai trò ghi kho): `issue-form.tsx`. Xem trước qua `POST /api/issues/preview`, ghi qua `POST /api/issues`. FEFO, quy đổi đơn vị, thiếu hàng hoàn toàn do Backend; web chỉ hiển thị và gửi lại đúng chữ số.
 - Chữ ký xem trước = thân request xem trước: đổi SKU, đơn vị, số lượng, lô, lý do, thời điểm thì bỏ kết quả cũ. Ghi sổ chỉ bật khi xem trước `feasible`.
