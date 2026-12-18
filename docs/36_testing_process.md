@@ -76,6 +76,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.3e | 445 | 100 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-142222-f6ff`, commit `84a3745`, `commitDirty = False`; `Test-Full` `full-20261217-142527` PASS; CI #54 và Web CI #26 PASS trên `25b6eaa`): thêm 61 unit (19 `list-params`, 4 `guards`, 7 `exact-factors`, 31 `exact-json`) và 9 E2E tích hợp; vượt ước lượng 396/100 ở unit. Backend `Test-All` giữ 859 | 17/12/2026 (nghiệm thu local 4.3e) |
 | 4.4a | 505 | 104 | **Chốt 17/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261217-152624-117a`, commit `161b481`, `commitDirty = False`): thêm 60 unit và 4 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 17/12/2026 (nghiệm thu local 4.4a) |
 | 4.4b | 540 | 115 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-161346-fdb9`, commit `88d3009`, `commitDirty = False`): thêm 35 unit và 11 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4b) |
+| 4.4c | 556 | 125 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-192211-7f5f`, commit `fe25bdd`, `commitDirty = False`): thêm 16 unit và 10 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4c) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |

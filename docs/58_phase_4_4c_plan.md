@@ -1,6 +1,6 @@
 # Smart Inventory — 58. Kế hoạch Phase 4.4c: Tồn đầu kỳ (Opening)
 
-Ngày 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (QĐ1-QĐ5 mặc định, kèm yêu cầu bổ sung ghi ở `docs/59` mục 2); đã triển khai, chờ nghiệm thu: xem `docs/59`. Nền: `main` tại `0936d55`; baseline 540 unit / 115 E2E, Backend 859.
+Ngày 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (QĐ1-QĐ5 mặc định, kèm yêu cầu bổ sung ghi ở `docs/59` mục 2); **COMPLETED local 18/12/2026** (commit `fe25bdd`, báo cáo `20261218-192211-7f5f`): xem `docs/59`. Nền: `main` tại `0936d55`; baseline 540 unit / 115 E2E, Backend 859.
 Kế thừa `docs/54` (Q1-Q10, nhất là Q6), `docs/56`, `docs/57`. Không đổi nghiệp vụ, Backend, API, allowlist, dependency, CI.
 
 ## 1. Phạm vi
