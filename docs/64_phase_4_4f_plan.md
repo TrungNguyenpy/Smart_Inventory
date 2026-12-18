@@ -1,6 +1,6 @@
 # Smart Inventory — 64. Kế hoạch Phase 4.4f: Integration & Acceptance (đóng Phase 4.4)
 
-Ngày 18/12/2026. Trạng thái: **ĐÃ TRIỂN KHAI, CHỜ NGHIỆM THU** (QĐ1–QĐ6 mặc định đã được chủ dự án duyệt 18/12/2026 21:20). Chưa đánh dấu COMPLETED; Test-Web/Test-Full chưa chạy. Nền: `main` tại `43fc063` (đã `git fetch`, khớp bản chủ dự án đã push); baseline 610 unit / 146 E2E, Backend 859.
+Ngày 18/12/2026. Trạng thái: **ĐÃ TRIỂN KHAI; LOCAL ACCEPTANCE PASS, chờ chủ dự án xác nhận** (`docs/65`) (QĐ1–QĐ6 mặc định đã được chủ dự án duyệt 18/12/2026 21:20). Chưa đánh dấu COMPLETED; Test-Web và Test-Full PASS trên commit `f5a8c3f` (mục 10.7). Nền: `main` tại `43fc063` (đã `git fetch`, khớp bản chủ dự án đã push); baseline 610 unit / 146 E2E, Backend 859.
 Kế thừa `docs/54` (dòng 4.4f: "Ma trận quyền, cache, phiên, tablet 768 px, tài liệu"), `docs/55`, `docs/57`, `docs/59`, `docs/61`, `docs/63`. Không đổi nghiệp vụ, Backend, migration, API, allowlist, proxy, dependency, CI.
 
 ## 1. Bản chất của đợt này
@@ -128,3 +128,6 @@ Mục mở khác (hoãn): đảo Tồn đầu nhập nhầm (4.5); route chứng
 1. Hành trình: tôi kiểm tồn bằng regex trên chữ nối của cả dòng (`...ml30030000400...`) nên không khớp dù ô "300" đã đúng ngay sau Tồn đầu. Sửa: kiểm ô `300`/`500`/`350`/`300` của dòng SKU, không nới giá trị.
 2. Ma trận vai trò: `openingStatusAs` gửi Tồn đầu không mã lô/hạn dùng cho SKU có theo dõi hạn dùng nên Backend trả 422 (không phải 201). Sửa: dùng SKU không theo dõi hạn dùng; vẫn kiểm MANAGER 201 và STAFF 403.
 Giả định khóa tài khoản/đổi quyền (test 6) được Backend xác nhận: PASS.
+
+### 10.7. Kết quả cuối
+Commit `f5a8c3f`, `commitDirty = False`: Test-Web 789/789 (`20261218-214208-3573`), Test-Full PASS (`full-20261218-214709`, Backend 859/859). Baseline 620 / 153. CI: NO RUN. Chi tiết `docs/65`.
