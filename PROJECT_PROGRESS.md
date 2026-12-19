@@ -8,7 +8,9 @@ Cập nhật: 19/12/2026 (**Phase 04 ADMIN WEB COMPLETED 19/12/2026** (4.1–4.7
 | 02 Database Design | COMPLETED 100% (chủ dự án nghiệm thu 06/12/2026 trên Docker local; commit `9ee0c79`, đóng giai đoạn `ae5e18d`) |
 | 03 Backend | COMPLETED (chủ dự án nghiệm thu 3.5.5b và đóng Backend 14/12/2026; baseline Test-All 859). Gồm đợt 3.1-3.5; chi tiết ở bảng "Đợt triển khai" bên dưới |
 | 04 Admin Web | **COMPLETED 19/12/2026**: triển khai đủ 4.1–4.7 (gồm 4.5S); Test-Full tích hợp 2075/2075 PASS (Backend 872, Web 1203; baseline 938 unit / 249 E2E); CI #71 / Web CI #43 PASS trên dab2676; chủ dự án xác nhận đóng (kiểm hiển thị OWNER qua ảnh, không tuyên bố kiểm tay toàn bộ). Hồ sơ docs/81; lịch sử từng đợt bên dưới. |
-| 05 Mobile | CHƯA CHỐT |
+| 05 Mobile | DEFERRED — chủ dự án tạm hoãn 19/12/2026 |
+
+**Hoàn thiện UI/UX V1 (sau Phase 04):** đã triển khai, chờ nghiệm thu trên máy của chủ dự án. Giữ nguyên nghiệp vụ và baseline đã nghiệm thu 938 unit / 249 E2E, Backend 872. Hồ sơ `docs/82_admin_web_ui_polish.md`.
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
 Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).

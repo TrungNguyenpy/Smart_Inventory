@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ui/error-alert";
@@ -16,8 +17,9 @@ export function LoadingState({ rows = 3 }: { rows?: number }) {
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="grid justify-items-center gap-1 px-4 py-10 text-center">
-      <p className="font-medium">{title}</p>
+    <div className="grid justify-items-center gap-2 px-4 py-12 text-center">
+      <span aria-hidden="true" className="grid size-11 place-items-center rounded-full bg-subtle text-muted"><Inbox size={23} strokeWidth={1.7} /></span>
+      <p className="font-semibold">{title}</p>
       {description && <p className="text-muted">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>

@@ -52,15 +52,15 @@ export function DataTable<T>({ label, columns, page, getRowId, loading, error, o
   if (error && !page) return <ErrorState error={error} onRetry={onRetry} />;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-3">
       {error && <ErrorState error={error} onRetry={onRetry} />}
-      <div className="overflow-x-auto rounded-panel border border-line bg-surface">
+      <div className="min-w-0 overflow-x-auto rounded-panel border border-line bg-surface shadow-panel">
         <table aria-label={label} aria-busy={loading || undefined} className={cn("w-full border-collapse", loading && page && "opacity-60")}>
           <thead>
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
                 {group.headers.map((header) => (
-                  <th key={header.id} scope="col" className={cn(cell, "text-[13px] font-medium text-muted", header.column.columnDef.meta?.align === "right" && "text-right")}>
+                  <th key={header.id} scope="col" className={cn(cell, "bg-subtle text-[13px] font-semibold text-muted", header.column.columnDef.meta?.align === "right" && "text-right")}>
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </th>
                 ))}
@@ -82,7 +82,7 @@ export function DataTable<T>({ label, columns, page, getRowId, loading, error, o
                 tabIndex={onRowOpen ? 0 : undefined}
                 onClick={onRowOpen ? () => onRowOpen(row.original) : undefined}
                 onKeyDown={onRowOpen ? (event) => onKeyDown(event, row.original) : undefined}
-                className={cn("hover:bg-subtle", onRowOpen && cn("cursor-pointer -outline-offset-2", focusRing))}
+                className={cn("hover:bg-accent-soft", onRowOpen && cn("cursor-pointer -outline-offset-2", focusRing))}
               >
                 {row.getVisibleCells().map((item) => (
                   <td key={item.id} className={cn(cell, item.column.columnDef.meta?.align === "right" && "text-right tabular-nums")}>
@@ -96,7 +96,7 @@ export function DataTable<T>({ label, columns, page, getRowId, loading, error, o
         {page && page.items.length === 0 && <EmptyState title={emptyTitle} />}
       </div>
       {page && page.totalPages > 0 && (
-        <div className="flex items-center justify-end gap-2 text-[13px] text-muted">
+        <div className="flex flex-wrap items-center justify-end gap-2 text-[13px] text-muted">
           <span>
             Trang {page.page + 1}/{page.totalPages} · {formatQuantity(page.totalItems)} dòng
           </span>

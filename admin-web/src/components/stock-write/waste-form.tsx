@@ -283,7 +283,7 @@ export function WasteForm() {
 
       {!showUnresolved && (
         <>
-          <fieldset disabled={locked} className="grid min-w-0 gap-2 sm:grid-cols-2">
+          <fieldset disabled={locked} className="grid min-w-0 items-start gap-3 rounded-panel border border-line bg-surface p-4 shadow-panel sm:grid-cols-2">
             <Field label="Lý do hủy" hint="Bắt buộc, 3-200 ký tự" error={checked ? reasonError : undefined}>
               {(control) => <Input {...control} value={data.reason} onChange={(event) => draft.setData({ ...data, reason: event.target.value })} />}
             </Field>

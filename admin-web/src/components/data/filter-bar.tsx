@@ -14,7 +14,7 @@ export function FilterBar({ children, active, onReset }: { children: ReactNode; 
   const [resets, setResets] = useState(0);
   return (
     <ResetCount.Provider value={resets}>
-      <div role="search" className="flex flex-wrap items-center gap-2">
+      <div role="search" className="flex min-w-0 flex-wrap items-center gap-2 rounded-panel border border-line bg-surface p-3 shadow-panel">
         {children}
         {active && (
           <Button

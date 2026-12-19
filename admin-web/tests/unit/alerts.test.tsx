@@ -110,6 +110,24 @@ describe("Tổng quan", () => {
     expect(within(table).getByRole("link", { name: "Nguy cơ hết hạn" }).getAttribute("href")).toBe("/alerts?type=EXPIRY_RISK");
   });
 
+  it.each(["OWNER", "MANAGER", "STAFF"] as const)("thao tác nhanh theo đúng quyền %s và chỉ liên kết đến trang có sẵn", async (role) => {
+    session.role = role;
+    backend({});
+    show(<Overview />);
+    const actions = screen.getByRole("region", { name: "Thao tác nhanh" });
+    for (const [label, href] of [
+      ["Tạo phiếu nhập", "/receipts/new"], ["Tạo phiếu xuất", "/issues/new"],
+      ["Tra cứu số tồn", "/inventory"], ["Mở đợt kiểm kê", "/stocktakes"],
+    ]) {
+      expect(within(actions).getByRole("link", { name: new RegExp(label!) }).getAttribute("href")).toBe(href);
+    }
+    const purchase = within(actions).queryByRole("link", { name: /Xem đề xuất nhập/ });
+    if (role === "STAFF") expect(purchase).toBeNull();
+    else expect(purchase?.getAttribute("href")).toBe("/replenishment");
+    await waitFor(() => expect(requests).toHaveLength(role === "STAFF" ? 5 : 6));
+    expect(requests.every((request) => request.startsWith("/api/alerts?"))).toBe(true);
+  });
+
   it("gọi từng loại một lần (độc lập, không trùng) và đều kèm size=1", async () => {
     backend({});
     show(<Overview />);

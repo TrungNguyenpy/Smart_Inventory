@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@/components/session/session-provider";
@@ -45,18 +46,20 @@ export function UserActions() {
   }
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
       {error && (
         <span role="alert" className="text-[13px] text-danger">
           {error}
         </span>
       )}
-      <span className="hidden max-w-48 truncate font-medium md:inline">{user.fullName}</span>
+      <span aria-hidden="true" className="hidden size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent md:grid">{user.fullName.trim().slice(0, 1).toLocaleUpperCase("vi-VN") || "?"}</span>
+      <span className="hidden max-w-40 truncate font-medium md:inline">{user.fullName}</span>
       <Badge tone="info">{ROLE_LABELS[user.role] ?? user.role}</Badge>
       <Link href="/account/password" className="whitespace-nowrap text-accent underline-offset-4 hover:underline">
         Đổi mật khẩu
       </Link>
       <Button loading={leaving} onClick={askOrLeave}>
+        <LogOut aria-hidden="true" size={15} />
         Đăng xuất
       </Button>
       <ConfirmDialog

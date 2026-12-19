@@ -299,7 +299,7 @@ export function IssueForm() {
 
       {!showUnresolved && (
         <>
-          <fieldset disabled={locked} className="grid min-w-0 gap-2 sm:grid-cols-2">
+          <fieldset disabled={locked} className="grid min-w-0 items-start gap-3 rounded-panel border border-line bg-surface p-4 shadow-panel sm:grid-cols-2">
             <Field label="Ghi chú" error={headerProblems.note}>
               {(control) => <Input {...control} value={data.note} onChange={(event) => draft.setData({ ...data, note: event.target.value })} />}
             </Field>

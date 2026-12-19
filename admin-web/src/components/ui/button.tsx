@@ -4,7 +4,7 @@ import { Spinner } from "./spinner";
 import { disabledState, focusRing } from "./styles";
 
 const variants = {
-  primary: "border-accent bg-accent text-white enabled:hover:border-accent-hover enabled:hover:bg-accent-hover",
+  primary: "border-accent bg-accent text-white shadow-panel enabled:hover:border-accent-hover enabled:hover:bg-accent-hover",
   secondary: "border-line-strong bg-surface text-ink enabled:hover:bg-subtle",
   ghost: "border-transparent bg-transparent text-ink enabled:hover:bg-subtle",
   danger: "border-danger bg-danger text-white enabled:hover:border-danger-hover enabled:hover:bg-danger-hover",
@@ -38,7 +38,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border font-medium",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-control border font-semibold transition-colors",
         variants[variant],
         sizes[size],
         focusRing,

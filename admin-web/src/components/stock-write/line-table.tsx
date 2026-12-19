@@ -32,10 +32,10 @@ export function LineTable<L extends LineBase>({ lines, disabled, onAdd, onRemove
           key={line.key}
           disabled={disabled}
           aria-label={`Dòng ${index + 1}`}
-          className="flex min-w-0 flex-wrap items-start gap-2 rounded-panel border border-line bg-surface p-2"
+          className="flex min-w-0 flex-wrap items-start gap-2 rounded-panel border border-line bg-surface p-3 shadow-panel"
           onKeyDown={(event) => onKeyDown(event, index)}
         >
-          <span aria-hidden="true" className="w-6 pt-6 text-right text-[13px] text-muted">
+          <span aria-hidden="true" className="mt-6 grid size-7 shrink-0 place-items-center rounded-control bg-subtle text-[13px] font-semibold tabular-nums text-muted">
             {index + 1}
           </span>
           {children(line, index)}
