@@ -90,7 +90,8 @@ async function second(browser: Browser, account: { username: string; password: s
 async function openReview(page: Page, id: number): Promise<void> {
   await page.goto(`/stocktakes/${id}/review`);
   await page.getByRole("button", { name: "Xem số liệu đối chiếu" }).click();
-  await expect(reviewTable(page)).toBeVisible();
+  // Mặc định chỉ hiện dòng có chênh lệch: đợt đếm khớp hết thì không có bảng. Thanh công cụ (nút duyệt) luôn có.
+  await expect(page.getByRole("button", { name: "Duyệt và ghi sổ", exact: true })).toBeVisible();
 }
 
 /** Mở hộp thoại duyệt, nhập lý do, KHÔNG bấm gửi. */
