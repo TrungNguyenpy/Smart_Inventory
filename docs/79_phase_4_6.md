@@ -1,6 +1,6 @@
 # Phase 4.6: Gợi ý nhập, đơn đã đặt và nhật ký (Admin Web)
 
-Ngày: 19/12/2026. Trạng thái: **WEB LOCAL PASS, chờ Test-Full và CI cuối Phase 4**. Gốc: `7dd2f88`.
+Ngày: 19/12/2026. Trạng thái: **LOCAL ACCEPTANCE PASS 19/12/2026, chờ CI/Web CI cuối Phase 4**. Gốc: `7dd2f88`.
 Phạm vi theo `docs/30` và `docs/54` Q7. Dùng Backend hiện có; **không đổi** Backend, migration V1-V4, allowlist, proxy, dependency, CI. Không làm 4.7 (Import CSV, vẫn "đợt 4.7" trong menu).
 
 ## 1. Chức năng
@@ -49,7 +49,7 @@ Sửa: `exact-decode.ts`, `nav.ts`, `alerts.ts`, `alert-list.tsx`, `inbound-form
 - Spec riêng: 6/6 PASS, RunId `20261219-195500-69f0`.
 - Test-Web đầy đủ: 1179/1179 PASS, 0 FAIL, 0 SKIP, exit 0; RunId `20261219-195637-a395`. 918 unit thực tế (919 mục), 245 E2E (248 mục). Baseline mới 918/245; Backend 872 theo 4.5S.
 - Lần đầu 5/6 PASS (RunId `20261219-194007-47f9`, commit `ce21656`): test tạo đơn chưa chọn đơn vị bắt buộc. Lần tiếp theo vẫn lỗi (`20261219-194901-6bf8`, patch chưa áp). Fix1 chọn đơn vị, kiểm HTTP 201 và audit đúng một lần; chỉ sửa spec.
-- CI và Web CI 4.5S trên `7dd2f88`: PASS theo xác nhận của chủ dự án (chưa có run ID). CI 4.6, Test-Full 4.6, kiểm tay chưa ghi nhận; thực hiện nghiệm thu tích hợp cuối 4.7, không tuyên bố COMPLETED trước đó.
+- CI và Web CI 4.5S trên `7dd2f88`: PASS theo xác nhận của chủ dự án (chưa có run ID). Không có Test-Full/CI riêng cho 4.6; nghiệm thu tích hợp cuối 4.7 (xem docs/81). Kiểm tay chưa ghi nhận.
 
 ## 6. Nghiệm thu trên máy (PowerShell, từ thư mục gốc repo, cây sạch)
 ```powershell
@@ -62,7 +62,7 @@ git am .\patches\0001-feat-web-4.6-goi-y-nhap-don-da-dat-nhat-ky.patch
 .\ops\Test-Full.ps1
 ```
 Checklist kiểm tay: (1) OWNER mở `/replenishment`, lọc "Cần đặt", Enter vào chi tiết, đối chiếu một SKU với công thức; (2) "Ghi nhận đặt hàng" bấm đúp, chỉ 1 đơn; (3) `/expected-orders` dời ngày, đóng đơn; (4) nhập kho có gắn đơn, đơn giảm phần còn lại; (5) `/audit-logs` thấy dòng tạo/dời/đóng; (6) STAFF không thấy Gợi ý nhập, Nhật ký, nút ghi đơn; (7) tắt mạng lúc tạo đơn rồi "Kiểm tra" và "Gửi lại" không tạo trùng.
-Baseline đã cập nhật theo Test-Web thực tế (918/245). Test-Full và CI cuối Phase 4 vẫn là điều kiện để đóng hoàn toàn; không áp patch tài liệu 0002 cũ.
+Baseline riêng 4.6 theo Test-Web thực tế (918/245); baseline tích hợp hiện hành 938/249. Test-Full tích hợp cuối 4.7 đã PASS 2075/2075, RunId `full-20261219-204146`, Web RunId `20261219-205009-0007`. CI/Web CI cuối Phase 4 chưa xác nhận; không áp patch tài liệu 0002 cũ. Xem docs/81.
 
 ## 7. Giới hạn đã biết
 - E2E đã PASS trên máy chủ dự án; kiểm tay chưa ghi nhận.
