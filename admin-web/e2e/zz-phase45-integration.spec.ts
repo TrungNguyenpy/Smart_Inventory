@@ -761,14 +761,20 @@ async function bigBoundary(page: Page, tag: string, factorLiteral: string, expec
   expect(lot.quantity).toBe(BigInt(expected.counted));
 
   // Mở lại bằng GET: chữ số vẫn nguyên, chi tiết trước duyệt là "—".
-  await page.reload();
-  // Khi mở lại bằng GET, nhãn lô có thể không phải mã lô: chọn đúng dòng dữ liệu duy nhất (lô còn lại đếm khớp nên không có điều chỉnh).
+  // Mở lại bằng điều hướng đầy đủ tới `/stocktakes/{id}` (như 4.5e): tải lại ngay tại `/review` chỉ hiện thông báo "đợt đã ghi sổ", không có bảng kết quả,
+  // vì kết quả duyệt trong bộ nhớ trang bị mất. Chi tiết kết quả của đợt POSTED nằm ở trang đợt.
+  await page.goto(`/stocktakes/${id}`);
+  await expect(resultRegion(page)).toBeVisible();
+  // Chọn đúng dòng dữ liệu duy nhất (lô còn lại đếm khớp nên không có điều chỉnh); số dòng vẫn được khẳng định.
   const dataRows = resultTable(page).getByRole("row").filter({ has: page.getByRole("cell") });
   await expect(dataRows).toHaveCount(1);
   const reopened = dataRows.getByRole("cell");
-  await expect(reopened.nth(3)).toHaveText("—");
+  await expect(reopened.nth(3)).toHaveText("—"); // tồn trước duyệt chỉ có trong phản hồi duyệt
+  await expect(reopened.nth(4)).toHaveText("—");
   expect(digits(await reopened.nth(2).innerText())).toBe(expected.system);
   expect(digits(await reopened.nth(5).innerText())).toBe(expected.counted);
+  expect(digits(await reopened.nth(6).innerText())).toBe(expected.delta);
+  expect(await page.locator("body").innerText()).not.toMatch(/\d[eE]\+\d/);
 }
 
 test("số lớn vượt 2^53: hệ thống 9007199254740998, đếm 9007199254740993 giữ nguyên từng chữ số qua đếm, đối chiếu, duyệt và kết quả", async ({ page }) => {
