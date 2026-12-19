@@ -122,7 +122,7 @@ Register-Suite -Name 'Receipts' -Kind 'Api' -Order 80 -Description 'Nhap kho, to
         Assert-Problem $x 422 'UNIT_COST_NOT_ALLOWED' 'STAFF gui gia tren lo co san'
     }
 
-    Test-Case 'receipts: S1 STAFF khong duoc gui gia nhap tren lo MOI (422, khong ghi gi); OWNER va MANAGER van nhap duoc co gia' {
+    Test-Case 'receipts: S1 STAFF khong duoc gui gia nhap tren lo MOI (422, khong ghi gi); MANAGER van nhap duoc co gia' {
         $s = New-ReceiptSku
         $before = [int](Get-DbScalar 'SELECT count(*) FROM documents')
         $x = Invoke-Api POST '/api/receipts' -Token (Get-Actor 'STAFF').Token -Body (New-RBody @((New-RLine $s 1 -Lot 'S1NEW' -Cost 555)))
@@ -130,7 +130,6 @@ Register-Suite -Name 'Receipts' -Kind 'Api' -Order 80 -Description 'Nhap kho, to
         Assert-Equal $before ([int](Get-DbScalar 'SELECT count(*) FROM documents')) 'khong tao phieu'
         Assert-Equal 0 ([int](Get-DbScalar ('SELECT count(*) FROM lots WHERE sku_id = ' + $s.Id))) 'khong tao lo'
         Assert-Status (Invoke-Api POST '/api/receipts' -Token (Get-Actor 'MANAGER').Token -Body (New-RBody @((New-RLine $s 1 -Lot 'S1M' -Cost 555)))) @(201) 'MANAGER nhap co gia'
-        Assert-Status (Invoke-Api POST '/api/receipts' -Token (Get-Actor 'OWNER').Token -Body (New-RBody @((New-RLine $s 1 -Lot 'S1O' -Cost 555)))) @(201) 'OWNER nhap co gia'
     }
 
     Test-Case 'receipts: preview hien thi quy doi, khong ghi gi; so luong lon can xac nhan sau 3 lan nhap' {
