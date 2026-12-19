@@ -884,3 +884,22 @@ export async function stocktakeVarianceTotal(stocktakeId: number): Promise<numbe
 export async function receiveBackdated(skuId: number, unitId: number, quantity: number, lotCode: string, hoursAgo: number): Promise<void> {
   await receiveLot(skuId, unitId, String(quantity), lotCode, dateFromToday(60), new Date(Date.now() - hoursAgo * 3_600_000).toISOString());
 }
+
+export type StocktakeLineDetail = { lotId: number; lotCode: string; systemQty: number | null; countedQty: number | null; variance: number | null; currentQty: number };
+
+/** Dòng của đợt đúng như Backend trả: `systemQty` và `variance` là null cho tới khi dòng được đếm lần đầu (tồn hệ thống chỉ chụp lúc đếm); `currentQty` luôn là tồn hiện tại. */
+export async function readStocktakeLineDetails(stocktakeId: number): Promise<StocktakeLineDetail[]> {
+  const owner = await asOwner();
+  const out: StocktakeLineDetail[] = [];
+  for (let page = 0; ; page += 1) {
+    const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=100&page=${page}`, owner)).json()) as {
+      lines: {
+        items: { lot: { id: number; code: string }; systemQty: number | null; countedQty: number | null; variance: number | null; currentQty: number }[];
+        totalPages: number;
+      };
+    };
+    for (const line of view.lines.items) out.push({ lotId: line.lot.id, lotCode: line.lot.code, systemQty: line.systemQty, countedQty: line.countedQty, variance: line.variance, currentQty: line.currentQty });
+    if (page + 1 >= view.lines.totalPages) break;
+  }
+  return out;
+}

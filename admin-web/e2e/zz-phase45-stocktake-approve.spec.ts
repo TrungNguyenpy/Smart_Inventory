@@ -11,6 +11,7 @@ import {
   issueDirect,
   onHand,
   openStocktakeDirect,
+  readStocktakeLineDetails,
   readStocktakeLines,
   receiveBackdated,
   receiveLot,
@@ -340,11 +341,20 @@ test("đếm mù được giữ: số hệ thống chỉ ở màn đối chiếu
   const [sku] = await seedStockedSkus(uniqueSkuCode("KK5E9"), 1);
   await receiveLot(sku!.skuId, sku!.unitId, "98765", "LBIG", futureDate(60)); // tồn hệ thống 98.765 duy nhất để dò rò rỉ
   const id = await newStocktake([sku!.skuId]);
-  const lines = await readStocktakeLines(id);
-  const big = lines.find((line) => line.lotCode === "LBIG")!;
-  expect(big.systemQty).toBe(98765);
-  expect((await countRaw(counter, id, big.lotId, sku!.unitId, 98760)).status).toBe(201); // lệch 5, không cần ghi chú
-  expect((await countRaw(counter, id, lines.find((line) => line.lotCode === "L1")!.lotId, sku!.unitId, 10)).status).toBe(201);
+  // Backend chỉ chụp tồn hệ thống vào dòng lúc đếm lần đầu: trước đó systemQty và variance là null, currentQty là tồn thật.
+  const before = await readStocktakeLineDetails(id);
+  const bigBefore = before.find((line) => line.lotCode === "LBIG")!;
+  expect([bigBefore.systemQty, bigBefore.countedQty, bigBefore.variance, bigBefore.currentQty]).toEqual([null, null, null, 98765]);
+  const bigCount = await countRaw(counter, id, bigBefore.lotId, sku!.unitId, 98760); // lệch 5, không cần ghi chú
+  expect([bigCount.status, bigCount.code]).toEqual([201, null]);
+  const l1 = before.find((line) => line.lotCode === "L1")!;
+  expect((await countRaw(counter, id, l1.lotId, sku!.unitId, 10)).status).toBe(201);
+  await expect
+    .poll(async () => {
+      const line = (await readStocktakeLineDetails(id)).find((item) => item.lotCode === "LBIG")!;
+      return [line.systemQty, line.countedQty, line.variance];
+    })
+    .toEqual([98765, 98760, -5]);
 
   await signIn(page, approver);
   await page.goto(`/stocktakes/${id}`);
