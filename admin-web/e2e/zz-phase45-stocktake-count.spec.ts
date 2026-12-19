@@ -43,6 +43,19 @@ async function countAndWait(page: Page, input: ReturnType<typeof qty>, value: st
   return response.status();
 }
 
+/**
+ * Đếm một số lệch quá 10% so với tồn (seed: 10 đơn vị gốc mỗi lô) hoặc đếm 0: Backend bắt buộc ghi chú.
+ * Đi đúng luồng người dùng: lần đầu không ghi chú -> 422 NOTE_REQUIRED, ô ghi chú mở sẵn, nhập ghi chú rồi bấm Lưu -> 201.
+ */
+async function countWithNote(page: Page, code: string, lot: string, value: string, note: string): Promise<void> {
+  expect(await countAndWait(page, qty(page, code, lot), value)).toBe(422);
+  const field = page.getByLabel(`Nội dung ghi chú ${code} lô ${lot}`);
+  await expect(field).toBeVisible();
+  await field.fill(note);
+  const [response] = await Promise.all([page.waitForResponse((r) => isCount(r.url(), r.request().method())), page.getByRole("button", { name: `Lưu ${code} lô ${lot}` }).click()]);
+  expect(response.status(), await response.text()).toBe(201);
+}
+
 async function newStocktake(skuIds: number[]): Promise<number> {
   const made = await openStocktakeDirect(skuIds);
   expect(made.status).toBe(201);
@@ -58,18 +71,21 @@ async function second(browser: Browser, account: Account): Promise<Page> {
 
 test("đếm đúng, đếm 0 và đếm lại: Backend giữ lần cuối, lịch sử có lần cũ bị thay thế", async ({ page }) => {
   const manager = await createAccount("MANAGER");
-  const [sku] = await seedStockedSkus(uniqueSkuCode("KK5D"), 1);
+  const [sku] = await seedStockedSkus(uniqueSkuCode("KK5D"), 1); // tồn 10: 9 và 11 lệch đúng 10% nên không cần ghi chú
   const id = await newStocktake([sku!.skuId]);
   await signIn(page, manager);
   await open(page, id);
-  expect(await countAndWait(page, qty(page, sku!.code), "7")).toBe(201);
-  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(7);
-  expect(await countAndWait(page, qty(page, sku!.code), "0")).toBe(201); // 0 là số đếm hợp lệ, khác chưa đếm
+  expect(await countAndWait(page, qty(page, sku!.code), "9")).toBe(201);
+  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(9);
+  expect(await countAndWait(page, qty(page, sku!.code), "11")).toBe(201); // đếm lại
+  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(11);
+  await countWithNote(page, sku!.code, "L1", "0", "Kệ trống, hàng đã chuyển đi"); // 0 là số đếm hợp lệ nhưng khi tồn > 0 cần ghi chú
+  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(0);
   const lines = await readStocktakeLines(id);
-  expect(lines[0]!.countedQty).toBe(0);
-  expect(lines[0]!.countCount).toBe(2);
-  const history = await readCountHistory(id, lines[0]!.lotId);
-  expect(history.map((h) => [h.countedQty, h.superseded])).toEqual([[0, false], [7, true]]);
+  expect(lines[0]!.countCount).toBe(3);
+  await expect
+    .poll(async () => (await readCountHistory(id, lines[0]!.lotId)).map((h) => [h.countedQty, h.superseded]))
+    .toEqual([[0, false], [11, true], [9, true]]);
 
   await page.getByRole("button", { name: `Lịch sử ${sku!.code} lô L1` }).click();
   const dialog = page.getByRole("table", { name: "Lịch sử đếm" });
@@ -81,16 +97,22 @@ test("đếm mù: số hệ thống và chênh lệch không xuất hiện trong
   const manager = await createAccount("MANAGER");
   const sku = await createSku({ code: uniqueSkuCode("KK5D"), name: "Kiểm kê tồn lớn" });
   const unit = (await readSkuUnits(sku.id)).find((u) => u.factor === 1)!;
-  await receiveLot(sku.id, unit.id, "98765.4321", "LX", futureDate(60));
+  await receiveLot(sku.id, unit.id, "98765", "LX", futureDate(60));
   const id = await newStocktake([sku.id]);
   await signIn(page, manager);
   await open(page, id);
   expect(await countAndWait(page, qty(page, sku.code, "LX"), "1")).toBe(422); // lệch lớn: Backend đòi ghi chú
   await expect(page.getByText(/cần ghi chú 3-200 ký tự/)).toBeVisible();
   await expect(page.getByLabel(`Nội dung ghi chú ${sku.code} lô LX`)).toBeVisible();
-  const text = (await page.locator("body").innerText()) + JSON.stringify(await page.evaluate(() => ({ ...sessionStorage })));
-  expect(text).not.toMatch(/98[.,]?765/);
-  expect(text).not.toMatch(/chênh lệch/i);
+  // Câu cố định của NOTE_REQUIRED (có chữ "chênh lệch", không kèm số) được phép; mọi chỗ khác thì không.
+  const fixed = "Số đếm chênh lệch đáng kể so với hệ thống, cần ghi chú 3-200 ký tự.";
+  const shown = await page.locator("body").innerText();
+  expect(shown).toContain(fixed);
+  const text = shown.replace(fixed, "") + JSON.stringify(await page.evaluate(() => ({ ...sessionStorage })));
+  expect(text).not.toMatch(/98[.,]?765/); // tồn hệ thống
+  expect(text).not.toMatch(/98[.,]?764/); // độ lệch 1 - 98765
+  expect(text).not.toMatch(/chênh lệch|tồn hệ thống|variance|systemQty/i);
+  expect(text).not.toMatch(/\d\s?%/); // phần trăm lệch
   await page.getByLabel(`Nội dung ghi chú ${sku.code} lô LX`).fill("Hàng đổ vỡ khi chuyển kho");
   const [response] = await Promise.all([page.waitForResponse((r) => isCount(r.url(), r.request().method())), page.getByRole("button", { name: `Lưu ${sku.code} lô LX` }).click()]);
   expect(response.status()).toBe(201);
@@ -110,8 +132,8 @@ test("đếm theo đơn vị quy đổi: hệ số nhân đúng; số không quy
   expect(await countAndWait(page, qty(page, sku!.code), "0,5")).toBe(422); // 0,5 x 3 = 1,5: không nguyên
   await expect(table(page)).toContainText(/số nguyên/i);
   expect((await readStocktakeLines(id))[0]!.countedQty).toBeNull();
-  expect(await countAndWait(page, qty(page, sku!.code), "2")).toBe(201);
-  expect((await readStocktakeLines(id))[0]!.countedQty).toBe(6);
+  expect(await countAndWait(page, qty(page, sku!.code), "3")).toBe(201); // 3 hop x 3 = 9 đơn vị gốc, lệch 10%: không cần ghi chú
+  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(9);
   expect(await readCountHistory(id, (await readStocktakeLines(id))[0]!.lotId)).toHaveLength(1);
   expect(await unitIdOf(sku!.skuId, "hop")).toBeGreaterThan(0);
 });
@@ -125,15 +147,14 @@ test("hai người cùng đếm một lô: lần ghi sau thắng, lần trước
   await open(page, id);
   const other = await second(browser, b);
   await open(other, id);
-  await qty(other, sku!.code).fill("8"); // B bắt đầu nhập khi dòng còn chưa ai đếm
-  expect(await countAndWait(page, qty(page, sku!.code), "5")).toBe(201); // A đếm xong trước
+  await qty(other, sku!.code).fill("11"); // B bắt đầu nhập khi dòng còn chưa ai đếm
+  expect(await countAndWait(page, qty(page, sku!.code), "9")).toBe(201); // A đếm xong trước
   const [response] = await Promise.all([other.waitForResponse((r) => isCount(r.url(), r.request().method())), qty(other, sku!.code).press("Enter")]);
   expect(response.status()).toBe(201);
   await expect(other.getByText(/Có người khác cũng đếm dòng này trong lúc bạn nhập/)).toBeVisible();
+  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(11);
   const lines = await readStocktakeLines(id);
-  expect(lines[0]!.countedQty).toBe(8);
-  const history = await readCountHistory(id, lines[0]!.lotId);
-  expect(history.map((h) => [h.countedQty, h.superseded])).toEqual([[8, false], [5, true]]);
+  await expect.poll(async () => (await readCountHistory(id, lines[0]!.lotId)).map((h) => [h.countedQty, h.superseded])).toEqual([[11, false], [9, true]]);
   await other.context().close();
 });
 
@@ -200,14 +221,16 @@ test("mất phản hồi dù máy chủ đã nhận: khóa dòng, Kiểm tra r�
   const id = await newStocktake([sku!.skuId]);
   await signIn(page, manager);
   await open(page, id);
+  let serverStatus = 0;
   await page.route(/\/api\/stocktakes\/\d+\/counts$/, async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    await route.fetch(); // máy chủ đã ghi
+    serverStatus = (await route.fetch()).status(); // máy chủ đã xử lý thật
     return route.abort("connectionreset"); // nhưng phản hồi không về tới trình duyệt
   }, { times: 1 });
-  await qty(page, sku!.code).fill("6");
+  await qty(page, sku!.code).fill("9");
   await qty(page, sku!.code).press("Enter");
   await expect(reconcile(page)).toBeVisible();
+  expect(serverStatus, "máy chủ phải ghi thật (201) trước khi ngắt phản hồi").toBe(201);
   await expect(qty(page, sku!.code)).toHaveCount(0);
   expect(await stocktakeCountTotal(id)).toBe(1);
   await reconcile(page).getByRole("button", { name: /^Kiểm tra / }).click();
@@ -217,7 +240,7 @@ test("mất phản hồi dù máy chủ đã nhận: khóa dòng, Kiểm tra r�
   expect(response.headers()["idempotent-replayed"]).toBe("true");
   await expect(reconcile(page)).toHaveCount(0);
   expect(await stocktakeCountTotal(id)).toBe(1); // không ghi trùng
-  expect((await readStocktakeLines(id))[0]!.countedQty).toBe(6);
+  await expect.poll(async () => (await readStocktakeLines(id))[0]!.countedQty).toBe(9);
 });
 
 test("mất kết nối trước khi máy chủ nhận, rồi tải lại trang: khung đối soát còn nguyên và không tự gửi; gửi lại ghi đúng một lần", async ({ page }) => {
@@ -227,7 +250,7 @@ test("mất kết nối trước khi máy chủ nhận, rồi tải lại trang:
   await signIn(page, manager);
   await open(page, id);
   await page.route(/\/api\/stocktakes\/\d+\/counts$/, (route) => (route.request().method() === "POST" ? route.abort("connectionreset") : route.fallback()), { times: 1 });
-  await qty(page, sku!.code).fill("3");
+  await qty(page, sku!.code).fill("11"); // hợp lệ về nghiệp vụ (lệch 10%): lần gửi lại sau này phải thành công
   await qty(page, sku!.code).press("Enter");
   await expect(reconcile(page)).toBeVisible();
   expect(await stocktakeCountTotal(id)).toBe(0);
