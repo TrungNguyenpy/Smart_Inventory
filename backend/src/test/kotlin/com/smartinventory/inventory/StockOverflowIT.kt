@@ -186,7 +186,7 @@ class StockOverflowIT {
         val id = st.created(f.token("MANAGER"), s)
         val staff = f.token("STAFF")
         assertEquals(201, st.count(staff, id, lots[0], 9, e18).statusCode())
-        assertEquals(201, st.count(staff, id, lots[1], BigDecimal("0.3"), e18).statusCode()) // +0,1 e18 => 9,3 e18 > Long.MAX
+        assertEquals(201, st.count(staff, id, lots[1], BigDecimal("0.3"), e18, note = "dem lai thuc te").statusCode()) // +0,1 e18 => 9,3 e18 > Long.MAX; lệch 50% nên bắt buộc ghi chú (NOTE_REQUIRED)
 
         val r = st.approve(f.token("MANAGER"), id)
         assertOverflow(r)
