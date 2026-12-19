@@ -21,12 +21,23 @@ test("tạo đơn từ chi tiết gợi ý: Backend có đúng một đơn mở 
   await expect(page.getByRole("table", { name: "Diễn giải công thức" })).toBeVisible();
 
   await page.getByRole("button", { name: "Ghi nhận đặt hàng", exact: true }).click();
+  // SKU đã được chọn sẵn, nhưng đơn vị là trường bắt buộc và chưa có giá trị mặc định.
+  const unit = dialog(page).getByLabel("Đơn vị");
+  await unit.selectOption(String(stock.unitId));
+  await expect(unit).toHaveValue(String(stock.unitId));
   await dialog(page).getByLabel("Số lượng đã đặt").fill("2500");
   await dialog(page).getByLabel("Ngày dự kiến hàng về").fill(dateFromToday(5));
-  await dialog(page).getByRole("button", { name: "Ghi nhận", exact: true }).dblclick();
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname === "/api/expected-orders" && r.request().method() === "POST"),
+    dialog(page).getByRole("button", { name: "Ghi nhận", exact: true }).dblclick(),
+  ]);
+  expect(response.status(), await response.text()).toBe(201);
+  const created = (await response.json()) as { id: number };
+  expect(Number.isSafeInteger(created.id) && created.id > 0).toBe(true);
   await expect(dialog(page)).toHaveCount(0);
 
   await expect.poll(() => countOrders(stock.skuId)).toBe(1);
+  await expect.poll(() => orderAuditCount(created.id, "EXPECTED_ORDER_CREATE")).toBe(1);
   await page.goto(`/expected-orders?skuId=${stock.skuId}`);
   await expect(page.getByRole("table").getByText(stock.code)).toBeVisible();
 });
