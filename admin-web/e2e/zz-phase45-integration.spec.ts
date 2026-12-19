@@ -258,6 +258,8 @@ test("IDEMPOTENCY_CONFLICT thật qua giao diện: requestId ghim đúng vào th
   await panel(page).getByRole("checkbox").check();
   await panel(page).getByRole("button", { name: "Bỏ yêu cầu cũ, nhập lại" }).click();
   await expect(panel(page)).toContainText("Đã bỏ yêu cầu cũ");
+  // Sau khi tải lại, màn đối chiếu quay về bước xác nhận (không lưu): xác nhận lại rồi mới có nút duyệt.
+  await page.getByRole("button", { name: "Xem số liệu đối chiếu" }).click();
   await fillApproval(page);
   expect(await submitAndWait(page)).toBe(200);
   expect(bodies).toHaveLength(3);
@@ -757,7 +759,10 @@ async function bigBoundary(page: Page, tag: string, factorLiteral: string, expec
 
   // Mở lại bằng GET: chữ số vẫn nguyên, chi tiết trước duyệt là "—".
   await page.reload();
-  const reopened = resultTable(page).getByRole("row").filter({ hasText: "LBIG" }).getByRole("cell");
+  // Khi mở lại bằng GET, nhãn lô có thể không phải mã lô: chọn đúng dòng dữ liệu duy nhất (lô còn lại đếm khớp nên không có điều chỉnh).
+  const dataRows = resultTable(page).getByRole("row").filter({ has: page.getByRole("cell") });
+  await expect(dataRows).toHaveCount(1);
+  const reopened = dataRows.getByRole("cell");
   await expect(reopened.nth(3)).toHaveText("—");
   expect(digits(await reopened.nth(2).innerText())).toBe(expected.system);
   expect(digits(await reopened.nth(5).innerText())).toBe(expected.counted);
