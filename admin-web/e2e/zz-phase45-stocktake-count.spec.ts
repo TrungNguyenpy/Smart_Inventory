@@ -230,7 +230,8 @@ test("mất phản hồi dù máy chủ đã nhận: khóa dòng, Kiểm tra r�
   await qty(page, sku!.code).fill("9");
   await qty(page, sku!.code).press("Enter");
   await expect(reconcile(page)).toBeVisible();
-  expect(serverStatus, "máy chủ phải ghi thật (201) trước khi ngắt phản hồi").toBe(201);
+  // Khung đối soát hiện NGAY khi bấm gửi (thân và requestId được lưu trước khi gửi), nên phải chờ handler gọi xong máy chủ.
+  await expect.poll(() => serverStatus, { message: "máy chủ phải ghi thật (201) trước khi ngắt phản hồi" }).toBe(201);
   await expect(qty(page, sku!.code)).toHaveCount(0);
   expect(await stocktakeCountTotal(id)).toBe(1);
   await reconcile(page).getByRole("button", { name: /^Kiểm tra / }).click();
