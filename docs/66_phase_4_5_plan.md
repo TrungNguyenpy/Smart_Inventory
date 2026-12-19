@@ -1,6 +1,6 @@
 # Smart Inventory — 66. Kế hoạch Phase 4.5: Kiểm kê, Đảo phiếu, Hủy phiếu nháp
 
-Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
+Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c: **COMPLETED local 19/12/2026** (`docs/70`, `docs/71`; baseline Web 714 unit / 197 E2E); 4.5d-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
 
 Nền đã đối chiếu: nhánh `main` tại `f800952` ("4.4: COMPLETED, close Phase 4.4"), đọc bằng cách clone repo và đọc mã, tài liệu. Chưa biên dịch, chưa chạy test nào trong lượt lập kế hoạch này.
 
