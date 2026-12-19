@@ -10,6 +10,8 @@ import {
   cancelStatusAs,
   countRaw,
   createAccount,
+  createSku,
+  readSkuUnits,
   createStocktakeRaw,
   documentState,
   futureDate,
@@ -714,27 +716,40 @@ test("replay cùng requestId không ghi thêm; cùng requestId khác nội dung 
  * Backend giới hạn 12 chữ số cho SỐ NHẬP (`enteredQty`), nhưng `factor` của đơn vị là bigint (chỉ cần >= 2) và `toBaseQty` chỉ chặn khi vượt 63 bit,
  * nên lượng đơn vị gốc lớn hơn 2^53 tạo được hợp lệ: 1 đơn vị BIG có hệ số lớn, cộng thêm 5 ml vào cùng lô; đếm 1 BIG.
  * Chỉ khẳng định các giá trị này, không khẳng định E2E phủ toàn bộ miền 64 bit.
+ *
+ * `withSmallLot`: thêm lô L1 (10) cùng SKU để chứng minh lô nhỏ không bị ảnh hưởng. Ca Long.MAX KHÔNG được có lô này: `GET /api/inventory/stock`
+ * gom `CAST(sum(quantity) AS bigint)` theo SKU cho MỌI SKU trước khi lọc/phân trang (`InventoryQueryService.STOCK_CTE`), nên một SKU có tổng tồn
+ * vượt Long.MAX (Long.MAX + 10) làm lỗi toàn bộ danh sách tồn của mọi SKU và mọi spec chạy sau trên cùng cơ sở dữ liệu (lỗi Backend đã báo cáo, chưa sửa).
+ * Giá trị Long.MAX hợp lệ lớn nhất của một SKU là tổng đúng bằng Long.MAX, nên SKU của ca đó chỉ có lô LBIG.
  */
-async function bigBoundary(page: Page, tag: string, factorLiteral: string, expected: { system: string; counted: string; delta: string }): Promise<void> {
+async function bigBoundary(page: Page, tag: string, factorLiteral: string, expected: { system: string; counted: string; delta: string }, withSmallLot: boolean): Promise<void> {
   const counter = await createAccount("MANAGER");
   const approver = await createAccount("MANAGER");
-  const [sku] = await seedStockedSkus(uniqueSkuCode(tag), 1);
-  const bigUnit = await addBigUnit(sku!.skuId, "BIG", factorLiteral);
-  await receiveLot(sku!.skuId, bigUnit, "1", "LBIG", futureDate(60));
-  await receiveLot(sku!.skuId, sku!.unitId, "5", "LBIG", futureDate(60));
-  const id = await newStocktake([sku!.skuId]);
+  let sku: StockedSku;
+  if (withSmallLot) {
+    sku = (await seedStockedSkus(uniqueSkuCode(tag), 1))[0]!;
+  } else {
+    const code = `${uniqueSkuCode(tag)}-001`;
+    const created = await createSku({ code, name: `Kiểm kê ${code}` });
+    const base = (await readSkuUnits(created.id)).find((unit) => unit.factor === 1)!;
+    sku = { skuId: created.id, unitId: base.id, code };
+  }
+  const bigUnit = await addBigUnit(sku.skuId, "BIG", factorLiteral);
+  await receiveLot(sku.skuId, bigUnit, "1", "LBIG", futureDate(60));
+  await receiveLot(sku.skuId, sku.unitId, "5", "LBIG", futureDate(60));
+  const id = await newStocktake([sku.skuId]);
   const before = (await readStocktakeLinesExact(id)).find((line) => line.lotCode === "LBIG")!;
   expect(before.currentQty).toBe(BigInt(expected.system)); // Backend thật chấp nhận và giữ chính xác giá trị này
   expect([before.systemQty, before.variance]).toEqual([null, null]); // chỉ chụp lúc đếm
   expect((await countRaw(counter, id, before.lotId, bigUnit, 1)).status).toBe(201);
-  await countVia(counter, id, sku!, 10);
+  if (withSmallLot) await countVia(counter, id, sku, 10);
   await expect
     .poll(async () => {
       const line = (await readStocktakeLinesExact(id)).find((item) => item.lotCode === "LBIG")!;
       return [line.systemQty, line.countedQty, line.variance];
     })
     .toEqual([BigInt(expected.system), BigInt(expected.counted), BigInt(expected.delta)]);
-  const ledgerBefore = await soundLedger([sku!.skuId]);
+  const ledgerBefore = await soundLedger([sku.skuId]);
 
   await signIn(page, approver);
   await openReview(page, id);
@@ -755,7 +770,7 @@ async function bigBoundary(page: Page, tag: string, factorLiteral: string, expec
   expect(digits(await cells.nth(6).innerText())).toBe(expected.delta);
   expect(await page.locator("body").innerText()).not.toMatch(/\d[eE]\+\d/);
 
-  const after = await soundLedger([sku!.skuId]);
+  const after = await soundLedger([sku.skuId]);
   expectLedgerAdded(ledgerBefore, after, [{ documentId: id, qtyDelta: BigInt(expected.delta) }]);
   const lot = [...after.lots.values()].find((item) => item.code === "LBIG")!;
   expect(lot.quantity).toBe(BigInt(expected.counted));
@@ -779,12 +794,12 @@ async function bigBoundary(page: Page, tag: string, factorLiteral: string, expec
 
 test("số lớn vượt 2^53: hệ thống 9007199254740998, đếm 9007199254740993 giữ nguyên từng chữ số qua đếm, đối chiếu, duyệt và kết quả", async ({ page }) => {
   test.setTimeout(180_000);
-  await bigBoundary(page, "KK5F9A", "9007199254740993", { system: "9007199254740998", counted: "9007199254740993", delta: "-5" });
+  await bigBoundary(page, "KK5F9A", "9007199254740993", { system: "9007199254740998", counted: "9007199254740993", delta: "-5" }, true);
 });
 
 test("giá trị lớn nhất Backend chấp nhận (Long.MAX 9223372036854775807) giữ nguyên chữ số qua đếm, đối chiếu, duyệt và kết quả", async ({ page }) => {
   test.setTimeout(180_000);
-  await bigBoundary(page, "KK5F9B", "9223372036854775802", { system: "9223372036854775807", counted: "9223372036854775802", delta: "-5" });
+  await bigBoundary(page, "KK5F9B", "9223372036854775802", { system: "9223372036854775807", counted: "9223372036854775802", delta: "-5" }, false);
 });
 
 // ===================================================================================================== đếm mù, nháp, cache, đăng xuất
