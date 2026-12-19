@@ -10,7 +10,7 @@ Cập nhật: 19/12/2026 (**Phase 04 ADMIN WEB COMPLETED 19/12/2026** (4.1–4.7
 | 04 Admin Web | **COMPLETED 19/12/2026**: triển khai đủ 4.1–4.7 (gồm 4.5S); Test-Full tích hợp 2075/2075 PASS (Backend 872, Web 1203; baseline 938 unit / 249 E2E); CI #71 / Web CI #43 PASS trên dab2676; chủ dự án xác nhận đóng (kiểm hiển thị OWNER qua ảnh, không tuyên bố kiểm tay toàn bộ). Hồ sơ docs/81; lịch sử từng đợt bên dưới. |
 | 05 Mobile | DEFERRED — chủ dự án tạm hoãn 19/12/2026 |
 
-**Hoàn thiện UI/UX V1 (sau Phase 04):** đã triển khai, chờ nghiệm thu trên máy của chủ dự án. Giữ nguyên nghiệp vụ và baseline đã nghiệm thu 938 unit / 249 E2E, Backend 872. Hồ sơ `docs/82_admin_web_ui_polish.md`.
+**Hoàn thiện UI/UX V1 (sau Phase 04): LOCAL ACCEPTANCE PASS 19/12/2026, chờ CI/Web CI.** Chủ dự án đồng ý giữ giao diện sau kiểm hiển thị OWNER qua ảnh. Commit mã `c1b654c` sạch; Backend 872/872 PASS (nhánh Backend của `full-20261219-215206`); Test-Web chạy lại 1208/1208 PASS (`20261219-220202-b0ad`), FAIL 0, SKIP 0, exit 0. Hai lượt riêng, không phải một Test-Full PASS: lần Full bị EPERM do Admin Web dev còn chạy. **Baseline mới 941 unit / 251 E2E**, Backend 872. CI/Web CI chưa xác nhận cho UI/UX; xem `docs/82_admin_web_ui_polish.md`. Phase 05 Mobile vẫn DEFERRED.
 
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
 Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).
@@ -319,9 +319,9 @@ Baseline Backend hiện hành 872 test (4.5S). Test Admin Web đếm riêng.
 
 **Cải tiến D, Documentation-only Acceptance (chủ dự án duyệt 17/12/2026, `docs/36` mục 13):** bổ sung cho B + C. Khi commit nghiệm thu chính thức đã PASS `Test-Full`, `CI`, `Web CI`, commit kế tiếp chỉ cập nhật tài liệu (ghi nhận COMPLETED, đóng giai đoạn, bàn giao) không cần nghiệm thu lại, không chạy lại `Test-Web`/`Test-Full`, không chờ CI của commit đó để chuyển Phase. Bắt buộc `git diff --name-only <commit nghiệm thu chính thức> HEAD` chỉ gồm `docs/**/*.md` và `PROJECT_PROGRESS.md` (không mã nguồn, migration, dependency, baseline, cấu hình, workflow); nếu workflow vẫn chạy thì tiếp tục theo dõi và xử lý lỗi. Không sửa workflow CI. Áp dụng cho commit đóng Phase 4.3 và các Phase sau.
 
-**Quy trình kiểm thử** áp dụng từ 4.2: `docs/36` (chủ dự án duyệt 14/12/2026). Baseline Web hiện hành: 938 unit / 249 E2E (4.7); trước đó 918/245 (4.6), 851/239 (4.5S), 505 unit / 104 E2E (4.4a; trước đó 445 và 100 ở 4.3e; trước đó 384 và 91 ở 4.3d; trước đó 332 và 76 ở 4.3c; trước đó 314 và 68 ở 4.3b; trước đó 252 và 55; số test case, không phải số mục báo cáo; 4.3a đã nâng từ 172 và 44, chủ dự án duyệt 15/12/2026; `Test-Web.ps1` báo 315 mục unit cho 314 test case, chênh một mục so với số test case của Vitest, không gây FAIL). Lịch sử: `docs/36` mục 4.
+**Quy trình kiểm thử** áp dụng từ 4.2: `docs/36` (chủ dự án duyệt 14/12/2026). Baseline Web hiện hành: 941 unit / 251 E2E (UI/UX V1); trước đó 938/249 (4.7), 918/245 (4.6), 851/239 (4.5S), 505 unit / 104 E2E (4.4a; trước đó 445 và 100 ở 4.3e; trước đó 384 và 91 ở 4.3d; trước đó 332 và 76 ở 4.3c; trước đó 314 và 68 ở 4.3b; trước đó 252 và 55; số test case, không phải số mục báo cáo; 4.3a đã nâng từ 172 và 44, chủ dự án duyệt 15/12/2026; `Test-Web.ps1` báo 315 mục unit cho 314 test case, chênh một mục so với số test case của Vitest, không gây FAIL). Lịch sử: `docs/36` mục 4.
 
-**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261219-204146`, Backend 872/872, Web 1203/1203, tổng 2075/2075, FAIL 0, SKIP 0, exit 0; Web RunId `20261219-205009-0007`. CI/Web CI phiên bản tích hợp cuối chưa xác nhận. Xem docs/81.
+**Lần `Test-Full` PASS gần nhất được ghi nhận:** `full-20261219-204146`, Backend 872/872, Web 1203/1203, tổng 2075/2075, FAIL 0, SKIP 0, exit 0; Web RunId `20261219-205009-0007`. CI #71 / Web CI #43 PASS trên dab2676. Xem docs/81. Lượt UI/UX V1 sau đó có Backend và Web PASS riêng, không thay thế mốc Test-Full PASS này (docs/82).
 
 **Hai bản sửa sau nghiệm thu 4.1:** đã xác nhận 14/12/2026 (`WasteGuardsIT` PASS trong lượt `Test-Full` trên; đọc `.env.local` UTF-8 kiểm riêng theo `docs/34` mục 9, in `True`).
 

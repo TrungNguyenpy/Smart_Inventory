@@ -80,6 +80,7 @@ powershell -ExecutionPolicy Bypass -File .\ops\tests\WebBaseline.SelfTest.ps1
 | 4.4d | 582 | 135 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-200821-a242`, commit `1696441`, `commitDirty = False`): thêm 26 unit và 10 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4d) |
 | 4.4e | 610 | 146 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-204106-009b`, commit `1711598`, `commitDirty = False`): thêm 28 unit và 11 E2E. Backend giữ 859 (không chạy lại ở đợt này) | 18/12/2026 (nghiệm thu local 4.4e) |
 | 4.4f | 620 | 153 | **Chốt 18/12/2026** (LOCAL ACCEPTANCE PASS, báo cáo `20261218-214208-3573`, commit `f5a8c3f`, `commitDirty = False`; `Test-Full` `full-20261218-214709` PASS, Backend 859/859; commit nghiệm thu `f624d29`, `CI` #62 và `Web CI` #34 xanh): thêm 10 unit và 7 E2E | 18/12/2026 (nghiệm thu 4.4f, đóng 4.4) |
+| UI/UX V1 (sau Phase 04) | 941 | 251 | LOCAL ACCEPTANCE PASS 19/12/2026, commit mã `c1b654c` sạch; Test-Web 1208/1208 (`20261219-220202-b0ad`); 3 unit + 2 E2E mới so với baseline 4.7 938/249. Backend 872 PASS ở lượt riêng. CI/Web CI chờ xác nhận; docs/82 | 19/12/2026 (chủ dự án xác nhận kết quả local) |
 
 ## 5. Cách đếm
 | Thuật ngữ | Nghĩa | Tại 4.2b |
