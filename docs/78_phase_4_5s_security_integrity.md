@@ -1,6 +1,6 @@
 # Phase 4.5S: hoàn thiện bảo mật và toàn vẹn dữ liệu (S1, S2, S3)
 
-Ngày: 19/12/2026. Trạng thái: **4.5S COMPLETED local 19/12/2026** (chủ dự án nghiệm thu 17:29). `CI` và `Web CI`: PENDING (chưa có kết quả; không ghi PASS).
+Ngày: 19/12/2026. Trạng thái: **4.5S COMPLETED local 19/12/2026** (chủ dự án nghiệm thu 17:29). `CI` và `Web CI`: PASS trên commit tài liệu `7dd2f88` theo xác nhận của chủ dự án 19/12/2026 (chưa có run ID).
 Gốc: `origin/main` `8d1a177`. Nghiệm thu: `Test-Full` PASS 1978/1978, FAIL 0, SKIP 0; Backend 872/872; Admin Web 1106/1106 (Web RunId `20261219-172004-c33c`, `ops/reports/full-20261219-171212/summary.json`); baseline Backend 872, Web 851 unit / 239 E2E (852 mục Web-Unit gồm 1 mục kiểm lệnh chạy). Commit nghiệm thu: ghi sau khi chủ dự án merge và cung cấp.
 Không đổi migration V1-V4, allowlist, proxy, dependency, CI. Không xóa, skip hay làm yếu test.
 
@@ -33,7 +33,7 @@ Không đổi migration V1-V4, allowlist, proxy, dependency, CI. Không xóa, sk
 Backend 872/872 (S1 + S3: `InboundGuardsIT` 13 test, `StockOverflowIT` 7 test, 1 ca Pester mới). Web: 851 unit (5 mới ở `session-strip-prices`), 239 E2E, không đổi.
 
 ## Còn lại / giới hạn
-- Chưa có kết quả `CI` và `Web CI` trên commit đã push (PENDING).
+- `CI` và `Web CI` PASS trên `7dd2f88` theo xác nhận chủ dự án; chưa có run ID.
 - Không có E2E riêng cho S2 (unit test dùng `SessionProvider` thật và sessionStorage thật).
 - S3 chỉ được bảo vệ ở tầng ứng dụng; ràng buộc tầng DB cần migration mới (V1-V4 khóa), chưa làm, cần quyết định riêng.
 - Câu SQL kiểm tra dữ liệu có sẵn (bên dưới) chưa được ghi nhận kết quả; không tự coi là rỗng.
