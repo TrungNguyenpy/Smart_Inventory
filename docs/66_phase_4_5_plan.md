@@ -1,6 +1,6 @@
 # Smart Inventory — 66. Kế hoạch Phase 4.5: Kiểm kê, Đảo phiếu, Hủy phiếu nháp
 
-Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c: **COMPLETED local 19/12/2026** (`docs/70`, `docs/71`; baseline Web 714 unit / 197 E2E); 4.5d: **COMPLETED local 19/12/2026** (`docs/72`, `docs/73`; baseline Web 784 unit / 209 E2E); 4.5e-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
+Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c: **COMPLETED local 19/12/2026** (`docs/70`, `docs/71`; baseline Web 714 unit / 197 E2E); 4.5d: **COMPLETED local 19/12/2026** (`docs/72`, `docs/73`; baseline Web 784 unit / 209 E2E); 4.5e: **COMPLETED local 19/12/2026** (chủ dự án nghiệm thu 13:46; commit nghiệm thu `5147bce`, `commitDirty=False`, RunId `20261219-133325-09e5`) (`docs/74`, `docs/75`; baseline Web 833 unit / 221 E2E); 4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
 
 Nền đã đối chiếu: nhánh `main` tại `f800952` ("4.4: COMPLETED, close Phase 4.4"), đọc bằng cách clone repo và đọc mã, tài liệu. Chưa biên dịch, chưa chạy test nào trong lượt lập kế hoạch này.
 
@@ -131,6 +131,7 @@ _Trạng thái 19/12/2026: COMPLETED local (kế hoạch `docs/72`, hướng d�
 - [ ] E2E: đếm đúng, đếm lệch cần ghi chú, đếm 0, đếm lại, đếm theo thùng (quy đổi), hai người đếm, lô sinh sau khi tạo đợt, mất phản hồi rồi gửi lại.
 
 ### 4.5e Kiểm kê: duyệt và kết quả
+_Trạng thái 19/12/2026: COMPLETED local (kế hoạch `docs/74`, hướng dẫn và kết quả `docs/75`). Các mục dưới đây không được tích riêng: kiểm tay trên trình duyệt/tablet chưa ghi nhận; bốn ca E2E còn thiếu đã chuyển sang 4.5f._
 - [ ] Màn duyệt/kết quả (chỉ OWNER, MANAGER): hiện `systemQty`, `currentQty`, `variance`, `variancePercent`, `driftQty` nguyên văn Backend, không tự tính (QĐ-B1).
 - [ ] Hộp duyệt theo Q11; lỗi `STOCKTAKE_INCOMPLETE`, `RETROACTIVE`, `HISTORY_NEGATIVE`, 403 người từng đếm, `STATE_CONFLICT`.
 - [ ] Kết quả sau duyệt: tóm tắt, `bySku`, bảng điều chỉnh chia trang 100 dòng, `driftQty`; liên kết sang sổ cái.
@@ -144,6 +145,7 @@ _Trạng thái 19/12/2026: COMPLETED local (kế hoạch `docs/72`, hướng d�
 - Không gộp refactor `issue-form`/`waste-form` vào đợt này trừ khi chủ dự án duyệt riêng.
 
 ### 4.5f Tích hợp và đóng 4.5
+- [ ] **Bắt buộc (chuyển từ 4.5e, chưa có E2E riêng, chưa được ghi nhận PASS E2E):** (1) `STOCKTAKE_HISTORY_NEGATIVE` qua giao diện; (2) `IDEMPOTENCY_CONFLICT` qua giao diện (không tự đổi `requestId`); (3) đợt bị hủy ở nơi khác trước khi duyệt (`STATE_CONFLICT`); (4) người từng đếm có số đếm đã bị ghi đè vẫn không được duyệt (403).
 - [ ] Spec tích hợp `zz-phase45-integration.spec.ts`: chuỗi Nhập → kiểm kê lệch → duyệt → đảo phiếu nhập (bị chặn bởi `STOCKTAKE_CONFLICT`), khóa tài khoản/hạ quyền giữa chừng, tải lại trang giữa lúc đếm.
 - [ ] Rà soát kiểu R1-R8 của `docs/64`; rà a11y thủ công theo danh sách kiểm (không thêm dependency).
 - [ ] `Test-Web.ps1` sạch, `Test-Full.ps1` PASS, `CI` và `Web CI` xanh trên commit nghiệm thu.
