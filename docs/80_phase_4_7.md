@@ -1,6 +1,6 @@
 # Phase 4.7 – Import CSV và đóng Admin Web
 
-Ngày 19/12/2026. Trạng thái **LOCAL ACCEPTANCE PASS 19/12/2026, chờ CI/Web CI cuối Phase 4**.
+Ngày 19/12/2026. Trạng thái **COMPLETED 19/12/2026 (nghiệm thu tích hợp cuối Phase 04)**.
 Gốc mã 4.6: `42f51c0` (archive do chủ dự án gửi, không phải clone GitHub trực tiếp).
 Nguồn: docs/28 §8, docs/29 §7 H5, docs/30. Không đổi Backend, migration V1–V4, API contract, allowlist, proxy, dependency, CI.
 
@@ -34,4 +34,4 @@ Nguồn: docs/28 §8, docs/29 §7 H5, docs/30. Không đổi Backend, migration 
 - Spec riêng `zz-phase47-imports.spec.ts`: 4/4 PASS, 17/17 mục PASS, 0 FAIL/SKIP, exit 0; RunId `20261219-203241-9851`, commit `ff0d076`; PARTIAL, không dùng riêng để nghiệm thu.
 - Test-Full tích hợp 4.6 + 4.7: **2075/2075 PASS**, Backend 872/872, Web 1203/1203, 0 FAIL/SKIP, mã thoát 0; `ops/reports/full-20261219-204146/summary.json`. Web RunId `20261219-205009-0007`. Số test case: 938 unit (939 mục, gồm kiểm lệnh), 249 E2E (252 mục, gồm ba mục khung).
 - Chốt baseline **938/249** theo kết quả thật; không thay đổi mã nguồn.
-- CI/Web CI cuối Phase 4 và kiểm tay chưa xác nhận. Xem hồ sơ tích hợp `docs/81` để đóng chính thức.
+- Metadata Web trong Test-Full: commit ff0d076, commitDirty=False (chủ dự án xác nhận). CI #71 / Web CI #43 PASS trên dab2676, đã push main. Chủ dự án duyệt đóng Phase 04; kiểm hiển thị OWNER qua ảnh, không xác nhận toàn bộ thao tác kiểm tay. Xem hồ sơ tích hợp `docs/81`.
