@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch, asApiError } from "@/lib/api";
 import type { CurrentUser, Role } from "@/lib/auth";
 import { clearDrafts } from "@/lib/draft-store";
+import { stripPrices } from "@/lib/draft-prices";
 import { hardNavigate } from "@/lib/navigate";
 import { announceSession, listenSession } from "@/lib/session-channel";
 import { onSessionSignal } from "@/lib/session-events";
@@ -62,6 +63,14 @@ function SessionGate({ children }: { children: ReactNode }) {
     if (knownRole.current && knownRole.current !== role) discardRoleScopedData(client);
     knownRole.current = role;
   }, [role, client]);
+
+  // S2 (4.5S): xử lý tập trung khi (và mỗi khi) phiên cho thấy vai trò là STAFF. Gỡ giá khỏi mọi nháp có giá của tài khoản, ở bất kỳ trang nào,
+  // không phụ thuộc trang Nhập kho hay Tồn đầu đang mở. Giữ requestId và dòng hàng; thân đã gửi mà có giá bị đánh dấu `redacted` nên không
+  // gửi lại được (không sửa thân rồi gửi lại với requestId cũ). Idempotent: nháp không có giá thì không bị ghi lại.
+  const userId = me.data?.id;
+  useEffect(() => {
+    if (role === "STAFF" && userId !== undefined) stripPrices(userId);
+  }, [role, userId]);
 
   useEffect(
     () =>

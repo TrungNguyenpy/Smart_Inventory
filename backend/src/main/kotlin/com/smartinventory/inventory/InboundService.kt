@@ -33,6 +33,7 @@ class InboundService(
     private val idem: IdempotencyService,
     private val actors: ActorGuard,
     private val support: InboundSupport,
+    private val totals: SkuTotalGuard,
     private val reader: DocumentReader,
 ) {
 
@@ -65,12 +66,14 @@ class InboundService(
             return CommandOutcome(requireNotNull(reader.find(docId, me.role)), true)
         }
 
+        requireNoStaffCost(cmd, me.role)
         check(cmd, me.role)
 
         val occurred: OffsetDateTime = cmd.occurredAt
             ?: jdbc.sql("SELECT clock_timestamp()").query { rs, _ -> rs.getObject(1, OffsetDateTime::class.java) }.single()
         val resolved = support.resolve(cmd, occurred, lockSkus = true)
         val plans = planLots(cmd, resolved, me.role)
+        totals.requireRoom(resolved.totalBySku().mapValues { java.math.BigInteger.valueOf(it.value) }) // S3: SKU đã khóa, chưa ghi gì
 
         if (cmd.type == InboundType.RECEIPT && !cmd.confirmLarge) {
             val large = support.largeQuantities(resolved)
@@ -119,6 +122,24 @@ class InboundService(
     }
 
     /**
+     * S1 (4.5S): chốt chặn quyền xem/gửi giá nhập. STAFF không được gửi `unitCost` trong BẤT KỲ trường hợp nào (lô mới hay lô có sẵn,
+     * giá đúng hay sai). Dùng vai trò ĐỌC LẠI trong transaction (sau khi chờ khóa), chạy SAU idempotency nên gửi lại một request đã
+     * thành công chỉ trả kết quả cũ, không ghi thêm. Từ chối trước mọi thao tác đọc/ghi kho nên không để lại dữ liệu dở dang.
+     */
+    private fun requireNoStaffCost(cmd: InboundCommand, role: Role) {
+        if (role != Role.STAFF) return
+        val bad = cmd.lines.filter { it.unitCost != null }
+        if (bad.isEmpty()) return
+        throw costNotAllowed(bad.map { it.index })
+    }
+
+    private fun costNotAllowed(indexes: List<Int>) = ApiException(
+        HttpStatus.UNPROCESSABLE_CONTENT, "UNIT_COST_NOT_ALLOWED", "Không được gửi giá nhập",
+        "Vai trò của bạn không được gửi giá nhập. Bỏ trường unitCost.",
+        indexes.map { FieldViolation("lines[$it].unitCost", "vai trò này không được gửi giá nhập") },
+    )
+
+    /**
      * Quyết định lô cho từng dòng (khóa SKU đã giữ nên không có ai khác tạo lô cùng SKU). Lô bất biến: không cập nhật hạn/giá.
      * Dòng không có mã lô luôn là lô mới với mã tự sinh. Khóa theo (SKU, mã lô) gom các dòng cùng lô trong một phiếu.
      */
@@ -161,11 +182,7 @@ class InboundService(
 
     /** Thông báo không chứa giá trị hạn hoặc giá nhập của lô (STAFF không được xem giá nhập). */
     private fun lotProblem(index: Int, c: LotConflict): ApiException = when (c) {
-        LotConflict.COST_NOT_ALLOWED -> ApiException(
-            HttpStatus.UNPROCESSABLE_CONTENT, "UNIT_COST_NOT_ALLOWED", "Không được gửi giá nhập",
-            "Vai trò của bạn không được gửi giá nhập khi dùng lại lô đã có. Bỏ trường unitCost.",
-            listOf(FieldViolation("lines[$index].unitCost", "không được gửi khi dùng lại lô đã có")),
-        )
+        LotConflict.COST_NOT_ALLOWED -> costNotAllowed(listOf(index))
         LotConflict.EXPIRY_MISMATCH -> ApiException(
             HttpStatus.CONFLICT, "LOT_CONFLICT", "Xung đột lô", "Lô đã tồn tại với hạn dùng khác. Lô không sửa được; dùng mã lô khác.",
             listOf(FieldViolation("lines[$index].expiryDate", "khác hạn dùng của lô đã có")),

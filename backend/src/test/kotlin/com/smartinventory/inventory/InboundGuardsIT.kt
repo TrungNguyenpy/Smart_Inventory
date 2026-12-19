@@ -116,13 +116,70 @@ class InboundGuardsIT {
         assertEquals(12_000L, k.balance(s))
     }
 
+    // S1 (4.5S): STAFF không được gửi unitCost trong mọi trường hợp. Test cũ khẳng định STAFF được đặt giá cho lô MỚI (đó chính là lỗi S1).
     @Test
-    fun `staff may set cost on a brand new lot but cannot read it back`() {
+    fun `staff cannot send cost on a brand new lot and nothing is written`() {
         val s = k.sku()
+        val docs = k.docs()
+        val lots = f.admin().use { it.scalarLong("SELECT count(*) FROM lots WHERE sku_id = ?", s.id) }
         val r = k.post("STAFF", "/api/receipts", k.body(k.line(s, 1, lot = "NEW", exp = future, cost = 555)))
-        assertEquals(201, r.statusCode(), r.body())
-        assertFalse(Regex("\"unitCost\"\\s*:\\s*555").containsMatchIn(r.body()), r.body())
-        assertEquals(1L, f.admin().use { it.scalarLong("SELECT count(*) FROM lots WHERE sku_id = ? AND unit_cost = 555", s.id) })
+        assertEquals(422, r.statusCode(), r.body())
+        assertEquals("UNIT_COST_NOT_ALLOWED", jsonString(r.body(), "code"))
+        assertContains(r.body(), "lines[0].unitCost")
+        assertFalse(r.body().contains("555"), r.body())
+        assertEquals(0L, k.movements(s))
+        assertEquals(docs, k.docs())
+        assertEquals(lots, f.admin().use { it.scalarLong("SELECT count(*) FROM lots WHERE sku_id = ?", s.id) })
+    }
+
+    @Test
+    fun `staff cost is rejected even on a line without lot code and even when zero`() {
+        val s = k.sku()
+        for (cost in listOf(0, 1)) {
+            val r = k.post("STAFF", "/api/receipts", k.body(k.line(s, 1, exp = future), k.line(s, 1, exp = future, cost = cost)))
+            assertEquals(422, r.statusCode(), r.body())
+            assertContains(r.body(), "lines[1].unitCost")
+        }
+        assertEquals(0L, k.movements(s))
+    }
+
+    @Test
+    fun `staff without cost still posts and owner and manager keep their cost`() {
+        val s = k.sku()
+        assertEquals(201, k.post("STAFF", "/api/receipts", k.body(k.line(s, 1, lot = "NOCOST", exp = future))).statusCode())
+        for (role in listOf("OWNER", "MANAGER")) {
+            val r = k.post(role, "/api/receipts", k.body(k.line(s, 1, lot = "C-$role", exp = future, cost = 321)))
+            assertEquals(201, r.statusCode(), r.body())
+        }
+        assertEquals(2L, f.admin().use { it.scalarLong("SELECT count(*) FROM lots WHERE sku_id = ? AND unit_cost = 321", s.id) })
+    }
+
+    @Test
+    fun `a rejected staff retry with the same requestId stays rejected and creates no document`() {
+        val s = k.sku()
+        val rid = UUID.randomUUID()
+        val body = k.body(k.line(s, 1, lot = "RT", exp = future, cost = 9), rid = rid)
+        val docs = k.docs()
+        repeat(2) { assertEquals(422, k.post("STAFF", "/api/receipts", body).statusCode()) }
+        assertEquals(docs, k.docs())
+        assertEquals(0L, f.admin().use { it.scalarLong("SELECT count(*) FROM idempotency_keys WHERE request_id = CAST(? AS uuid)", rid.toString()) })
+    }
+
+    @Test
+    fun `replay after a demotion returns the stored result without a new document`() {
+        val (token, id) = newUser("MANAGER")
+        val s = k.sku()
+        val body = k.body(k.line(s, 1, lot = "RD", exp = future, cost = 777))
+        val first = f.http.send("POST", "/api/receipts", body, token)
+        assertEquals(201, first.statusCode(), first.body())
+        val docs = k.docs()
+        f.admin().use { it.exec("UPDATE app_users SET role = 'STAFF' WHERE id = ?", id) }
+        val again = f.http.send("POST", "/api/receipts", body, token)
+        assertEquals(200, again.statusCode(), again.body())
+        assertEquals("true", again.headers().firstValue("Idempotent-Replayed").get())
+        assertFalse(again.body().contains("777"), again.body())
+        assertEquals(docs, k.docs())
+        assertEquals(1L, k.movements(s))
     }
 
     @Test
@@ -152,15 +209,30 @@ class InboundGuardsIT {
     }
 
     @Test
-    fun `an actor demoted while waiting loses cost visibility in the response`() {
+    fun `an actor demoted while waiting cannot post a cost and nothing is written`() {
         val (token, id) = newUser("MANAGER")
         val s = k.sku()
         val rid = UUID.randomUUID()
         val r = holdingRequestLock(rid, { f.admin().use { it.exec("UPDATE app_users SET role = 'STAFF' WHERE id = ?", id) } }) {
             f.http.send("POST", "/api/receipts", k.body(k.line(s, 1, lot = "DM", exp = future, cost = 8888), rid = rid), token)
         }
-        assertEquals(201, r.statusCode(), r.body())
+        assertEquals(422, r.statusCode(), r.body())
+        assertEquals("UNIT_COST_NOT_ALLOWED", jsonString(r.body(), "code"))
         assertFalse(r.body().contains("8888"))
+        assertEquals(0L, k.movements(s))
+        assertEquals(0L, f.admin().use { it.scalarLong("SELECT count(*) FROM idempotency_keys WHERE request_id = CAST(? AS uuid)", rid.toString()) })
+    }
+
+    @Test
+    fun `an actor demoted while waiting still posts without cost and sees no cost`() {
+        val (token, id) = newUser("MANAGER")
+        val s = k.sku()
+        val rid = UUID.randomUUID()
+        val r = holdingRequestLock(rid, { f.admin().use { it.exec("UPDATE app_users SET role = 'STAFF' WHERE id = ?", id) } }) {
+            f.http.send("POST", "/api/receipts", k.body(k.line(s, 1, lot = "DM2", exp = future), rid = rid), token)
+        }
+        assertEquals(201, r.statusCode(), r.body())
+        assertFalse(Regex("\"unitCost\"\\s*:\\s*\\d").containsMatchIn(r.body()), r.body())
     }
 
     @Test

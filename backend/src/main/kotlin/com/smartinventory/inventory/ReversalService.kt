@@ -74,6 +74,7 @@ class ReversalService(
     private val actors: ActorGuard,
     private val locks: DocumentLocks,
     private val availability: LotAvailability,
+    private val totals: SkuTotalGuard,
     private val audit: AuditService,
     private val reader: DocumentReader,
 ) {
@@ -164,6 +165,7 @@ class ReversalService(
         checkReversible(original)
         checkStocktakeBarrier(original)
         checkStock(original)
+        checkTotalRoom(original)
 
         jdbc.sql("SELECT post_document(:doc, :actor, CAST(:rid AS uuid), :hash)")
             .param("doc", rev.id).param("actor", me.id).param("rid", cmd.requestId.toString()).param("hash", hash)
@@ -173,6 +175,13 @@ class ReversalService(
             linkedMapOf("type" to ReversalPayload.DOC_TYPE, "reversesDocumentId" to original.id, "reason" to cmd.reason, "request_id" to cmd.requestId.toString()),
         )
         return CommandOutcome(requireNotNull(reader.find(rev.id, me.role)), false)
+    }
+
+    /** S3: đảo phiếu xuất/hủy trả hàng về kho (tăng tồn). Mức tăng ròng theo SKU = -sum(qty_delta) của phiếu gốc; SKU đã được khóa. */
+    private fun checkTotalRoom(original: LockedDocument) {
+        val inc = jdbc.sql("SELECT sku_id, -sum(qty_delta) AS back FROM stock_movements WHERE document_id = :o GROUP BY sku_id HAVING sum(qty_delta) < 0")
+            .param("o", original.id).query { rs, _ -> rs.getLong("sku_id") to rs.getBigDecimal("back").toBigInteger() }.list().toMap()
+        totals.requireRoom(inc)
     }
 
     private fun checkReversible(original: LockedDocument) {

@@ -34,6 +34,7 @@ class StocktakeService(
     private val actors: ActorGuard,
     private val audit: AuditService,
     private val reader: StocktakeReader,
+    private val totals: SkuTotalGuard,
 ) {
 
     fun create(actor: AuthenticatedUser, req: StocktakeCreateRequest): StocktakeOutcome {
@@ -261,6 +262,8 @@ class StocktakeService(
             )
         }.list()
         checkHistory(doc, adjustments)
+        // S3: mức tăng ròng theo SKU = tổng (đếm - system_qty) của các lô điều chỉnh, đúng công thức qty_delta của post_document (V2); SKU đã khóa, chưa ghi gì.
+        totals.requireRoom(adjustments.groupBy { it.skuId }.mapValues { (_, rows) -> rows.fold(java.math.BigInteger.ZERO) { a, r -> a.add(java.math.BigInteger.valueOf(r.counted)).subtract(java.math.BigInteger.valueOf(r.system)) } })
 
         jdbc.sql("SELECT post_document(:doc, :actor, CAST(:rid AS uuid), :hash)")
             .param("doc", doc.id).param("actor", me.id).param("rid", cmd.requestId.toString()).param("hash", hash)
