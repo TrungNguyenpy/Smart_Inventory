@@ -1,6 +1,6 @@
 # Smart Inventory — 66. Kế hoạch Phase 4.5: Kiểm kê, Đảo phiếu, Hủy phiếu nháp
 
-Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c: **COMPLETED local 19/12/2026** (`docs/70`, `docs/71`; baseline Web 714 unit / 197 E2E); 4.5d-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
+Ngày lập: 18/12/2026. Trạng thái: **ĐÃ DUYỆT 18/12/2026** (Q1-Q14 theo khuyến nghị mặc định, kèm yêu cầu bổ sung ở mục 4.1). 4.5a: **COMPLETED local 18/12/2026** (`docs/67`); 4.5b: **COMPLETED local 18/12/2026** (`docs/68`, `docs/69`; baseline Web 673 unit / 181 E2E); 4.5c: **COMPLETED local 19/12/2026** (`docs/70`, `docs/71`; baseline Web 714 unit / 197 E2E); 4.5d: **COMPLETED local 19/12/2026** (`docs/72`, `docs/73`; baseline Web 784 unit / 209 E2E); 4.5e-4.5f và 4.5S chưa làm. Thứ tự áp dụng patch: mã (`0001`) rồi test rồi tài liệu (`0002`), đã duyệt 18/12/2026.
 
 Nền đã đối chiếu: nhánh `main` tại `f800952` ("4.4: COMPLETED, close Phase 4.4"), đọc bằng cách clone repo và đọc mã, tài liệu. Chưa biên dịch, chưa chạy test nào trong lượt lập kế hoạch này.
 
@@ -123,6 +123,7 @@ Mỗi đợt: commit mã → `Test-Web.ps1` sạch (working tree sạch, `commit
 - [ ] E2E: tạo đợt từ lô có tồn (dựng bằng API nhập kho), SKU đã nằm trong đợt khác, SKU không có tồn.
 
 ### 4.5d Kiểm kê: màn đếm
+_Trạng thái 19/12/2026: COMPLETED local (kế hoạch `docs/72`, hướng dẫn và kết quả `docs/73`). Các mục dưới đây không được tích riêng: phần kiểm tay trên trình duyệt/tablet chưa ghi nhận._
 - [ ] `/stocktakes/{id}` (màn đếm, **đếm mù** QĐ-B1): tóm tắt (không có "Có chênh lệch"), bảng dòng phân trang phía server, lọc `counted` và SKU (không có lọc `hasVariance`); **không** hiện `systemQty`, `currentQty`, chênh lệch; hiện số đã đếm của người đếm và `totalItems` đối chiếu `summary.lines`.
 - [ ] Nhập số + đơn vị + ghi chú; Enter lưu và nhảy dòng kế (Q7); `NOTE_REQUIRED` theo Q8; `requestId`/chưa rõ theo Q9; số chính xác bằng `sendBody`/`exact-decode` (O4).
 - [ ] Bảng `unlistedLots` và nút đếm (Q10); lịch sử đếm một dòng (`GET .../counts?lotId`) trong ngăn chi tiết.
