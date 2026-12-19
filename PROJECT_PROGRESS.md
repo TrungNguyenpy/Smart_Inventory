@@ -12,6 +12,8 @@ Cập nhật: 19/12/2026 (**Phase 04 ADMIN WEB COMPLETED 19/12/2026** (4.1–4.7
 
 **Hoàn thiện UI/UX V1 (sau Phase 04): LOCAL ACCEPTANCE PASS 19/12/2026, chờ CI/Web CI.** Chủ dự án đồng ý giữ giao diện sau kiểm hiển thị OWNER qua ảnh. Commit mã `c1b654c` sạch; Backend 872/872 PASS (nhánh Backend của `full-20261219-215206`); Test-Web chạy lại 1208/1208 PASS (`20261219-220202-b0ad`), FAIL 0, SKIP 0, exit 0. Hai lượt riêng, không phải một Test-Full PASS: lần Full bị EPERM do Admin Web dev còn chạy. **Baseline mới 941 unit / 251 E2E**, Backend 872. CI/Web CI chưa xác nhận cho UI/UX; xem `docs/82_admin_web_ui_polish.md`. Phase 05 Mobile vẫn DEFERRED.
 
+**Dữ liệu demo F&B V1: LOCAL DEMO ACCEPTANCE PASS 19/12/2026** theo phạm vi trình diễn (commit công cụ `a01bf63`, hai fix local chưa rõ hash). DB riêng smartinv_demo; seed tạo 24 SKU, 6 NCC, 3 tài khoản, chứng từ, đơn đặt và kiểm kê/đảo phiếu; lần seed dừng exit 1 tại kiểm EXPIRY_RISK, đã sửa cấu hình và kiểm hiển thị OWNER: đủ 6 loại cảnh báo, 6 SKU cần đặt, 5 đơn (4 mở/1 đóng), đợt #15 đang kiểm. Test script 5/5 PASS sau sửa; chưa chạy seed hoàn chỉnh lại trên DB mới. Không đổi baseline/mã sản phẩm. Xem `docs/83_demo_fnb.md`. Tiếp theo: Deployment.
+
 Phạm vi V1/V2: giữ nguyên theo `docs/01_business_analysis.md` mục 1.
 Repo: https://github.com/TrungNguyenpy/Smart_Inventory (nhánh `main`).
 
