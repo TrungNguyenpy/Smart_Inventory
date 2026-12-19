@@ -68,7 +68,7 @@ export async function seed(api, passwords, now=new Date(), log=console.log) {
   const ids={};
   for (const s of catalog) {
     const sku=await post("/api/skus",{code:s.code,name:s.name,category:s.category,baseUnit:s.baseUnit,trackExpiry:s.trackExpiry,
-      supplierId:supplierIds[s.supplier],minStock:s.minStock,reviewDays:5,safetyDays:2,expiryWarnDays:3,
+      supplierId:supplierIds[s.supplier],minStock:s.minStock,reviewDays:5,safetyDays:2,expiryWarnDays:short(s)==="SUA-CHUA"?1:3,
       shelfLifeDays:s.shelfLifeDays,manualDailyUsage:s.manualDailyUsage,orderPackQty:s.factor,moqQty:s.factor},manager);
     const units=await post("/api/skus/"+sku.id+"/units",{code:s.pack,factor:s.factor},manager);
     const base=units.units.find(u=>Number(u.factor)===1), pack=units.units.find(u=>u.code===s.pack);

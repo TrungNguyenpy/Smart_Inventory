@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 Import-EnvLocal
 Assert-Command docker
 $source = Get-RequiredEnv 'SI_DB_URL'
-if ($source -notmatch '^jdbc:postgresql://(localhost|127\.0\.0\.1):([0-9]{1,5})/smartinv_dev$') {
-    throw 'Expected local smartinv_dev JDBC URL in .env.local. Refusing to start a demo against another server.'
+if ($source -notmatch '^jdbc:postgresql://(localhost|127\.0\.0\.1):([0-9]{1,5})/smartinv_(dev|ui)$') {
+    throw 'Expected local smartinv_dev or smartinv_ui JDBC URL in .env.local. Refusing to start a demo against another server.'
 }
 $port = $Matches[2]
 $container = Get-RequiredEnv 'SI_PG_CONTAINER'
