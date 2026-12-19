@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -18,7 +18,9 @@ import { plainDecimal, type Quantity } from "@/lib/exact-decode";
 import { field, JsonNumber, literalOf, parseJsonExact, stringifyExact } from "@/lib/exact-json";
 import { parsePriceInput, parseQuantityInput } from "@/lib/form/quantity";
 import { canManageCatalog } from "@/lib/form/roles";
-import { formatDate, formatQuantity, formatWithUnit } from "@/lib/format";
+import { formatDate, formatQuantity, formatWithUnit, type BaseUnit } from "@/lib/format";
+import { isOpenOrder, openOrdersKey, type ExpectedOrder } from "@/lib/expected-orders";
+import { fetchExact } from "@/lib/raw-fetch";
 import { fetchSkuExact, skuKey, unitFactorText, type ExactSku } from "@/lib/skus";
 import type { ApiError } from "@/lib/problem";
 import { INVENTORY_KEY, withQuery } from "@/lib/inventory";
@@ -35,7 +37,8 @@ import { useDocumentSubmit } from "./use-document-submit";
 
 // ---------------------------------------------------------------- trường, kiểm tra trước khi gửi, thân request
 
-export type ReceiptLine = LineBase & { lotCode: string; expiryDate: string; unitCost: string };
+/** `expectedOrderId`: chỉ phiếu Nhập kho (đợt 4.6; docs/28 mục 5.1). Tùy chọn để nháp cũ chưa có trường này vẫn đọc được. */
+export type ReceiptLine = LineBase & { lotCode: string; expiryDate: string; unitCost: string; expectedOrderId?: string };
 export type ReceiptData = { note: string; occurredAt: string; lines: ReceiptLine[] };
 
 export type ReceiptPreview = {
@@ -47,12 +50,12 @@ export type ReceiptPreview = {
 
 export type LargeQuantity = { skuId: number; requestedBaseQty: Quantity; thresholdBaseQty: Quantity };
 
-export const newReceiptLine = (): ReceiptLine => ({ ...newLineBase(), lotCode: "", expiryDate: "", unitCost: "" });
+export const newReceiptLine = (): ReceiptLine => ({ ...newLineBase(), lotCode: "", expiryDate: "", unitCost: "", expectedOrderId: "" });
 export const emptyReceipt = (): ReceiptData => ({ note: "", occurredAt: "", lines: [newReceiptLine()] });
 
 const LOT_CODE = /^[\p{L}\p{N}][\p{L}\p{N}._/ -]*$/u;
 
-export type LineProblems = Partial<Record<"skuId" | "unitId" | "enteredQty" | "lotCode" | "expiryDate" | "unitCost", string>>;
+export type LineProblems = Partial<Record<"skuId" | "unitId" | "enteredQty" | "lotCode" | "expiryDate" | "unitCost" | "expectedOrderId", string>>;
 
 /** `trackExpiry` là `undefined` khi chưa tải xong chi tiết SKU: chưa cho gửi. `priced`: người dùng được nhập giá. */
 export function checkReceiptLine(line: ReceiptLine, trackExpiry: boolean | undefined, priced: boolean): LineProblems {
@@ -72,7 +75,8 @@ export function checkReceiptLine(line: ReceiptLine, trackExpiry: boolean | undef
   return problems;
 }
 
-type Options = { priced: boolean; trackExpiry: (skuId: number) => boolean | undefined };
+/** `orders`: phiếu Nhập kho gửi `expectedOrderId`; tồn đầu không bao giờ gửi (Backend trả 422, docs/23 E4). */
+type Options = { priced: boolean; trackExpiry: (skuId: number) => boolean | undefined; orders?: boolean };
 
 /** Chỉ gọi khi mọi dòng đã hợp lệ. Số lượng và giá đi bằng chữ số nguyên văn (`JsonNumber`). */
 function literal(parsed: ReturnType<typeof parseQuantityInput>): JsonNumber {
@@ -80,7 +84,7 @@ function literal(parsed: ReturnType<typeof parseQuantityInput>): JsonNumber {
   return new JsonNumber(parsed.literal);
 }
 
-export function receiptPayload(data: ReceiptData, { priced, trackExpiry }: Options) {
+export function receiptPayload(data: ReceiptData, { priced, trackExpiry, orders = false }: Options) {
   return {
     // STAFF không gửi thời điểm và giá; không gửi thời điểm thì Backend lấy giờ server (Q5).
     occurredAt: priced && data.occurredAt !== "" ? (vietnamTime(data.occurredAt) ?? undefined) : undefined,
@@ -92,6 +96,7 @@ export function receiptPayload(data: ReceiptData, { priced, trackExpiry }: Optio
       lotCode: line.lotCode.trim() || undefined,
       expiryDate: trackExpiry(line.skuId!) ? line.expiryDate : undefined,
       unitCost: priced && line.unitCost.trim() !== "" ? literal(parsePriceInput(line.unitCost)) : undefined,
+      expectedOrderId: orders && /^[1-9]\d{0,14}$/.test(line.expectedOrderId ?? "") ? Number(line.expectedOrderId) : undefined,
     })),
   };
 }
@@ -100,7 +105,14 @@ export function receiptPayload(data: ReceiptData, { priced, trackExpiry }: Optio
 export function previewPayload(payload: ReturnType<typeof receiptPayload>) {
   return {
     occurredAt: payload.occurredAt,
-    lines: payload.lines.map(({ skuId, unitId, enteredQty, expiryDate }) => ({ skuId, unitId, enteredQty, expiryDate })),
+    // `expectedOrderId` chỉ có mặt khi dòng gắn đơn: phiếu không gắn đơn giữ nguyên thân xem trước như trước đợt 4.6.
+    lines: payload.lines.map(({ skuId, unitId, enteredQty, expiryDate, expectedOrderId }) => ({
+      skuId,
+      unitId,
+      enteredQty,
+      expiryDate,
+      ...(expectedOrderId === undefined ? {} : { expectedOrderId }),
+    })),
   };
 }
 
@@ -211,7 +223,7 @@ export function InboundForm({ kind }: { kind: InboundKind }) {
     occurredAt: priced && data.occurredAt !== "" && vietnamTime(data.occurredAt) === null ? "Thời điểm không hợp lệ" : undefined,
   };
   const valid = problems.every((line) => Object.keys(line).length === 0) && !headerProblems.note && !headerProblems.occurredAt;
-  const payload = valid ? receiptPayload(data, { priced, trackExpiry }) : null;
+  const payload = valid ? receiptPayload(data, { priced, trackExpiry, orders: kind === "RECEIPT" }) : null;
   const previewBody = payload ? previewPayload(payload) : null;
   // Bản xem trước chỉ dùng được khi nội dung còn đúng như lúc xem.
   const signature = previewBody ? stringifyExact(previewBody) : "";
@@ -368,7 +380,7 @@ export function InboundForm({ kind }: { kind: InboundKind }) {
                       label="SKU"
                       selected={line.skuLabel}
                       error={problem(index, "skuId")}
-                      onSelect={(sku) => setLine(index, { skuId: sku?.id ?? null, skuLabel: sku ? `${sku.code} — ${sku.name}` : "", unitId: "", expiryDate: "" })}
+                      onSelect={(sku) => setLine(index, { skuId: sku?.id ?? null, skuLabel: sku ? `${sku.code} — ${sku.name}` : "", unitId: "", expiryDate: "", expectedOrderId: "" })}
                     />
                   </div>
                   <div className="min-w-40 flex-1">
@@ -408,6 +420,15 @@ export function InboundForm({ kind }: { kind: InboundKind }) {
                         {(control) => <Input {...control} inputMode="decimal" className="text-right tabular-nums" value={line.unitCost} onChange={(event) => setLine(index, { unitCost: event.target.value })} />}
                       </Field>
                     </div>
+                  )}
+                  {kind === "RECEIPT" && line.skuId !== null && (
+                    <OrderSelect
+                      skuId={line.skuId}
+                      baseUnit={exact?.sku.baseUnit}
+                      value={line.expectedOrderId ?? ""}
+                      error={problem(index, "expectedOrderId")}
+                      onChange={(value) => setLine(index, { expectedOrderId: value })}
+                    />
                   )}
                 </>
               );
@@ -493,6 +514,38 @@ export function InboundForm({ kind }: { kind: InboundKind }) {
       >
         {needsConfirmation && largeList((flow.failure?.extensions.items as LargeQuantity[] | undefined) ?? [])}
       </ConfirmReceipt>
+    </div>
+  );
+}
+
+/**
+ * Gắn dòng nhập vào một đơn đã đặt còn mở của cùng SKU (đợt 4.6; docs/54 Q7). Chỉ hiện khi SKU có đơn mở.
+ * Backend kiểm đơn (`EXPECTED_ORDER_MISMATCH`, `EXPECTED_ORDER_CLOSED`); nhận đủ hay dư không tự đóng đơn.
+ */
+function OrderSelect({ skuId, baseUnit, value, error, onChange }: { skuId: number; baseUnit: BaseUnit | undefined; value: string; error: string | undefined; onChange: (value: string) => void }) {
+  const orders = useQuery({
+    queryKey: openOrdersKey(skuId),
+    queryFn: ({ signal }) => fetchExact<Page<ExpectedOrder>>(withQuery("/api/expected-orders", { status: "OPEN", skuId, size: 100 }), signal),
+  });
+  const open = (orders.data?.items ?? []).filter(isOpenOrder);
+  // Đơn đã chọn mà không còn trong danh sách đơn mở: vẫn hiện để người dùng thấy và bỏ chọn, không âm thầm đổi.
+  if (open.length === 0 && value === "") return null;
+  const listed = open.some((order) => String(order.id) === value);
+  return (
+    <div className="min-w-56 flex-1">
+      <Field label="Gắn đơn đã đặt" hint="Tùy chọn. Chỉ để ghi nhận hàng đã về theo đơn." error={error}>
+        {(control) => (
+          <Select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
+            <option value="">Không gắn đơn</option>
+            {!listed && value !== "" && <option value={value}>Đơn #{value} (không còn trong danh sách đơn mở)</option>}
+            {open.map((order) => (
+              <option key={order.id} value={order.id}>
+                #{order.id} · hạn {formatDate(order.expectedDate)} · còn {baseUnit ? formatWithUnit(order.remainingQty, baseUnit) : formatQuantity(order.remainingQty)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
     </div>
   );
 }

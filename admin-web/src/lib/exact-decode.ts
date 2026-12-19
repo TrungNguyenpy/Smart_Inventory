@@ -15,6 +15,10 @@ const QUANTITY_KEYS = new Set([
   "baseQty", "countedQty", "qtyDelta", "requested", "availableAtTime", "availableNow", "currentQty", "requestedBaseQty",
   // Đợt 4.5e (kiểm kê: đối chiếu, duyệt, kết quả). `variancePercent` là phần trăm thập phân: giữ nguyên chữ số.
   "systemQty", "variance", "variancePercent", "delta", "preQty", "driftQty", "increaseBaseQty", "decreaseBaseQty", "running",
+  // Đợt 4.6 (gợi ý nhập, đơn đã đặt): số lượng nguyên và số thập phân (BigDecimal) đều giữ đúng từng chữ số.
+  "consumedQty", "dailyUsage", "usableQty", "onOrderQty", "safetyStock", "reorderPoint", "inventoryPosition", "rawOrderQty",
+  "suggestedQty", "maxOrderQty", "daysOfCover", "shortageQty", "shortageRatio", "orderPackQty", "moqQty", "usedQty", "usableAfter",
+  "orderedQty", "receivedQty", "remainingQty",
 ]);
 
 const ID_KEY = /^id$|Ids?$/;

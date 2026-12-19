@@ -20,8 +20,8 @@ describe("menu theo vai trò", () => {
 
   it("mục chưa triển khai không phải link và có chú thích", () => {
     render(<SidebarNav role="OWNER" pathname="/" />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "Nhập kho", "Xuất kho", "Hủy hàng", "Tồn đầu", "Kiểm kê", "Đảo phiếu", "SKU", "Nhà cung cấp", "Người dùng"]);
-    const item = screen.getAllByTitle("Chưa triển khai, dự kiến đợt 4.6")[0]!;
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "Nhập kho", "Xuất kho", "Hủy hàng", "Tồn đầu", "Kiểm kê", "Đảo phiếu", "Gợi ý nhập", "Đơn đã đặt", "SKU", "Nhà cung cấp", "Người dùng", "Nhật ký"]);
+    const item = screen.getAllByTitle("Chưa triển khai, dự kiến đợt 4.7")[0]!;
     expect(item.getAttribute("aria-disabled")).toBe("true");
   });
 

@@ -31,8 +31,8 @@ const GROUPS: NavGroup[] = [
   {
     title: "Mua hàng",
     items: [
-      { label: "Gợi ý nhập", href: "/replenishment", roles: MANAGE, batch: "4.6" },
-      { label: "Đơn đã đặt", href: "/expected-orders", batch: "4.6" },
+      { label: "Gợi ý nhập", href: "/replenishment", roles: MANAGE },
+      { label: "Đơn đã đặt", href: "/expected-orders" },
     ],
   },
   {
@@ -47,7 +47,7 @@ const GROUPS: NavGroup[] = [
     title: "Quản trị",
     items: [
       { label: "Người dùng", href: "/users", roles: ["OWNER"] },
-      { label: "Nhật ký", href: "/audit-logs", roles: MANAGE, batch: "4.6" },
+      { label: "Nhật ký", href: "/audit-logs", roles: MANAGE },
     ],
   },
 ];
@@ -70,6 +70,7 @@ export function breadcrumbsFor(pathname: string): string[] {
   if (EXTRA[pathname]) return EXTRA[pathname];
   if (/^\/inventory\/\d+$/.test(pathname)) return ["Tra cứu", "Tồn kho", "Chi tiết SKU"];
   if (/^\/documents\/\d+$/.test(pathname)) return ["Tra cứu", "Chứng từ", "Chi tiết phiếu"];
+  if (/^\/replenishment\/\d+$/.test(pathname)) return ["Mua hàng", "Gợi ý nhập", "Chi tiết"];
   if (pathname === "/stocktakes/new") return ["Ghi kho", "Kiểm kê", "Tạo đợt"];
   if (/^\/stocktakes\/\d+$/.test(pathname)) return ["Ghi kho", "Kiểm kê", "Đếm"];
   if (/^\/stocktakes\/\d+\/review$/.test(pathname)) return ["Ghi kho", "Kiểm kê", "Duyệt"];

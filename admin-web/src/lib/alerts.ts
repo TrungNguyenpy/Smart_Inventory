@@ -57,7 +57,7 @@ export const ALERT_DESCRIPTIONS: Record<AlertType, string> = {
   LOW_STOCK: "Tồn khả dụng còn dưới mức tối thiểu.",
   NEAR_EXPIRY: "Lô còn tồn và sắp đến hạn dùng.",
   EXPIRY_RISK: "Lượng ước tính không dùng kịp trước hạn, theo mức tiêu thụ. Chỉ là ước tính.",
-  REORDER: "Tồn dự kiến chạm điểm đặt hàng. Công thức chi tiết ở đợt Gợi ý nhập (4.6).",
+  REORDER: "Tồn dự kiến chạm điểm đặt hàng. Mở dòng để xem công thức chi tiết ở Gợi ý nhập.",
 };
 
 /** Theo docs/28 mục 6.2: `REORDER` chỉ OWNER, MANAGER. Ẩn trên giao diện chỉ để tiện dùng; Backend vẫn kiểm. */

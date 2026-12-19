@@ -1015,3 +1015,46 @@ export async function addBigUnit(skuId: number, code: string, factorLiteral: str
   await addSkuUnitRaw(skuId, code, factorLiteral);
   return unitIdOf(skuId, code);
 }
+
+// ---------------------------------------------------------------- gợi ý nhập, đơn đã đặt, nhật ký (đợt 4.6)
+
+export type SeededOrder = { id: number; status: string; expectedDate: string; orderedQty: number; receivedQty: number; remainingQty: number; sku: { id: number; code: string } };
+
+/** Tạo đơn đã đặt thẳng qua Backend (OWNER, hoặc `account`); không ném lỗi theo mã. `date` là `yyyy-MM-dd`. */
+export async function createOrderRaw(skuId: number, unitId: number, quantity: number, date: string, requestId: string = randomUUID(), account: Account | null = null): Promise<RawResult> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  return rawResult(await raw("POST", "/api/expected-orders", token, { requestId, skuId, unitId, enteredQty: quantity, expectedDate: date }));
+}
+
+/** Tạo đơn và trả về ID (ném lỗi nếu Backend từ chối). */
+export async function createOrder(skuId: number, unitId: number, quantity: number, date: string): Promise<number> {
+  const result = await createOrderRaw(skuId, unitId, quantity, date);
+  if (result.status !== 201 || result.id === null) throw new Error(`Chuẩn bị dữ liệu thất bại: tạo đơn đã đặt -> ${result.status}`);
+  return result.id;
+}
+
+export async function readOrder(id: number): Promise<SeededOrder> {
+  return (await (await call("GET", `/api/expected-orders/${id}`, await asOwner())).json()) as SeededOrder;
+}
+
+/** Số đơn của SKU theo trạng thái. */
+export async function countOrders(skuId: number, status = "OPEN"): Promise<number> {
+  const response = await call("GET", `/api/expected-orders?skuId=${skuId}&status=${status}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Số dòng nhật ký của một đơn theo hành động (`EXPECTED_ORDER_CREATE`, `EXPECTED_ORDER_CLOSE`...). */
+export async function orderAuditCount(orderId: number, action: string): Promise<number> {
+  const response = await call("GET", `/api/audit-logs?entityType=expected_order&entityId=${orderId}&action=${action}&size=100`, await asOwner());
+  return ((await response.json()) as { totalItems: number }).totalItems;
+}
+
+/** Nhập hàng thẳng qua Backend, gắn vào một đơn đã đặt. Trả về mã trạng thái. */
+export async function receiveForOrder(skuId: number, unitId: number, quantity: number, orderId: number, expiryDate?: string): Promise<number> {
+  const response = await raw("POST", "/api/receipts", await asOwner(), {
+    requestId: randomUUID(),
+    confirmLargeQuantity: true,
+    lines: [{ skuId, unitId, enteredQty: quantity, expiryDate, expectedOrderId: orderId }],
+  });
+  return response.status;
+}

@@ -207,7 +207,7 @@ describe("danh sách cảnh báo", () => {
     show(<AlertList />);
     await screen.findByText("Không có cảnh báo khớp bộ lọc");
     expect(screen.getByRole("option", { name: "Cần đặt hàng" })).toBeTruthy();
-    expect(screen.getByText(/Gợi ý nhập \(4\.6\)/)).toBeTruthy();
+    expect(screen.getByText(/công thức chi tiết ở Gợi ý nhập/)).toBeTruthy();
     expect(requests).toEqual(["/api/alerts?type=REORDER&page=0"]);
   });
 

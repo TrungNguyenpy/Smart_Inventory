@@ -112,7 +112,7 @@ export function AlertList() {
           error={alerts.error ? asApiError(alerts.error) : null}
           onRetry={() => void alerts.refetch()}
           onPageChange={setPage}
-          onRowOpen={(row) => router.push(`/inventory/${row.sku.id}`)}
+          onRowOpen={(row) => router.push(row.type === "REORDER" ? `/replenishment/${row.sku.id}` : `/inventory/${row.sku.id}`)}
           emptyTitle={active ? "Không có cảnh báo khớp bộ lọc" : "Không có cảnh báo nào"}
         />
       )}
