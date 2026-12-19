@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { asApiError } from "@/lib/api";
 import { ROLE_LABELS } from "@/lib/auth";
 import { listDraftForms, loadDraft } from "@/lib/draft-store";
+import { parseCountForm } from "@/lib/stocktake-count";
 
 export function UserActions() {
   const { user, logout } = useSession();
@@ -16,11 +17,14 @@ export function UserActions() {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unresolved, setUnresolved] = useState(false);
+  const [pendingCounts, setPendingCounts] = useState(0);
 
   function askOrLeave() {
     const forms = listDraftForms(user.id);
     if (forms.length === 0) return void leave();
     setUnresolved(forms.some((form) => loadDraft(user.id, form)?.intent.unresolved));
+    // Lần đếm kiểm kê chưa rõ kết quả: nêu riêng, vì đăng xuất xóa mã yêu cầu và thân đã gửi (không đối soát được nữa).
+    setPendingCounts(forms.filter((form) => parseCountForm(form) !== null && loadDraft(user.id, form)?.intent.unresolved).length);
     setConfirming(true);
   }
 
@@ -57,9 +61,10 @@ export function UserActions() {
         title={unresolved ? "Còn lần ghi chưa rõ kết quả" : "Còn bản nháp chưa gửi"}
         description={
           unresolved
-            ? "Đăng xuất sẽ xóa mã yêu cầu và nội dung đã gửi, không gửi lại an toàn được nữa. Nhập lại phiếu có thể bị trùng: hãy kiểm tra Chứng từ trước."
+            ? `${pendingCounts > 0 ? `Còn ${pendingCounts} lần đếm kiểm kê chưa rõ kết quả. Hãy chọn Ở lại, mở đợt kiểm kê để kiểm tra và gửi lại trước khi đăng xuất. ` : ""}Đăng xuất sẽ xóa mã yêu cầu và nội dung đã gửi, không gửi lại an toàn được nữa. Nhập lại phiếu có thể bị trùng: hãy kiểm tra Chứng từ trước.`
             : "Đăng xuất sẽ xóa các bản nháp của bạn trên tab này."
         }
+        cancelLabel={pendingCounts > 0 ? "Ở lại" : undefined}
         confirmLabel="Xóa nháp và đăng xuất"
         destructive
         pending={leaving}

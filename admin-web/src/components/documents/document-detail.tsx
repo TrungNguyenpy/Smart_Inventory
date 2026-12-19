@@ -21,11 +21,10 @@ import {
   typeLabel,
   fetchDocumentExact,
   type DocumentDetail,
-  type StocktakeSummary,
 } from "@/lib/documents";
 import { EMPTY, formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY } from "@/lib/inventory";
-import { fetchGuarded } from "@/lib/raw-fetch";
+import { fetchBlindSummary } from "@/lib/stocktake-count";
 import { canOpenDocument } from "@/lib/stock-write";
 import { CancelDocumentDialog } from "./cancel-dialog";
 import { LineTable, MovementTable } from "./document-tables";
@@ -70,22 +69,33 @@ function OriginalLines({ originalId }: { originalId: number }) {
 function StocktakeBlock({ id }: { id: number }) {
   const stocktake = useQuery({
     queryKey: [INVENTORY_KEY, "stocktake", id],
-    // Chỉ dùng phần tổng hợp; bảng đếm từng dòng thuộc đợt 4.5.
-    queryFn: ({ signal }) => fetchGuarded<StocktakeSummary>(`/api/stocktakes/${id}?size=1`, signal),
+    // Chỉ phần tổng hợp, đọc qua bộ đọc đếm mù: đợt DRAFT không bao giờ có "Có chênh lệch" (đợt 4.5d, docs/72 F9);
+    // số liệu chênh lệch của đợt đã chốt thuộc màn kết quả (4.5e).
+    queryFn: ({ signal }) => fetchBlindSummary(id, signal),
   });
-  const summary = stocktake.data?.summary;
+  const view = stocktake.data;
+  const draft = view?.status === "DRAFT";
   return (
-    <Section title="Tóm tắt kiểm kê" note="Bảng đếm từng dòng sẽ có ở đợt 4.5d.">
-      {summary ? (
-        <Facts
-          label="Số liệu kiểm kê"
-          items={[
-            ["Tổng dòng", formatQuantity(summary.lines)],
-            ["Đã đếm", formatQuantity(summary.counted)],
-            ["Chưa đếm", formatQuantity(summary.uncounted)],
-            ["Có chênh lệch", formatQuantity(summary.withVariance)],
-          ]}
-        />
+    <Section title="Tóm tắt kiểm kê" note={draft ? undefined : "Bảng đếm từng dòng nằm ở màn đếm của đợt đang kiểm; kết quả sau duyệt sẽ có ở đợt 4.5e."}>
+      {view ? (
+        <>
+          <Facts
+            label="Số liệu kiểm kê"
+            items={[
+              ["Tổng dòng", formatQuantity(view.summary.lines)],
+              ["Đã đếm", formatQuantity(view.summary.counted)],
+              ["Chưa đếm", formatQuantity(view.summary.uncounted)],
+              ...(view.summary.withVariance === undefined ? [] : ([["Có chênh lệch", formatQuantity(view.summary.withVariance)]] as [string, string][])),
+            ]}
+          />
+          {draft && (
+            <p className="mt-2">
+              <Link href={`/stocktakes/${id}`} className={link}>
+                Mở màn đếm
+              </Link>
+            </p>
+          )}
+        </>
       ) : stocktake.error ? (
         <ErrorState error={asApiError(stocktake.error)} onRetry={() => void stocktake.refetch()} />
       ) : (

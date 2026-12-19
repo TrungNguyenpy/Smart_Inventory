@@ -71,6 +71,7 @@ export function breadcrumbsFor(pathname: string): string[] {
   if (/^\/inventory\/\d+$/.test(pathname)) return ["Tra cứu", "Tồn kho", "Chi tiết SKU"];
   if (/^\/documents\/\d+$/.test(pathname)) return ["Tra cứu", "Chứng từ", "Chi tiết phiếu"];
   if (pathname === "/stocktakes/new") return ["Ghi kho", "Kiểm kê", "Tạo đợt"];
+  if (/^\/stocktakes\/\d+$/.test(pathname)) return ["Ghi kho", "Kiểm kê", "Đếm"];
   if (pathname === "/suppliers/new") return ["Danh mục", "Nhà cung cấp", "Thêm mới"];
   if (/^\/suppliers\/\d+$/.test(pathname)) return ["Danh mục", "Nhà cung cấp", "Chi tiết"];
   if (/^\/suppliers\/\d+\/edit$/.test(pathname)) return ["Danh mục", "Nhà cung cấp", "Sửa"];

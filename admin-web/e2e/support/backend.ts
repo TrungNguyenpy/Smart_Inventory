@@ -796,3 +796,55 @@ export async function createStocktakeRaw(account: Account | null, skuIds: number
   const token = account ? await tokenFor(account) : await asOwner();
   return rawResult(await raw("POST", "/api/stocktakes", token, { requestId, reason, skuIds }));
 }
+
+// ---------------------------------------------------------------- đếm kiểm kê (đợt 4.5d)
+
+/** Ngày `yyyy-MM-dd` (giờ Việt Nam) cách hôm nay `days` ngày, để nhập thêm lô sau khi mở đợt. */
+export function futureDate(days: number): string {
+  return dateFromToday(days);
+}
+
+/** Gọi thẳng `POST /api/stocktakes/{id}/counts` (account `null` là OWNER); không ném lỗi theo mã. */
+export async function countRaw(account: Account | null, stocktakeId: number, lotId: number, unitId: number, qty: number, requestId: string = randomUUID(), note?: string): Promise<RawResult> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  return rawResult(await raw("POST", `/api/stocktakes/${stocktakeId}/counts`, token, { requestId, lotId, unitId, enteredQty: qty, ...(note ? { note } : {}) }));
+}
+
+export type StocktakeLineData = { lotId: number; skuCode: string; lotCode: string; systemQty: number; countedQty: number | null; countCount: number };
+
+/** Mọi dòng của đợt, đọc đủ các trang từ Backend (đối chiếu với những gì giao diện hiện). */
+export async function readStocktakeLines(stocktakeId: number): Promise<StocktakeLineData[]> {
+  const owner = await asOwner();
+  const out: StocktakeLineData[] = [];
+  for (let page = 0; ; page += 1) {
+    const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=100&page=${page}`, owner)).json()) as {
+      lines: { items: { lot: { id: number; code: string }; sku: { code: string }; systemQty: number; countedQty: number | null; countCount: number }[]; totalPages: number };
+    };
+    for (const line of view.lines.items) out.push({ lotId: line.lot.id, skuCode: line.sku.code, lotCode: line.lot.code, systemQty: line.systemQty, countedQty: line.countedQty, countCount: line.countCount });
+    if (page + 1 >= view.lines.totalPages) break;
+  }
+  return out;
+}
+
+/** Tổng lô còn tồn nhưng chưa có dòng, và số lô Backend trả về trong phần cắt. */
+export async function readUnlisted(stocktakeId: number): Promise<{ total: number; shown: { lotId: number; skuCode: string }[] }> {
+  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=1`, await asOwner())).json()) as {
+    unlistedTotal: number;
+    unlistedLots: { sku: { code: string }; lot: { id: number } }[];
+  };
+  return { total: view.unlistedTotal, shown: view.unlistedLots.map((item) => ({ lotId: item.lot.id, skuCode: item.sku.code })) };
+}
+
+/** Lịch sử đếm của một lô, mới nhất trước. */
+export async function readCountHistory(stocktakeId: number, lotId: number): Promise<{ countedQty: number; superseded: boolean; countedBy: number }[]> {
+  const body = (await (await call("GET", `/api/stocktakes/${stocktakeId}/counts?lotId=${lotId}&size=100`, await asOwner())).json()) as {
+    items: { countedQty: number; superseded: boolean; countedBy: { id: number } }[];
+  };
+  return body.items.map((item) => ({ countedQty: item.countedQty, superseded: item.superseded, countedBy: item.countedBy.id }));
+}
+
+/** ID đơn vị theo mã của một SKU (để đếm bằng đơn vị quy đổi). */
+export async function unitIdOf(skuId: number, code: string): Promise<number> {
+  const units = (await (await call("GET", `/api/skus/${skuId}/units`, await asOwner())).json()) as { id: number; code: string }[];
+  return units.find((unit) => unit.code === code)!.id;
+}

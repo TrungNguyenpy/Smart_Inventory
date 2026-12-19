@@ -12,7 +12,7 @@ export type Quantity = string | number;
 
 const QUANTITY_KEYS = new Set([
   "quantity", "expiredQty", "nearExpiryQty", "availableQty", "minStock", "qty", "wasteRiskQty", "unitCost", "enteredQty",
-  "baseQty", "qtyDelta", "requested", "availableAtTime", "availableNow", "currentQty", "requestedBaseQty",
+  "baseQty", "countedQty", "qtyDelta", "requested", "availableAtTime", "availableNow", "currentQty", "requestedBaseQty",
 ]);
 
 const ID_KEY = /^id$|Ids?$/;

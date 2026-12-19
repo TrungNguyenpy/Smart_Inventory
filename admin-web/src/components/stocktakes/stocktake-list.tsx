@@ -56,6 +56,16 @@ const columns: ColumnDef<DocumentListItem>[] = [
   { id: "createdBy", header: "Người tạo", cell: ({ row }) => row.original.createdBy.fullName },
   { id: "createdAt", header: "Tạo lúc", cell: ({ row }) => formatDateTime(row.original.createdAt) },
   { id: "postedAt", header: "Ghi sổ lúc", cell: ({ row }) => formatDateTime(row.original.postedAt) },
+  {
+    id: "actions",
+    header: "Thao tác",
+    cell: ({ row }) =>
+      row.original.status === "DRAFT" ? (
+        <Link href={`/stocktakes/${row.original.id}`} className={link} aria-label={`Đếm đợt kiểm kê #${row.original.id}`} onClick={(event) => event.stopPropagation()}>
+          Đếm
+        </Link>
+      ) : null,
+  },
 ];
 
 /** Mọi vai trò xem được; chỉ OWNER/MANAGER thấy nút tạo đợt. */

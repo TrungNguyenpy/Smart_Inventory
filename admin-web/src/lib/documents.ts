@@ -66,7 +66,7 @@ export type DocumentDetail = Omit<DocumentListItem, "lineCount"> & {
   warnings: { code: string; skuId: number; lotCode: string; expiryDate: string; daysLeft: number }[];
 };
 
-export type StocktakeSummary = { summary: { lines: number; counted: number; uncounted: number; withVariance: number } };
+// Tóm tắt kiểm kê: đọc qua `fetchBlindSummary` (lib/stocktake-count.ts), không khai báo kiểu có `withVariance` ở đây (đếm mù, đợt 4.5d).
 
 export const DOC_STATUSES: DocStatus[] = ["DRAFT", "POSTED", "REVERSED", "CANCELLED"];
 export const STATUS_TONES = { DRAFT: "warning", POSTED: "success", REVERSED: "info", CANCELLED: "neutral" } as const;

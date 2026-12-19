@@ -231,16 +231,35 @@ describe("chi tiết chứng từ", () => {
     expect(within(related).getByRole("link", { name: "#50" }).getAttribute("href")).toBe("/documents/50");
   });
 
-  it("kiểm kê: chỉ lấy phần tổng hợp", async () => {
+  it("kiểm kê đang kiểm (DRAFT): chỉ lấy phần tổng hợp, KHÔNG hiện số chênh lệch (đếm mù, đợt 4.5d)", async () => {
     backend({
       "/api/documents/60": { ...reversal, id: 60, type: "STOCKTAKE", reversesDocumentId: null },
-      "/api/stocktakes/60": { summary: { lines: 4, counted: 3, uncounted: 1, withVariance: 2 } },
+      // Phản hồi thật của Backend còn mang số hệ thống ở từng dòng; số mồi dưới đây không được xuất hiện ở bất kỳ đâu.
+      "/api/stocktakes/60": {
+        id: 60, status: "DRAFT", summary: { lines: 4, counted: 3, uncounted: 1, withVariance: 2 },
+        lines: { items: [{ id: 1, systemQty: 987654, variance: 424242, currentQty: 777777 }], page: 0, size: 1, totalItems: 4, totalPages: 4 },
+        unlistedLots: [], unlistedTotal: 0, unlistedLimit: 100,
+      },
     });
-    show(<DocumentView documentId={60} />);
+    const { container } = show(<DocumentView documentId={60} />);
     const facts = await screen.findByLabelText("Số liệu kiểm kê");
-    expect(facts.textContent).toBe("Tổng dòng4Đã đếm3Chưa đếm1Có chênh lệch2");
+    expect(facts.textContent).toBe("Tổng dòng4Đã đếm3Chưa đếm1");
     expect(screen.getByText("Đang kiểm")).toBeTruthy();
     expect(requests).toContain("/api/stocktakes/60?size=1");
+    expect(screen.getByRole("link", { name: "Mở màn đếm" }).getAttribute("href")).toBe("/stocktakes/60");
+    expect(screen.queryByText("Có chênh lệch")).toBeNull();
+    for (const decoy of ["987654", "424242", "777777"]) expect(container.textContent).not.toContain(decoy);
+  });
+
+  it("kiểm kê đã ghi sổ (POSTED): giữ nguyên tóm tắt, có \"Có chênh lệch\"", async () => {
+    backend({
+      "/api/documents/61": { ...reversal, id: 61, type: "STOCKTAKE", status: "POSTED", reversesDocumentId: null },
+      "/api/stocktakes/61": { id: 61, status: "POSTED", summary: { lines: 4, counted: 4, uncounted: 0, withVariance: 2 } },
+    });
+    show(<DocumentView documentId={61} />);
+    const facts = await screen.findByLabelText("Số liệu kiểm kê");
+    expect(facts.textContent).toBe("Tổng dòng4Đã đếm4Chưa đếm0Có chênh lệch2");
+    expect(screen.queryByRole("link", { name: "Mở màn đếm" })).toBeNull();
   });
 
   it("biến động dài được phân trang tại trình duyệt", async () => {

@@ -22,3 +22,6 @@ function parse(text: string, allowZero: boolean): ParsedLiteral {
 export const parseQuantityInput = (text: string): ParsedLiteral => parse(text, false);
 /** `unitCost`: từ 0 trở lên. */
 export const parsePriceInput = (text: string): ParsedLiteral => parse(text, true);
+
+/** Số đếm kiểm kê (đợt 4.5d): 0 hợp lệ (đếm được 0 khác chưa đếm), cùng giới hạn chữ số như `enteredQty`. */
+export const parseCountInput = (text: string): ParsedLiteral => parse(text, true);
