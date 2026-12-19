@@ -58,7 +58,16 @@ export async function sendExact<T>(path: string, { json, userId, signal }: { jso
 }
 
 /** Gửi đúng chuỗi thân request đã có: dùng khi gửi lại một lần ghi chưa rõ kết quả (đợt 4.4b). */
-export async function sendBody<T>(path: string, body: string, { userId, signal }: { userId: number; signal?: AbortSignal }): Promise<ExactResponse<T>> {
+export async function sendBody<T>(path: string, body: string, options: { userId: number; signal?: AbortSignal }): Promise<ExactResponse<T>> {
+  return sendRequest<T>(path, body, options);
+}
+
+/** Import CSV: cùng chính sách phiên/ID với JSON; trình duyệt tự đặt multipart boundary. */
+export async function sendMultipart<T>(path: string, body: FormData, options: { userId: number; signal?: AbortSignal }): Promise<ExactResponse<T>> {
+  return sendRequest<T>(path, body, options);
+}
+
+async function sendRequest<T>(path: string, body: string | FormData, { userId, signal }: { userId: number; signal?: AbortSignal }): Promise<ExactResponse<T>> {
   const startedIn = sessionEpoch();
   const discardIfStale = () => {
     if (startedIn !== sessionEpoch()) throw new StaleSessionError();
@@ -68,7 +77,7 @@ export async function sendBody<T>(path: string, body: string, { userId, signal }
   try {
     response = await fetch(path, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json", "X-SI-User": String(userId) },
+      headers: { Accept: "application/json", ...(typeof body === "string" ? { "Content-Type": "application/json" } : {}), "X-SI-User": String(userId) },
       body,
       cache: "no-store",
       credentials: "same-origin",

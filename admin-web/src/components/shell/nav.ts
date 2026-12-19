@@ -40,7 +40,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: "SKU", href: "/skus" },
       { label: "Nhà cung cấp", href: "/suppliers" },
-      { label: "Import CSV", href: "/imports", roles: MANAGE, batch: "4.7" },
+      { label: "Import CSV", href: "/imports", roles: MANAGE },
     ],
   },
   {

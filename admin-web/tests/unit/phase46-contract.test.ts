@@ -20,8 +20,8 @@ describe("4.6: menu theo vai trò", () => {
     expect(staff).not.toContain("Gợi ý nhập");
     expect(staff).not.toContain("Nhật ký");
   });
-  it("Import CSV vẫn chưa triển khai (đợt 4.7)", () => {
-    expect(items("OWNER").find((entry) => entry.label === "Import CSV")?.batch).toBe("4.7");
+  it("Import CSV đã triển khai (đợt 4.7)", () => {
+    expect(items("OWNER").find((entry) => entry.label === "Import CSV")?.batch).toBeUndefined();
   });
   it("breadcrumb", () => {
     expect(breadcrumbsFor("/replenishment")).toEqual(["Mua hàng", "Gợi ý nhập"]);

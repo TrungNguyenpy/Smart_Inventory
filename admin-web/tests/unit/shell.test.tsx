@@ -18,11 +18,11 @@ describe("menu theo vai trò", () => {
     expect(labels("STAFF")).toContain("Nhập kho");
   });
 
-  it("mục chưa triển khai không phải link và có chú thích", () => {
+  it("tất cả mục đã triển khai là link", () => {
     render(<SidebarNav role="OWNER" pathname="/" />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "Nhập kho", "Xuất kho", "Hủy hàng", "Tồn đầu", "Kiểm kê", "Đảo phiếu", "Gợi ý nhập", "Đơn đã đặt", "SKU", "Nhà cung cấp", "Người dùng", "Nhật ký"]);
-    const item = screen.getAllByTitle("Chưa triển khai, dự kiến đợt 4.7")[0]!;
-    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Cảnh báo", "Tồn kho", "Chứng từ", "Nhập kho", "Xuất kho", "Hủy hàng", "Tồn đầu", "Kiểm kê", "Đảo phiếu", "Gợi ý nhập", "Đơn đã đặt", "SKU", "Nhà cung cấp", "Import CSV", "Người dùng", "Nhật ký"]);
+    expect(screen.getByRole("link", { name: "Import CSV" }).getAttribute("href")).toBe("/imports");
+    expect(screen.queryByTitle(/Chưa triển khai/)).toBeNull();
   });
 
   it("mọi vai trò thấy Nhà cung cấp; trang con vẫn đánh dấu mục này", () => {
