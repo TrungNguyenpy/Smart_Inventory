@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { INVENTORY_KEY } from "./inventory";
 import { listDraftForms, loadDraft, removeDraft, saveDraft, type Draft, type SentRequest } from "./draft-store";
 import { stringifyExact } from "./exact-json";
 import { ApiError } from "./problem";
@@ -205,4 +207,13 @@ export async function replayApproval(args: { userId: number; stocktakeId: number
     inFlight.delete(stocktakeId);
     notify();
   }
+}
+
+/**
+ * Sau `STATE_CONFLICT` (đợt đã được duyệt hoặc hủy ở nơi khác): bản trạng thái đang giữ trong cache (staleTime 30 giây) đã cũ, nên làm mới
+ * để người dùng thấy ngay trạng thái POSTED/CANCELLED mới nhất mà không phải tải lại trang. CHỈ làm mới truy vấn đọc: không gửi lại lần duyệt,
+ * không đụng `requestId` hay kho nháp, không ghi gì.
+ */
+export function refreshStatusAfterConflict(client: QueryClient, stocktakeId: number): Promise<void> {
+  return client.invalidateQueries({ queryKey: [INVENTORY_KEY, "stocktake", stocktakeId] });
 }

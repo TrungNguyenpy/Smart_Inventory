@@ -219,7 +219,8 @@ test("hai người duyệt cùng lúc: đúng một lần ghi sổ, người cò
   expect([a.status(), b.status()].sort()).toEqual([200, 409]);
 
   const loser = a.status() === 409 ? page : pageB;
-  await expect(dialog(loser).getByRole("link", { name: "Xem trạng thái và kết quả" })).toBeVisible();
+  // Từ 4.5f: sau STATE_CONFLICT trạng thái được làm mới ngay, nên người thua thấy đợt đã ghi sổ kèm liên kết tới kết quả (trước đây liên kết nằm trong hộp thoại).
+  await expect(loser.getByRole("alert").filter({ hasText: "Đợt đã được ghi sổ nên không đối chiếu hay duyệt lại." }).getByRole("link", { name: "Xem kết quả" })).toBeVisible();
   expect(await auditCount(id, "APPROVE")).toBe(1);
   expect(await onHand(sku!.skuId)).toBe(9); // điều chỉnh -1 đúng một lần
   expect((await documentState(id)).status).toBe("POSTED");

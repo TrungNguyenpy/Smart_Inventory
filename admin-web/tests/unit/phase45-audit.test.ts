@@ -76,4 +76,12 @@ describe("kiểm toán 4.5: kho nháp và phạm vi gọi Backend", () => {
     const text = sources.filter(({ file }) => /approve/.test(file) && file.startsWith("components/")).map((s) => s.text).join("\n");
     expect(text).toMatch(/disabled=\{[^}]*(sending|busy|pending|unresolved)/);
   });
+
+  it("hộp duyệt làm mới trạng thái đợt khi gặp STATE_CONFLICT và mọi hộp thoại dùng chung trả tiêu điểm", () => {
+    const dialog = sources.find(({ file }) => file === "components/stocktakes/approve-dialog.tsx")!.text;
+    expect(dialog).toMatch(/failure\.code === "STATE_CONFLICT"\) void refreshStatusAfterConflict\(client, stocktakeId\)/);
+    for (const file of ["components/ui/dialog.tsx", "components/ui/confirm-dialog.tsx"]) {
+      expect(sources.find((s) => s.file === file)!.text, file).toMatch(/onCloseAutoFocus=\{returnFocus\.onCloseAutoFocus\}/);
+    }
+  });
 });

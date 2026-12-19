@@ -14,7 +14,7 @@ import { reasonProblem, REASON_MAX } from "@/lib/document-cancel";
 import { classifyFailure, splitErrors } from "@/lib/form/failure";
 import { formatQuantity } from "@/lib/format";
 import type { ApiError } from "@/lib/problem";
-import { loadApprove, submitApprove } from "@/lib/stocktake-approve";
+import { loadApprove, refreshStatusAfterConflict, submitApprove } from "@/lib/stocktake-approve";
 import { conflictOf, type ApprovalResult, type Conflict, type ReviewView } from "@/lib/stocktake-review";
 import { ApproveConflicts } from "./approve-conflicts";
 
@@ -65,6 +65,7 @@ export function ApproveDialog({ stocktakeId, summary, unlistedTotal, onClose, on
       } else if (outcome === "rejected") {
         const failure = asApiError(caught);
         if (failure.code === "PERMISSION_DENIED" || failure.code === "FORBIDDEN") void client.invalidateQueries({ queryKey: ["me"] });
+        if (failure.code === "STATE_CONFLICT") void refreshStatusAfterConflict(client, stocktakeId);
         const found = conflictOf(failure);
         if (found) setConflict(found);
         const { byField, general: rest } = splitErrors(caught, ["reason"]);

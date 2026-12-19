@@ -286,8 +286,8 @@ test("đợt bị hủy ở nơi khác trước khi duyệt: STATE_CONFLICT, kh�
   const auditBefore = await auditActions(id);
 
   expect(await submitAndWait(page)).toBe(409);
-  await expect(dialog(page).getByRole("alert").first()).toBeVisible();
-  await expect(dialog(page).getByLabel("Lý do duyệt")).toHaveValue(REASON);
+  // Sau STATE_CONFLICT trạng thái được làm mới ngay (không tải lại trang): màn đối chiếu báo đợt đã hủy, kèm liên kết tới chứng từ.
+  await expect(page.getByRole("alert").filter({ hasText: "Đợt đã bị hủy nên không duyệt được." })).toBeVisible();
   await expect(panel(page)).toHaveCount(0); // STATE_CONFLICT chứng minh lần gửi chưa ghi
   expect((await documentState(id)).status).toBe("CANCELLED");
   expect(await auditActions(id)).toEqual(auditBefore);
@@ -295,7 +295,9 @@ test("đợt bị hủy ở nơi khác trước khi duyệt: STATE_CONFLICT, kh�
   expect(await onHand(sku!.skuId)).toBe(10);
   expectLedgerAdded(ledgerBefore, await soundLedger([sku!.skuId]), []);
 
-  await dialog(page).getByRole("link", { name: "Xem trạng thái và kết quả" }).click();
+  await page.getByRole("link", { name: "Xem chứng từ" }).click();
+  await expect(page).toHaveURL(new RegExp(`/documents/${id}$`));
+  await page.goto(`/stocktakes/${id}`); // đợt đã hủy: màn đếm báo đã đóng, không có kết quả duyệt
   await expect(page.getByText("Đợt kiểm kê không còn ở trạng thái đang kiểm, không đếm thêm được.")).toBeVisible();
   await expect(resultRegion(page)).toHaveCount(0);
 });
@@ -315,12 +317,13 @@ test("đợt đã được người khác duyệt trong lúc hộp mở: STATE_C
   await fillApproval(page, "Lần duyệt của tôi");
   expect((await approveStocktakeRaw(other, id, randomUUID(), "Người khác duyệt trước")).status).toBe(200);
   expect(await submitAndWait(page)).toBe(409);
-  await expect(dialog(page).getByRole("link", { name: "Xem trạng thái và kết quả" })).toBeVisible();
+  // Trạng thái POSTED hiện ngay sau STATE_CONFLICT mà không phải tải lại trang (hồi quy 4.5f: cache trạng thái cũ 30 giây).
+  await expect(page.getByRole("alert").filter({ hasText: "Đợt đã được ghi sổ nên không đối chiếu hay duyệt lại." })).toBeVisible();
   await expect(panel(page)).toHaveCount(0);
   expect((await auditActions(id))["APPROVE"]).toBe(1);
   expect(await onHand(sku!.skuId)).toBe(9);
   expectLedgerAdded(ledgerBefore, await soundLedger([sku!.skuId]), [{ documentId: id, qtyDelta: -1n }]);
-  await dialog(page).getByRole("link", { name: "Xem trạng thái và kết quả" }).click();
+  await page.getByRole("link", { name: "Xem kết quả" }).first().click(); // điều hướng trong ứng dụng, không tải lại trang
   await expect(resultRegion(page)).toBeVisible();
   expect(await stocktakeCountTotal(id)).toBe(1);
 });
