@@ -846,7 +846,10 @@ export async function readCountHistory(stocktakeId: number, lotId: number): Prom
 /** ID đơn vị theo mã của một SKU (để đếm bằng đơn vị quy đổi). */
 export async function unitIdOf(skuId: number, code: string): Promise<number> {
   const units = (await (await call("GET", `/api/skus/${skuId}/units`, await asOwner())).json()) as { id: number; code: string }[];
-  return units.find((unit) => unit.code === code)!.id;
+  // Backend chuẩn hóa mã đơn vị (SkuPolicy.normalizeUnitCode), nên so không phân biệt hoa thường và báo lỗi rõ khi không thấy.
+  const found = units.find((unit) => unit.code.toLowerCase() === code.toLowerCase());
+  if (!found) throw new Error(`Không thấy đơn vị "${code}" của SKU ${skuId}; có: ${units.map((unit) => unit.code).join(", ")}`);
+  return found.id;
 }
 
 // ---------------------------------------------------------------- duyệt kiểm kê (đợt 4.5e)
