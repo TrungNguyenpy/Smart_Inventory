@@ -32,6 +32,8 @@ Chi tiết `docs/64` mục 10.3: không có lỗi mới trong mã 4.4; hạn ch�
 | S2 | `stripPrices` chỉ chạy ở trang Nhập kho/Tồn đầu, chưa phủ toàn app | Thấp–trung bình | Chuyển vào `session-provider` khi vai trò đổi + unit test |
 Không triển khai production khi chưa xử lý S1 và S2.
 
+**Cập nhật 19/12/2026:** S1, S2 (và S3, phát hiện ở 4.5f) đã xử lý và được nghiệm thu local ở Phase 4.5S (`docs/78`). Điều kiện còn lại trước production: `CI`/`Web CI` xanh, kiểm tra dữ liệu có sẵn (SQL ở `docs/78`).
+
 ## 5. Hạng mục bảo lưu cho Phase 4.5 (bắt buộc đọc)
 - Đảo phiếu Tồn đầu nhập nhầm (hiện chưa có đường sửa trên web); Kiểm kê; hủy phiếu nháp.
 - Route chi tiết chứng từ cho ID 16+ chữ số.

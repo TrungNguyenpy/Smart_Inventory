@@ -101,7 +101,7 @@ Nếu một ca E2E thất bại: gửi RunId, tên ca và đoạn lỗi. Tôi ph
 - **COMPLETED local 4.5f:** chủ dự án xác nhận Test-Web và Test-Full PASS trên cùng commit sạch. Chưa đạt.
 - **COMPLETED toàn Phase 4.5:** cần thêm `CI` và `Web CI` xanh trên commit nghiệm thu đã push, hoặc chủ dự án chấp nhận ghi PENDING. Hiện: PENDING/chưa xác minh.
 
-## 9. Bàn giao sang 4.5S (chưa triển khai)
+## 9. Bàn giao sang 4.5S (ĐÃ TRIỂN KHAI và nghiệm thu local 19/12/2026 17:29, xem `docs/78`)
 Ba hạng mục **chặn production**; 4.5S phải được nghiệm thu trước khi triển khai production (cập nhật `docs/65` mục 4 khi xong):
 - **S1: Backend từ chối `unitCost` trái quyền STAFF** ở mọi trường hợp + test Backend. Đụng Backend: cần duyệt phương án riêng; baseline Backend 859 sẽ đổi và phải ghi rõ.
 - **S2: xóa giá khỏi nháp khi hạ quyền:** chuyển `stripPrices` vào `session-provider` (chạy khi vai trò đổi, phủ toàn ứng dụng) + unit test. Chỉ ở web.

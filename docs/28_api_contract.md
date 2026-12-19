@@ -127,7 +127,7 @@ Lỗi: 409 `USERNAME_TAKEN`, 409 `LAST_OWNER`, 422 `SELF_RESET_NOT_ALLOWED`.
 - Bỏ `lotCode`: server sinh `R<docId>-<n>` (nhập) hoặc `O<docId>-<n>` (tồn đầu).
 - Lô đã có: hạn phải trùng; STAFF không được gửi `unitCost`.
 - `ReceiptPreview` = `{occurredAt, lines[{index, skuId, skuCode, unitId, unitCode, enteredQty, factor, baseQty, baseUnit, display, expiryDate?, expectedOrderId?}], requiresConfirmation, largeQuantities[], warnings[]}`.
-- Lỗi: 409 `CONFIRMATION_REQUIRED` (`items[]` = `{skuId, requestedBaseQty, thresholdBaseQty, previousReceipts}`; gửi lại cùng `requestId` với `confirmLargeQuantity: true`), 409 `LOT_CONFLICT`, 422 `UNIT_COST_NOT_ALLOWED`, `SKU_INACTIVE`, `LOT_EXPIRED`, `EXPECTED_ORDER_MISMATCH`, 409 `EXPECTED_ORDER_CLOSED`.
+- Lỗi: 409 `CONFIRMATION_REQUIRED` (`items[]` = `{skuId, requestedBaseQty, thresholdBaseQty, previousReceipts}`; gửi lại cùng `requestId` với `confirmLargeQuantity: true`), 409 `LOT_CONFLICT`, 422 `UNIT_COST_NOT_ALLOWED` (STAFF gửi `unitCost` ở BẤT KỲ dòng nào, lô mới hay lô có sẵn, từ 4.5S), 422 `STOCK_TOTAL_OVERFLOW` (tổng tồn SKU sau phiếu vượt 9223372036854775807 đơn vị gốc; `items[]` = `{skuId, skuCode, currentQty, addQty, maxQty}`, số dạng chuỗi; từ 4.5S, cũng áp cho tồn đầu, duyệt đảo phiếu xuất/hủy và duyệt kiểm kê có chênh lệch tăng), `SKU_INACTIVE`, `LOT_EXPIRED`, `EXPECTED_ORDER_MISMATCH`, 409 `EXPECTED_ORDER_CLOSED`.
 
 ### 5.2 Xuất (2)
 | Quyền | Endpoint | Body | Trả về |
@@ -264,7 +264,7 @@ Lỗi: 422 `SKU_INACTIVE`; 409 `STATE_CONFLICT`, `IDEMPOTENCY_CONFLICT`.
 | 405 / 406 / 415 | `METHOD_NOT_ALLOWED` / `NOT_ACCEPTABLE` / `UNSUPPORTED_MEDIA_TYPE` |
 | 409 | `IDEMPOTENCY_CONFLICT`, `STATE_CONFLICT`, `DUPLICATE`, `INSUFFICIENT_STOCK`, `INSUFFICIENT_STOCK_AT_TIME`, `CONFIRMATION_REQUIRED`, `LOT_CONFLICT`, `EXPECTED_ORDER_CLOSED`, `REVERSAL_PENDING`, `REVERSAL_NOT_ALLOWED`, `STOCKTAKE_CONFLICT`, `STOCKTAKE_SKU_BUSY`, `STOCKTAKE_INCOMPLETE`, `STOCKTAKE_RETROACTIVE`, `STOCKTAKE_HISTORY_NEGATIVE`, `SKU_CODE_TAKEN`, `UNIT_CODE_TAKEN`, `SUPPLIER_NAME_TAKEN`, `USERNAME_TAKEN`, `LAST_OWNER`, `OPENING_EXISTS` |
 | 413 | `FILE_TOO_LARGE` |
-| 422 | `VALIDATION_FAILED`, `INVALID_TIME`, `INVALID_DATA`, `CONSTRAINT_VIOLATION`, `VALUE_OUT_OF_RANGE`, `INVALID_CURRENT_PASSWORD`, `SELF_RESET_NOT_ALLOWED`, `SKU_INACTIVE`, `LOT_EXPIRED`, `UNIT_COST_NOT_ALLOWED`, `EXPECTED_ORDER_MISMATCH`, `EMPTY_SCOPE`, `LOT_NOT_IN_SCOPE`, `NOTE_REQUIRED` |
+| 422 | `VALIDATION_FAILED`, `INVALID_TIME`, `INVALID_DATA`, `CONSTRAINT_VIOLATION`, `VALUE_OUT_OF_RANGE`, `INVALID_CURRENT_PASSWORD`, `SELF_RESET_NOT_ALLOWED`, `SKU_INACTIVE`, `LOT_EXPIRED`, `UNIT_COST_NOT_ALLOWED`, `STOCK_TOTAL_OVERFLOW`, `EXPECTED_ORDER_MISMATCH`, `EMPTY_SCOPE`, `LOT_NOT_IN_SCOPE`, `NOTE_REQUIRED` |
 | 429 | `LOGIN_THROTTLED` |
 | 500 | `INTERNAL_ERROR` (không kèm chi tiết; dò bằng `requestId`) |
 | 503 | `RETRY_LATER` (kèm `Retry-After`; gửi lại cùng `requestId`) |
