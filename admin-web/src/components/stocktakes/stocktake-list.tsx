@@ -18,8 +18,35 @@ import { EMPTY, formatDateTime } from "@/lib/format";
 import { INVENTORY_KEY, withQuery } from "@/lib/inventory";
 import type { Page } from "@/lib/page";
 import { canCreateStocktake } from "@/lib/stocktake";
+import { canApproveStocktake } from "@/lib/stocktake-review";
 
 const link = "text-accent underline-offset-4 hover:underline";
+
+/** Đếm (đợt đang kiểm), Duyệt (đang kiểm, OWNER/MANAGER), Kết quả (đã ghi sổ). Máy chủ vẫn quyết định quyền thật. */
+function RowActions({ id, status }: { id: number; status: string }) {
+  const { user } = useSession();
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  if (status === "POSTED") {
+    return (
+      <Link href={`/stocktakes/${id}`} className={link} aria-label={`Kết quả đợt kiểm kê #${id}`} onClick={stop}>
+        Kết quả
+      </Link>
+    );
+  }
+  if (status !== "DRAFT") return null;
+  return (
+    <span className="flex gap-3">
+      <Link href={`/stocktakes/${id}`} className={link} aria-label={`Đếm đợt kiểm kê #${id}`} onClick={stop}>
+        Đếm
+      </Link>
+      {canApproveStocktake(user.role) && (
+        <Link href={`/stocktakes/${id}/review`} className={link} aria-label={`Duyệt đợt kiểm kê #${id}`} onClick={stop}>
+          Duyệt
+        </Link>
+      )}
+    </span>
+  );
+}
 
 /** Đợt kiểm kê không có `REVERSED`. Mặc định "Đang kiểm" (docs/70 C3); `ALL` là "tất cả" tường minh. */
 const STATUSES: DocStatus[] = ["DRAFT", "POSTED", "CANCELLED"];
@@ -59,12 +86,7 @@ const columns: ColumnDef<DocumentListItem>[] = [
   {
     id: "actions",
     header: "Thao tác",
-    cell: ({ row }) =>
-      row.original.status === "DRAFT" ? (
-        <Link href={`/stocktakes/${row.original.id}`} className={link} aria-label={`Đếm đợt kiểm kê #${row.original.id}`} onClick={(event) => event.stopPropagation()}>
-          Đếm
-        </Link>
-      ) : null,
+    cell: ({ row }) => <RowActions id={row.original.id} status={row.original.status} />,
   },
 ];
 

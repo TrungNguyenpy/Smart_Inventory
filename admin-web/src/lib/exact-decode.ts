@@ -13,6 +13,8 @@ export type Quantity = string | number;
 const QUANTITY_KEYS = new Set([
   "quantity", "expiredQty", "nearExpiryQty", "availableQty", "minStock", "qty", "wasteRiskQty", "unitCost", "enteredQty",
   "baseQty", "countedQty", "qtyDelta", "requested", "availableAtTime", "availableNow", "currentQty", "requestedBaseQty",
+  // Đợt 4.5e (kiểm kê: đối chiếu, duyệt, kết quả). `variancePercent` là phần trăm thập phân: giữ nguyên chữ số.
+  "systemQty", "variance", "variancePercent", "delta", "preQty", "driftQty", "increaseBaseQty", "decreaseBaseQty", "running",
 ]);
 
 const ID_KEY = /^id$|Ids?$/;

@@ -25,6 +25,7 @@ import {
 import { EMPTY, formatDate, formatDateTime, formatQuantity } from "@/lib/format";
 import { INVENTORY_KEY } from "@/lib/inventory";
 import { fetchBlindSummary } from "@/lib/stocktake-count";
+import { canApproveStocktake } from "@/lib/stocktake-review";
 import { canOpenDocument } from "@/lib/stock-write";
 import { CancelDocumentDialog } from "./cancel-dialog";
 import { LineTable, MovementTable } from "./document-tables";
@@ -73,10 +74,12 @@ function StocktakeBlock({ id }: { id: number }) {
     // số liệu chênh lệch của đợt đã chốt thuộc màn kết quả (4.5e).
     queryFn: ({ signal }) => fetchBlindSummary(id, signal),
   });
+  const { user } = useSession();
   const view = stocktake.data;
   const draft = view?.status === "DRAFT";
+  const posted = view?.status === "POSTED";
   return (
-    <Section title="Tóm tắt kiểm kê" note={draft ? undefined : "Bảng đếm từng dòng nằm ở màn đếm của đợt đang kiểm; kết quả sau duyệt sẽ có ở đợt 4.5e."}>
+    <Section title="Tóm tắt kiểm kê" note={draft ? undefined : "Bảng đếm từng dòng nằm ở màn đếm; kết quả duyệt (nếu đã ghi sổ) nằm ở màn kết quả."}>
       {view ? (
         <>
           <Facts
@@ -89,9 +92,21 @@ function StocktakeBlock({ id }: { id: number }) {
             ]}
           />
           {draft && (
-            <p className="mt-2">
+            <p className="mt-2 flex flex-wrap gap-4">
               <Link href={`/stocktakes/${id}`} className={link}>
                 Mở màn đếm
+              </Link>
+              {canApproveStocktake(user.role) && (
+                <Link href={`/stocktakes/${id}/review`} className={link}>
+                  Đối chiếu và duyệt
+                </Link>
+              )}
+            </p>
+          )}
+          {posted && (
+            <p className="mt-2">
+              <Link href={`/stocktakes/${id}`} className={link}>
+                Xem kết quả
               </Link>
             </p>
           )}

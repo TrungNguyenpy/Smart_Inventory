@@ -848,3 +848,39 @@ export async function unitIdOf(skuId: number, code: string): Promise<number> {
   const units = (await (await call("GET", `/api/skus/${skuId}/units`, await asOwner())).json()) as { id: number; code: string }[];
   return units.find((unit) => unit.code === code)!.id;
 }
+
+// ---------------------------------------------------------------- duyệt kiểm kê (đợt 4.5e)
+
+export type ApproveRawResult = RawResult & { adjustments: { skuCode: string; systemQty: number; countedQty: number; delta: number; preQty: number | null; driftQty: number | null }[] | null };
+
+/** Gọi thẳng `POST /api/stocktakes/{id}/approve` (account `null` là OWNER); không ném lỗi theo mã. Đọc cả `adjustments` của phản hồi 200. */
+export async function approveStocktakeRaw(account: Account | null, stocktakeId: number, requestId: string = randomUUID(), reason = "Duyệt kiểm thử"): Promise<ApproveRawResult> {
+  const token = account ? await tokenFor(account) : await asOwner();
+  const response = await raw("POST", `/api/stocktakes/${stocktakeId}/approve`, token, { requestId, reason });
+  const text = await response.text();
+  const body = (text ? JSON.parse(text) : {}) as { code?: string; id?: number; adjustments?: { sku: { code: string }; systemQty: number; countedQty: number; delta: number; preQty: number | null; driftQty: number | null }[] };
+  return {
+    status: response.status,
+    code: body.code ?? null,
+    id: body.id ?? null,
+    replayed: response.headers.get("idempotent-replayed") === "true",
+    adjustments: body.adjustments ? body.adjustments.map((item) => ({ skuCode: item.sku.code, systemQty: item.systemQty, countedQty: item.countedQty, delta: item.delta, preQty: item.preQty, driftQty: item.driftQty })) : null,
+  };
+}
+
+/** Trạng thái và tóm tắt duyệt của đợt theo Backend (null khi chưa ghi sổ). */
+export async function stocktakeApproval(stocktakeId: number): Promise<{ status: string; adjusted: number | null; reason: string | null }> {
+  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=1`, await asOwner())).json()) as { status: string; approval: { reason: string | null; summary: { adjusted: number } } | null };
+  return { status: view.status, adjusted: view.approval?.summary.adjusted ?? null, reason: view.approval?.reason ?? null };
+}
+
+/** Số dòng có chênh lệch theo tóm tắt toàn đợt của Backend. */
+export async function stocktakeVarianceTotal(stocktakeId: number): Promise<number> {
+  const view = (await (await call("GET", `/api/stocktakes/${stocktakeId}?size=1`, await asOwner())).json()) as { summary: { withVariance: number } };
+  return view.summary.withVariance;
+}
+
+/** Nhập thêm vào lô đã có với thời điểm nghiệp vụ trong quá khứ (sau khi đã đếm): tạo biến động hồi tố trên SKU. */
+export async function receiveBackdated(skuId: number, unitId: number, quantity: number, lotCode: string, hoursAgo: number): Promise<void> {
+  await receiveLot(skuId, unitId, String(quantity), lotCode, dateFromToday(60), new Date(Date.now() - hoursAgo * 3_600_000).toISOString());
+}

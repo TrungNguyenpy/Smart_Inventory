@@ -317,7 +317,7 @@ export function CountScreen({ id }: { id: number }) {
             </div>
             {countingFinished(data) ? (
               <p role="status" className="text-success">
-                Mọi dòng đã có số đếm và không còn lô chưa có dòng. Việc duyệt thuộc đợt sau, do máy chủ quyết định.
+                Mọi dòng đã có số đếm và không còn lô chưa có dòng. Việc duyệt do OWNER/MANAGER thực hiện ở màn đối chiếu; điều kiện duyệt do máy chủ quyết định.
               </p>
             ) : data.summary.uncounted === 0 && data.unlistedTotal > 0 ? (
               <p role="status" className="text-warning">
