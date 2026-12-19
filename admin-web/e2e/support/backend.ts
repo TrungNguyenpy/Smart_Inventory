@@ -903,3 +903,112 @@ export async function readStocktakeLineDetails(stocktakeId: number): Promise<Sto
   }
   return out;
 }
+
+// ---------------------------------------------------------------- tích hợp và đóng 4.5 (đợt 4.5f)
+
+/**
+ * Đọc JSON mà không làm tròn số nguyên: các khóa số nguyên của sổ cái và kiểm kê được bọc thành chuỗi TRƯỚC khi `JSON.parse`
+ * (số vượt 2^53 sẽ bị `JSON.parse` làm tròn). Chỉ dùng trong E2E để đối chiếu; web có bộ giải mã riêng (`exact-decode`).
+ */
+const EXACT_INTEGER_KEYS = ["id", "lotId", "skuId", "documentId", "entityId", "quantity", "qtyDelta", "systemQty", "countedQty", "variance", "currentQty"];
+const EXACT_PATTERN = new RegExp(`("(?:${EXACT_INTEGER_KEYS.join("|")})"\\s*:\\s*)(-?\\d+)(?=\\s*[,}\\]])`, "g");
+
+function parseExact<T>(text: string): T {
+  return JSON.parse(text.replace(EXACT_PATTERN, '$1"$2"')) as T;
+}
+
+/** Đọc đủ mọi trang (size 100) của một API danh sách, trả về `items` với số nguyên ở dạng chuỗi. */
+async function readAllPages(path: string, itemsOf: (page: Record<string, unknown>) => unknown[], totalPagesOf: (page: Record<string, unknown>) => number): Promise<Record<string, unknown>[]> {
+  const token = await asOwner();
+  const out: Record<string, unknown>[] = [];
+  const joiner = path.includes("?") ? "&" : "?";
+  for (let page = 0; page < 1000; page += 1) {
+    const response = await call("GET", `${path}${joiner}page=${page}&size=100`, token);
+    const body = parseExact<Record<string, unknown>>(await response.text());
+    const items = itemsOf(body) as Record<string, unknown>[];
+    out.push(...items);
+    if (items.length === 0 || page + 1 >= totalPagesOf(body)) break;
+  }
+  return out;
+}
+
+export type LedgerMovement = { id: string; documentId: string; skuId: string; lotId: string; qtyDelta: bigint };
+export type LedgerLot = { lotId: string; skuId: string; code: string; quantity: bigint };
+export type LedgerSnapshot = { movements: Map<string, LedgerMovement>; lots: Map<string, LedgerLot> };
+
+/** Ảnh chụp sổ cái của các SKU: mọi biến động và mọi lô, KỂ CẢ lô đã hết tồn (`hasStock=false`), đọc đủ mọi trang, số nguyên chính xác (BigInt). */
+export async function ledgerSnapshot(skuIds: number[]): Promise<LedgerSnapshot> {
+  const movements = new Map<string, LedgerMovement>();
+  const lots = new Map<string, LedgerLot>();
+  const pageInfo = (body: Record<string, unknown>) => Number(body.totalPages ?? 1);
+  for (const skuId of skuIds) {
+    for (const item of await readAllPages(`/api/inventory/movements?skuId=${skuId}`, (b) => b.items as unknown[], pageInfo)) {
+      const id = String(item.id);
+      movements.set(id, { id, documentId: String(item.documentId), skuId: String(item.skuId), lotId: String(item.lotId), qtyDelta: BigInt(String(item.qtyDelta)) });
+    }
+    for (const item of await readAllPages(`/api/inventory/lots?skuId=${skuId}&hasStock=false`, (b) => b.items as unknown[], pageInfo)) {
+      const lotId = String(item.lotId);
+      lots.set(lotId, { lotId, skuId: String(item.skuId), code: String(item.lotCode), quantity: BigInt(String(item.quantity)) });
+    }
+  }
+  return { movements, lots };
+}
+
+/** Vi phạm bất biến trong MỘT ảnh chụp: tồn lô khác tổng biến động của lô, tồn âm, biến động trỏ tới lô không có trong ảnh. Rỗng là đạt. */
+export function ledgerProblems(snapshot: LedgerSnapshot): string[] {
+  const problems: string[] = [];
+  const sums = new Map<string, bigint>();
+  for (const movement of snapshot.movements.values()) {
+    sums.set(movement.lotId, (sums.get(movement.lotId) ?? 0n) + movement.qtyDelta);
+    if (!snapshot.lots.has(movement.lotId)) problems.push(`biến động ${movement.id} trỏ tới lô ${movement.lotId} không có trong ảnh chụp`);
+  }
+  for (const lot of snapshot.lots.values()) {
+    const sum = sums.get(lot.lotId) ?? 0n;
+    if (lot.quantity !== sum) problems.push(`lô ${lot.lotId} (${lot.code}): tồn ${lot.quantity} khác tổng biến động ${sum}`);
+    if (lot.quantity < 0n) problems.push(`lô ${lot.lotId} (${lot.code}): tồn âm ${lot.quantity}`);
+  }
+  return problems;
+}
+
+/** So hai ảnh chụp theo ID: biến động cũ phải còn nguyên (cùng chứng từ, lô, SKU, số lượng); trả về biến động mới thêm. */
+export function ledgerChanges(before: LedgerSnapshot, after: LedgerSnapshot): { lost: string[]; altered: string[]; added: LedgerMovement[] } {
+  const lost: string[] = [];
+  const altered: string[] = [];
+  for (const [id, old] of before.movements) {
+    const now = after.movements.get(id);
+    if (!now) lost.push(id);
+    else if (now.documentId !== old.documentId || now.lotId !== old.lotId || now.skuId !== old.skuId || now.qtyDelta !== old.qtyDelta) altered.push(id);
+  }
+  const added = [...after.movements.values()].filter((movement) => !before.movements.has(movement.id));
+  return { lost, altered, added };
+}
+
+/** Số audit của phiếu theo từng hành động (mọi hành động, không chỉ một loại), đọc đủ mọi trang. */
+export async function auditActions(documentId: number): Promise<Record<string, number>> {
+  const items = await readAllPages(`/api/audit-logs?entityType=document&entityId=${documentId}`, (b) => b.items as unknown[], (b) => Number(b.totalPages ?? 1));
+  const counts: Record<string, number> = {};
+  for (const item of items) counts[String(item.action)] = (counts[String(item.action)] ?? 0) + 1;
+  return counts;
+}
+
+export type ExactStocktakeLine = { lotId: number; lotCode: string; systemQty: bigint | null; countedQty: bigint | null; variance: bigint | null; currentQty: bigint };
+
+/** Dòng của đợt với số nguyên chính xác (BigInt): `systemQty` và `variance` là null cho tới lần đếm đầu của dòng. */
+export async function readStocktakeLinesExact(stocktakeId: number): Promise<ExactStocktakeLine[]> {
+  const items = await readAllPages(`/api/stocktakes/${stocktakeId}?`, (b) => (b.lines as { items: unknown[] }).items, (b) => Number((b.lines as { totalPages: number }).totalPages ?? 1));
+  const big = (value: unknown) => (value === null || value === undefined ? null : BigInt(String(value)));
+  return items.map((line) => ({
+    lotId: Number((line.lot as { id: string }).id),
+    lotCode: (line.lot as { code: string }).code,
+    systemQty: big(line.systemQty),
+    countedQty: big(line.countedQty),
+    variance: big(line.variance),
+    currentQty: BigInt(String(line.currentQty)),
+  }));
+}
+
+/** Tạo đơn vị quy đổi hệ số lớn và trả về ID đơn vị đó (hệ số là chuỗi số nguyên nguyên văn, Backend chỉ yêu cầu factor >= 2). */
+export async function addBigUnit(skuId: number, code: string, factorLiteral: string): Promise<number> {
+  await addSkuUnitRaw(skuId, code, factorLiteral);
+  return unitIdOf(skuId, code);
+}
